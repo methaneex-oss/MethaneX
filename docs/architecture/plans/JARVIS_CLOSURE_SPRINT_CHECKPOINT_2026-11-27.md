@@ -914,3 +914,14 @@ The research-grounded capability comparison is now included in the cognitive run
 Native Brain Build #2924 (run 46145247433) completed SUCCESS for its triggering prior head c460514a981ff51f60d2f87a63d58ab6c5b4a0cd. Its only steps were Configure and Build; it did not run CTest, static analysis, sanitizers or engineering/cpp. It is not a build result for the current checkpoint head.
 
 Current PR #203 head at this checkpoint: cd4c466c4eb46b863b4d974ac67c44888e46726a. PR remains OPEN, DRAFT, UNMERGED. Latest GitHub mergeable metadata is false; no rebase/retarget/remediation was performed. No workflow run exists for this exact head. Changed files remain 59 and all are Markdown/CSV; no runtime source or test source changes.
+
+ 
+## Builder continuation — Engineering task-ledger semantic cohort (2026-11-28)
+
+- New exact cohort report: `docs/architecture/reports/DF02_ENGINEERING_TASK_LEDGER_SEMANTIC_AUTHORITY_ADJUDICATION_2026-11-28.md`, blob `f184e4b8d7f4478922e82511c532418e653df6db`.
+- Exact candidate/donor engineering CMake comparison: candidate blob 7e2621c8678ad784d6e8c9e777b22b7c5310b855 (5 TUs/1 test); donor blob 44ad82199248b9a6a53d996d046e2e3eb8265f1c (6 TUs/2 tests, adds task_ledger.cpp and task_ledger_suite.cpp).
+- Exact donor task-ledger source 7acff8990319392c9984035a4a14cc83f7154072, header 95d3f2e42be742f9e75aed8e55ea389723534a64, suite e90c062261c95ff99d4b1bdcb55ce7bfad0512ec, coordinator e175dd61aaa3d8302aba6381401305db9f034062.
+- Seven Builder findings recorded: completion accepts empty evidence/revision; replay lacks legal transition checks; generic parser narrowing; append lacks fsync/checksum; coordinator compensation result ignored in two failure paths; durable completion doesn't bind artifact digests; test/failure-injection gaps.
+- The task-ledger cohort has not been built/tested for the exact donor refs. Runtime correction is outside current audit-only authorization.
+- Inventory report updated with the cohort: blob 7d8124739cc3d47fbacef4b57a8d12273cdf5ac6.
+- Five bounded self-review lenses completed for this cohort. Source attribution and scope rechecked; implementation defects remain open because changes are not authorized. No independent reviewer or blind fresh tester request has been issued yet.
