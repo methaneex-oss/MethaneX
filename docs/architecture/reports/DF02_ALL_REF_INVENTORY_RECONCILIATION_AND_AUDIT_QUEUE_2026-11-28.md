@@ -158,3 +158,18 @@ Continue with the highest-dispersion paths not yet covered by a complete exact r
 - remaining source/test paths in the 159 inventory not listed above.
 
 For each next cohort, preserve the same discipline: immutable candidate/donor/alternate blobs; exact API/implementation/test source comparisons; CMake/TU/symbol reachability; behavioral tests and current-vs-historical CI attribution; reverse consumers; branch-tip provenance; explicit owner/authority/retention status; and independent scrutiny only after Builder self-review. No source path is closed by mention in this table.
+
+ 
+## New exact Engineering task-ledger cohort — 2026-11-28
+
+Report: `DF02_ENGINEERING_TASK_LEDGER_SEMANTIC_AUTHORITY_ADJUDICATION_2026-11-28.md`, blob `f184e4b8d7f4478922e82511c532418e653df6db`.
+
+Exact donor blobs:
+- `engineering/cpp/src/task_ledger.cpp`: 7acff8990319392c9984035a4a14cc83f7154072
+- `engineering/cpp/include/jarvis/engineering/task_ledger.hpp`: 95d3f2e42be742f9e75aed8e55ea389723534a64
+- `engineering/cpp/tests/task_ledger_suite.cpp`: e90c062261c95ff99d4b1bdcb55ce7bfad0512ec
+- `engineering/cpp/src/coordinator.cpp`: e175dd61aaa3d8302aba6381401305db9f034062
+- donor `engineering/cpp/CMakeLists.txt`: 44ad82199248b9a6a53d996d046e2e3eb8265f1c
+- candidate `engineering/cpp/CMakeLists.txt`: 7e2621c8678ad784d6e8c9e777b22b7c5310b855
+
+Candidate 5 TUs/1 test; donor 6 TUs/2 tests. Donor-only task-ledger has seven findings: evidence-free completion; replay does not enforce legal status transitions; unchecked integer narrowing; flush-only durability/no checksum; ignored coordinator compensation failure; artifact digests not bound to durable completion; insufficient failure-injection tests. No source-specific CI or local CTest evidence. No runtime changes authorized. The cohort remains PARTIAL/OPEN.
