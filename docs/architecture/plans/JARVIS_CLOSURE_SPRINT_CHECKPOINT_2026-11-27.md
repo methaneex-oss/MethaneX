@@ -936,3 +936,10 @@ Current PR #203 head at this checkpoint: cd4c466c4eb46b863b4d974ac67c44888e46726
 - The report underwent a bounded self-review correction: replay source anchor narrowed to lines 283–293 after exact line enumeration. Re-fetch validation confirmed the corrected report blob.
 - Five bounded passes for the task-ledger cohort: semantic, build/test (incomplete because no execution), trust/persistence, cognition/workforce capability realism, and hostile scope/evidence review. Runtime defects remain not fixed because this task authorizes audit/evidence only.
 - Current status: 37/159 PARTIAL evidence-pointer rows; 122/159 OPEN. This is not semantic closure.
+
+ 
+## Builder status update — expanded engineering path coverage (2026-11-28)
+
+The path-indexed status CSV was further expanded to include ten engineering paths supported by the engineering-build or task-ledger source reports (CMake, agent, coordinator, execution, console, test, task-ledger source/API/suite). Latest ledger blob: `0e3c7f340630d10ce394d35407420a7cdbe106fc`.
+
+Current counts after this update: 159 rows, 43 PARTIAL evidence pointers, 116 OPEN. The previous 37/122 count is superseded. The owner/authority, retention and independent-review columns remain unresolved for every path. The latest expansion is a report-reference/status mapping, not proof the referenced report fully covers every historical variant on that path; validation of all new report references remains pending.
