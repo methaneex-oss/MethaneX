@@ -925,3 +925,14 @@ Current PR #203 head at this checkpoint: cd4c466c4eb46b863b4d974ac67c44888e46726
 - The task-ledger cohort has not been built/tested for the exact donor refs. Runtime correction is outside current audit-only authorization.
 - Inventory report updated with the cohort: blob 7d8124739cc3d47fbacef4b57a8d12273cdf5ac6.
 - Five bounded self-review lenses completed for this cohort. Source attribution and scope rechecked; implementation defects remain open because changes are not authorized. No independent reviewer or blind fresh tester request has been issued yet.
+
+ 
+## Builder continuation — 159-path evidence-pointer/status ledger and self-review correction (2026-11-28)
+
+- 159-path inventory now has semantic status, report-reference, owner/authority, retention and independent-review columns. Latest corrected CSV blob `9d05764b6192ecea0ef2c08701ae03972696877d`.
+- Structural validation: 159 unique paths, 159 rows, 16 columns, 37 PARTIAL rows and 122 OPEN rows. 25 unique report references were checked; two invalid report names were corrected, and a path without a specific report was returned to OPEN. All rows retain owner/authority UNASSIGNED_NOT_EVIDENCED, retention NOT_EVIDENCED, independent review NOT_REVIEWED. PARTIAL is not closure.
+- Inventory reconciliation report updated: blob `e5677fc064e8904283b26ecfa6491e824a5ac133`.
+- New engineering task-ledger report: `DF02_ENGINEERING_TASK_LEDGER_SEMANTIC_AUTHORITY_ADJUDICATION_2026-11-28.md`, corrected blob `bcfc939091210f42d4b7ba027291bfa277a61afd`. Candidate/donor CMake 5-vs-6 TUs and 1-vs-2 tests; exact donor source/test/API/coordinator blobs fetched. Seven findings documented, including evidence-free completion, replay transition validation gap, parser narrowing, flush-only/no checksum durability, ignored compensation persistence result, lack of artifact digest binding, and missing failure-injection tests.
+- The report underwent a bounded self-review correction: replay source anchor narrowed to lines 283–293 after exact line enumeration. Re-fetch validation confirmed the corrected report blob.
+- Five bounded passes for the task-ledger cohort: semantic, build/test (incomplete because no execution), trust/persistence, cognition/workforce capability realism, and hostile scope/evidence review. Runtime defects remain not fixed because this task authorizes audit/evidence only.
+- Current status: 37/159 PARTIAL evidence-pointer rows; 122/159 OPEN. This is not semantic closure.
