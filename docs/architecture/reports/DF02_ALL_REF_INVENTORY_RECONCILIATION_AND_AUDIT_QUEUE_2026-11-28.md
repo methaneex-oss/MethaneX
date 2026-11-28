@@ -173,3 +173,18 @@ Exact donor blobs:
 - candidate `engineering/cpp/CMakeLists.txt`: 7e2621c8678ad784d6e8c9e777b22b7c5310b855
 
 Candidate 5 TUs/1 test; donor 6 TUs/2 tests. Donor-only task-ledger has seven findings: evidence-free completion; replay does not enforce legal status transitions; unchecked integer narrowing; flush-only durability/no checksum; ignored coordinator compensation failure; artifact digests not bound to durable completion; insufficient failure-injection tests. No source-specific CI or local CTest evidence. No runtime changes authorized. The cohort remains PARTIAL/OPEN.
+
+ 
+## Path ledger semantic-status reconciliation — 2026-11-28
+
+The 159-path CSV now includes five status columns: builder semantic status, evidence-report reference, authority/owner status, retention status, and independent-review status. Latest CSV blob: `9d05764b6192ecea0ef2c08701ae03972696877d`.
+
+Validation:
+- 159 unique donor paths, 159 data rows, uniform 16-column row width.
+- 37 rows marked PARTIAL because a bounded cohort report exists; 122 rows remain OPEN.
+- 25 unique evidence-report references are used by PARTIAL rows; every reference was fetched and confirmed to exist after correcting two invalid filenames.
+- All 159 rows retain `UNASSIGNED_NOT_EVIDENCED` human owner/authority, `NOT_EVIDENCED` retention, and `NOT_REVIEWED` independent scrutiny.
+- PARTIAL is deliberately not closure: reports can cover only one exact source/test cohort and do not prove all historical variants, reverse consumers, legal/semantic transitions, authority, retention or independent review for that inventory path.
+- One path previously associated with a nonexistent evolution-opportunity report was reverted to OPEN. The canary-suite report filename was corrected to the verified file. The final status counts therefore reflect only existing evidence-report paths.
+
+The ledger now provides a transparent, path-indexed evidence pointer and open/partial status, but it is not the required completed semantic/authority adjudication. Latest corrected CSV blob: `9d05764b6192ecea0ef2c08701ae03972696877d`.
