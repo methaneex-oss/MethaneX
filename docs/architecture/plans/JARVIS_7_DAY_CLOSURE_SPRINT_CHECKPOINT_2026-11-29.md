@@ -4,7 +4,7 @@
 - Repository: `methaneex-oss/MethaneX`
 - PR: #203 — `docs(jarvis): consolidate foundation and freeze planning scope`
 - Branch: `docs/df02-option-a-full-semantic-adjudication-20261125`
-- Exact PR HEAD at inspection: `7e59d6de2ba26fe08fd399e7f1eb8ee30c9ea2f5`
+- Exact PR HEAD reconciled at this continuation: `d13977d362d690488c3eb907bdf215168a9ebaf5` (checkpoint file itself is updated after this head)
 - Exact base: `a56526ae5896dfd06293ccab64289fd75507dda5`
 - PR state: open, draft, unmerged, mergeable=true
 - Scope observed: documentation/audit evidence only; no runtime/source implementation authorization used.
@@ -59,3 +59,49 @@ Disposition: checkpoint created to pin the exact live state and preserve the nex
 2. Update the 159-path ledger only with sourced dispositions; unresolved material variants remain OPEN.
 3. Re-run five review passes against the resulting exact revision.
 4. Preserve this checkpoint and do not claim DF-02 closure, Foundation acceptance, Gate A/B clearance, Stage A start, or implementation readiness.
+
+
+## Continuation — bounded sender-identity authority adjudication (2026-11-29)
+
+**Exact branch state before this checkpoint write:** PR #203 HEAD `d13977d362d690488c3eb907bdf215168a9ebaf5`; base `a56526ae5896dfd06293ccab64289fd75507dda5`; draft/open/unmerged. Report update commit `d13977d362d690488c3eb907bdf215168a9ebaf5` adds one audit finding; the checkpoint update will advance HEAD again and is separately verified.
+
+### Bounded task and evidence
+
+Re-inspected exact donor PR #97 source/API/test and the existing message-bus/task-ledger cohort report. Donor `message_bus.cpp` blob `94700db67f43c8bdb0bcc774f1fb0464f5bff81c`, header `a8a334881dc087e83640c984bf02e1704802754a`, test `agent_and_console_suite.cpp` blob `7ac8c21e6df0d157d4d95fe87fabae962734139a`, all at PR #97 frozen HEAD `c1da222e6c94aeb3f2ad000392c21fe4fc81ab25`.
+
+- The public bus API accepts a caller-supplied `AgentMessage.sender_id`; validation only checks non-empty identity fields and payload size.
+- `send()` looks up/dispatches by recipient, but does not validate sender registration or bind the sender ID to a registered endpoint.
+- Endpoint convenience `send()` stamps its own identity, but direct bus callers can provide a spoofed sender string.
+- Receiver endpoint validates run/workspace scope and queue capacity, not sender authenticity.
+- Existing test source exercises endpoint/consoles; no direct sender-impersonation or unregistered-sender test was found.
+- Threat precondition: a caller that is not trusted to impersonate peers can access the in-process bus API. No external exploit or production threat model is asserted.
+
+**New report finding:** F-MBUS-02, sender identity is caller-asserted, not authenticated by bus. Future acceptance requires identity bound to a bus-issued endpoint/capability or explicit sender authorization and tests rejecting spoof/unregistered senders. Runtime changes remain unauthorized.
+
+### Validation and scope
+
+- Re-fetched source/API/test and existing report at immutable donor SHA; source-line checks: message_bus.cpp 13–17, 48–54, 64–89, 122–128; header public send; endpoint identity stamping.
+- Static review only; no native test execution.
+- Attempted `git ls-remote https://github.com/methaneex-oss/MethaneX.git refs/pull/97/head refs/pull/192/head` in the local execution container; failed with DNS resolution `Could not resolve host: github.com`. This confirms local checkout/build/test access is blocked in this execution environment. Do not extrapolate beyond this exact command failure.
+- Added one section to the existing cohort report only. No source/runtime, ledger disposition, review state, PR base, or protected branch changed. Ledger remains PARTIAL; authority owner UNASSIGNED_NOT_EVIDENCED; retention NOT_EVIDENCED; independent review NOT_REVIEWED.
+
+### Five separate final review passes for this evidence addition
+
+1. **Semantic/traceability:** verified finding is scoped to donor SHA, distinguishes sender stamping from authentication, and includes explicit precondition; no candidate behavior/adoption claim.
+2. **Build/test/reproducibility:** source/header/test blob identities and test path re-fetched; local Git access failed DNS. Native compile/CTest not run. Static line anchors were rechecked.
+3. **Security/trust/persistence:** hostile sender assertion reaches recipient routing because sender is not checked; endpoint run/workspace guard is not identity auth. Threat model is conditional; no external exploit claim.
+4. **Cognition/capability realism:** bus is in-process transport with bounded dedup/in-memory queue, not authenticated, durable, autonomous or an adaptive agent workforce. It does not advance JARVIS cognitive capability.
+5. **Hostile fresh review:** checked whether test assertions cover direct bus send, whether the conclusion overstates threat, whether current candidate is conflated with donor, whether source implementation was changed, and whether ledger status was upgraded. No scope/status defect found; all closure fields remain open/unevidenced.
+
+### Work ledger
+
+| Task | Status | Evidence | Blocker / next action |
+|---|---|---|---|
+| Live PR state reconciliation | IMPLEMENTED / VERIFIED | Exact PR metadata before this write; base and draft/open state | Re-fetch exact post-write head |
+| Donor message bus sender-auth review | IMPLEMENTED / SOURCE-INSPECTED | Frozen blob + API + test, finding F-MBUS-02 | Native test/independent review absent |
+| Candidate-vs-donor semantic closure | PARTIAL | Existing cohort report + new finding | Remaining 9 blobs, reverse consumers, provenance/authority |
+| Native build/CTest | BLOCKED | Local Git DNS failure; connector cannot execute checkout | Retry when execution/network access exists |
+| Runtime correction | NOT AUTHORIZED | Scope boundary | Requires Project Director authorization |
+| DF-02 closure / Foundation acceptance | OPEN / NOT ACCEPTED | Ledger unchanged | Full 159-path closure and governance gates |
+
+**Next bounded task:** choose an OPEN path with material source/consumer dispersion not already represented by a cohort report; compare exact candidate/donor/alternate blobs, header/API ownership, CMake/test reachability, reverse consumers, and authority/retention. Continue without source implementation or gate-status changes.
