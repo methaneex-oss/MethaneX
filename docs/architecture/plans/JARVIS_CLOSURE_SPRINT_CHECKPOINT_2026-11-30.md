@@ -127,3 +127,12 @@ Native Brain Build run #2954 succeeded at commit `2abfac079ec0557cd2748defa41361
 - Current PR #203 HEAD before checkpoint `7902dec23aebaf533fefb27ea71c69488ab1d564`; remains open/draft/unmerged. Native Brain Build #2961 succeeded on `04e07d10ba3bb63da444ad6a0a2919e031898e02`: Configure + Build only.
 - Task: adaptation cohort source/API/consumer/test/CMake compared, evidence indexed, tested only by source-level checks and CI build; independent review pending; accepted no; PARTIAL/OPEN.
 - No runtime/source implementation changes or governance boundary change.
+
+
+## Continuation milestone — decision/planning exact semantics — 2026-11-30
+
+- Expanded existing decision/planning/reasoning report with exact PR #192 vs #97 source/API/test/CMake and Brain::choose consumer trace. Confirmed donor affective decision score changes: signed expected consequence; contextual goal/plan terms modulate expected value rather than add shared score bonus; risk retains half nominal at full reversibility; threat+risk escalation and uncertainty clarify priority; stable tie-breaking. Planner adds affective utility/risk/uncertainty/stability modifiers.
+- Confirmed Planner has unbounded/raw policy weights unlike DecisionEngine's sanitized weights. NaN policy weight can contaminate score and undermine strict-weak-order comparator assumptions; extreme finite resource cost/budget ratio and aggregate expected-value summation can overflow; aggregate expected value omits negative action values. Tests do not cover those conditions. Brain::choose integrates Planner summary into DecisionEngine but is ranking, not execution.
+- Report updated at `docs/architecture/reports/DF02_DECISION_PLANNING_REASONING_PIPELINE_ADJUDICATION_2026-11-27.md`, blob SHA `160c40fe0047b1cac4407744d033ee158d046720`. Ledger index rows updated for decision.hpp, planning.hpp, decision.cpp, planning.cpp, and decision_planning_architecture_suite.cpp to PARTIAL. CSV blob SHA `6bf9891ceb0bc8a78569d58218a1e2929ca545cb`.
+- Five distinct review passes: correctness/score semantics; build/test reachability; numeric-policy/failure risks; cognitive calibration realism; hostile unsupported claims. Native CTest unavailable; build evidence remains configure+build only.
+- Status: decision/planning cohort inspected and indexed; independent review pending; accepted no; PARTIAL/OPEN. No runtime source edits or donor selection.
