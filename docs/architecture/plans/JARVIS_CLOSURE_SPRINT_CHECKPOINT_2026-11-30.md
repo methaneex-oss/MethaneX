@@ -98,3 +98,13 @@ Live CSV fetched at `928b4559377b3b14fbbd08bc0b4b0332377df2fa`: 159 rows, 159 un
 
 Native Brain Build run #2954 succeeded at commit `2abfac079ec0557cd2748defa41361cdc79eceb` (Configure + Build only). It is not a test pass. The later exact head `928b4559377b3b14fbbd08bc0b4b0332377df2fa` has Native Brain Build #2956 in progress at checkpoint time; combined status has no status entries. Re-fetch that run before claiming its result.
 
+
+
+## Reasoning report extension + final CI reconciliation — 2026-11-30
+
+- Reasoning report updated with exact CognitiveCycle integration delta. Candidate cycle stores reasoning result but simulates from observed beliefs; donor/e737 uses supported reasoning conclusions as simulation assumptions, falling back to observed beliefs when reasoning is invalid/empty. This is a material integration gain. Candidate/donor cognitive-cycle test sources differ; the donor test covers disputed observation uncertainty/action behavior but does not directly assert a reasoning-derived fact alters simulation. Inventory pointer for `core/cpp/src/cognitive_cycle.cpp` now references the reasoning adjudication report. Latest report blob: `dd734f8de5701e8b94608402989d432edee474a4`; ledger blob remains `81b09acbf89d7718cc671bd4d5106d56c8f0107a` at last verified fetch.
+- Native Brain Build #2956 succeeded on commit `928b4559377b3b14fbbd08bc0b4b0332377df2fa`; Configure and Build both successful. This is build-only evidence and not CTest, sanitizers or behavioral testing. Combined status has no status entries. The current head is documentation-only after that tested commit and has no workflow run returned.
+- Latest reconciled live PR before checkpoint: head `7a5a0ee485e9682479366906a4b260317becf126`, OPEN/DRAFT/UNMERGED, base `a56526ae5896dfd06293ccab64289fd75507dda5`, mergeable=true, 66 changed files.
+- Ledger still reconciles to 159 unique rows, 45 PARTIAL / 114 OPEN, 27 unique PARTIAL report references, no missing report files. Owner/authority, retention and independent review remain unevidenced for all 159.
+- Work completed in this continuation: evolution-controller exact 3-lineage adjudication; knowledge source reliability/Brain integration adjudication; reasoning forward-chain conflict and CognitiveCycle consumer adjudication; ledger invariants rechecked. Runtime source unchanged. No native tests run.
+- Next: re-fetch current PR head/checkpoint/CI; continue the next high-priority OPEN semantic cohort, then whole-ledger reverse-consumer, authority, retention and independent closure work. Current execution boundary still prevents local CTest/static/sanitizer execution; seek a permitted native execution path, do not claim these checks.
