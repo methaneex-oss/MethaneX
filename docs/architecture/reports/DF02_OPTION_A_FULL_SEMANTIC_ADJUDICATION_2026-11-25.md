@@ -1294,3 +1294,15 @@ The 32 previously OPEN inventory rows now have bounded source/workflow/test/docu
 ## 2026-11-30 hostile consistency correction
 
 The earlier §17.4 paragraph mixed the status immediately before §18 with the status after §18 and read as contradictory. It now states the sequence explicitly: 66/482 before §18; §18 examined the remaining 22/62; final targeted triage covered 88/544. This correction resolves the count narrative only. Full per-version semantic, reverse-consumer, authority, provenance and retention closure remain open.
+
+
+## 2026-11-30 consumer-blob union reconciliation
+
+The symbol-match consumer set and exact-path-reference consumer set were independently recomputed from the frozen artifact:
+- Unique blobs in the symbol-match table: 1,135 (193 candidate-tip, 942 historical-only).
+- Exact-path-reference consumer blob set: 101 (all path refs are predominantly docs, with 15 workflow/1 other reference rows).
+- Intersection: 9 blobs; path-reference-only set: 92 blobs.
+- The 92 additional path-reference-only blobs are **all documentation-category blobs**, across 68 paths, 178 branch refs and 149 unique tips. 58 occur on a single tip; 32 include candidate tip; 5 include donor tip.
+- Union of full consumer content records: **1,227 unique blob SHA** (1,135 symbol blobs + 92 docs-only blobs). This matches artifact summary `matched_consumer_blob_content_count=1227` and the 1,227 rows in `consumer_blob_sources.jsonl`.
+
+This corrects the §25 shorthand that treated the 1,135 symbol-match blobs as the full consumer-content corpus. The 1,135 count remains correct for symbol consumers; owner-tip crosswalk/content corpus is 1,227 when documentation-only exact-path refs are included. These 92 docs-only blobs are reference/provenance material, not code dependency edges. Their exact branch/tip occurrences remain in the hash-verified artifact. This count reconciliation does not resolve semantic dependency, authority or retention.
