@@ -239,3 +239,23 @@ Next: independently inspect remaining OPEN tests, reconcile per-blob provenance/
 5. Hostile review: exact revision, stale status and overclaims challenged; no status marked COMPLETE, no independent review/test verdict claimed, all gates and source-selection boundaries preserved.
 
 No elapsed runtime was measured. Do not claim ten real hours. The run did continue until this checkpoint; remaining tasks are not prematurely marked done.
+
+
+## Continued alternate-version and artifact-union adjudication — 2026-11-30
+
+- Exact content semantic comparison added for 14 alternate blobs across `cognitive_runtime.cpp` (5), `evolution_safety.cpp` (4), `causal_model.cpp` (3), `adaptation.cpp` (2). Report: `DF02_HIGH_VARIATION_RUNTIME_SAFETY_CAUSAL_ADAPTATION_ALT_BLOB_SEMANTIC_ADJUDICATION_2026-11-30.md`. This is a material advance beyond feature-signature triage. Exact candidate/donor/alt blobs and artifact owner-tip counts reconciled.
+- Findings: Runtime variants are non-monotonic (basic worker; workspace; trigger; feedback-only; action+feedback; full goal-feedback), with shutdown/feedback loss, starvation and silent outcome failures. Evolution safety variants differ on candidate-executed, trusted evaluator digest/evidence, isolation, simulation policy, finite/range checks and outcome recomputation. Causal variants differ on typed serialization, pre/post-state cause leakage, stable-effect false links, negative evidence and multi-step prediction. Adaptation variants differ on bounded-vs-unbounded domains, relative error, first-observation initialization, overflow-resistant blending, surprise streaks and confidence floor.
+- Hash-verified artifact #14956148301 (SHA `9902957475c76f4840d1d280c7d4f50537941e9445810afb805132374a328f38`) parsed locally. It reconciles 14 alt blobs for these 4 paths with exact owner branch/tip metadata. This is provenance identity only, not owner authority.
+- Corrected a count contradiction in the main Option A report: before §18 the targeted cohort was 66 paths/482 alternates; §18 covered the remaining 22/62, yielding 88/544 targeted triage. All 88 are enumerated/targeted-triaged, but not all 544 versions have individual semantic disposition.
+- Artifact union count corrected: 1,135 unique symbol-match consumer blobs + 92 documentation-only exact-path-reference blobs (9 overlap) = 1,227 full consumer blob records. The 92 docs-only blobs span 68 paths/178 branch refs/149 unique tips, 58 one-tip blobs, 32 candidate-tip and 5 donor-tip. This clarifies §25 crosswalk scope; docs-only refs are not runtime dependency edges.
+- Updated independent Reviewer #204 and Blind Fresh Tester #205 requests to exact PR #203 HEAD `8439c129cff6a7443b7d0d771ea95408276bbe3b`. Both remain open/unassigned, no verdicts. PR #203 remains draft/open/unmerged.
+- Five review passes for the new alt cohort: semantic, build/reproducibility, trust/security/persistence, cognition/capability realism, hostile claims/scope. All source-only; no alt build/test executed.
+
+## Current task ledger after this continuation
+
+- 159-path inventory: 159 PARTIAL/0 OPEN, 16 fields, 43 report references, none missing (bounded report coverage only). All owner/authority fields remain UNASSIGNED_NOT_EVIDENCED, retention NOT_EVIDENCED, independent review NOT_REVIEWED.
+- Remaining alternate version cohort: 544 total enumerated/targeted triaged; 14 exact alternates newly line-level compared in 4 high-risk source paths. Full 544-per-version semantic disposition remains incomplete.
+- Reverse-consumer corpus: 1,227 full blobs (1,135 symbol matches + 92 docs-only refs); exact owner-tip metadata exists in artifact, but semantic API/dependency/authority review is incomplete.
+- Native CI: run #2992 SUCCESS Configure+Build on exact `0857771af03e77bf0c83c7aa67cd933404a40060`, no CTest. No native test execution on latest docs-only HEAD.
+- Remaining gates: independent review/test; per-version and reverse-consumer semantic closure; owner/authority/retention/provenance decisions; no DF-02 close, DF-09 CLEAR, DF-11 acceptance, DF-12 Director acceptance, Foundation acceptance, baseline selection, adoption/retirement/deletion or Stage A.
+- Exact PR #203 head before this checkpoint commit: `8439c129cff6a7443b7d0d771ea95408276bbe3b`; base SHA `a56526ae5896dfd06293ccab64289fd75507dda5`. Execution time not measured; no claim of 10 real hours.
