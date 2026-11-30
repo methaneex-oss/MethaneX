@@ -4,7 +4,7 @@
 - Frozen candidate PR #192: `caf87986dfea7aca75728818651c8687e9f5faf0`.
 - Frozen donor PR #97: `c1da222e6c94aeb3f2ad000392c21fe4fc81ab25`.
 - Branch/blob artifact workflow #45470173876, artifact #14956148301, SHA-256 `9902957475c76f4840d1d280c7d4f50537941e9445810afb805132374a328f38`.
-- This path has 17 implementation blobs and 13 header blobs (candidate/donor + alternate versions). Source/test/CMake exact lineages reviewed. No source change, baseline, adoption, retirement, deletion or gate action.
+- This path has 17 implementation blobs and 13 header blobs (candidate/donor + alternate versions). All versions were identity/feature-level scanned; candidate/donor and selected high-impact variants were semantically inspected. Candidate/donor tests and CMake reachability were compared. No source change, baseline, adoption, retirement, deletion or gate action.
 
 ## Candidate/donor exact source and test refs
 | Path | Candidate blob | Donor blob |
@@ -92,7 +92,7 @@ All-ref artifact symbol `run_isolated_command`: 416 lexical rows across 8 consum
 Candidate-tip absent. These are exact-blob lexical hits; source/API and CMake context must be checked for each. The 416 match rows are not 416 call edges.
 
 ## 6. Five review passes
-1. **Correctness/semantics:** candidate/donor contracts, 17 implementation and 13 header versions, strict/local/rich protocol families, parser and evidence behavior compared.
+1. **Correctness/semantics:** candidate/donor contracts, identity/feature scan of 17 implementation and 13 header versions, plus selected strict/local/rich protocol variants line-level compared; parser and evidence behavior inspected.
 2. **Build/test/CI:** candidate/donor CMake registration and three test-source variants checked; no native CTest run in this audit.
 3. **Security/trust/persistence:** callback false isolation, numeric-output spoofing, FNV-64 identity, HMAC key lifecycle, registry path binding, path TOCTOU, interpreter blacklist, replay/revalidation.
 4. **Cognition/JARVIS:** experiments must test actual capability changes with independent evaluator, matched baseline/candidate and repeat trials; this machinery is governance/trust infrastructure, not cognition. Fictional self-improvement cannot justify unsafe source adoption.
