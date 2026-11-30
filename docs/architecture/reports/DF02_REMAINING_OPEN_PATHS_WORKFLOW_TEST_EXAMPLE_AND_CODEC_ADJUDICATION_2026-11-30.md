@@ -1,7 +1,7 @@
 # DF-02 Remaining OPEN Path Cohort — Workflows, Test Contracts, Example and Causal Codec — 2026-11-30
 
 ## Pinned state
-- PR #203 head reviewed: `1ddcee84c09126e732fd80a51e7f25eda19b4cd8`, draft/open/unmerged.
+- PR #203 source-comparison snapshot: `1ddcee84c09126e732fd80a51e7f25eda19b4cd8`, draft/open/unmerged. The additional legacy-plan review was appended at branch HEAD `fe8727c010cc7a890c7578c164ec3a07f6a18bc6`; this report's later edits are documentation-only.
 - Frozen candidate PR #192: `caf87986dfea7aca75728818651c8687e9f5faf0`.
 - Frozen donor PR #97: `c1da222e6c94aeb3f2ad000392c21fe4fc81ab25`.
 - Scope: audit-only. No runtime source, baseline, donor adoption, retirement, deletion, merge, rebase, retarget, gate, acceptance or Stage A changes.
