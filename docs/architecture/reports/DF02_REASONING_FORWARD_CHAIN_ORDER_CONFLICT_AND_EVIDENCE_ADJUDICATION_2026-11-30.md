@@ -47,3 +47,9 @@ Both candidate/donor test CMake register `jarvis_reasoning_architecture_suite` i
 
 ## Disposition
 Status PARTIAL / OPEN. Exact source/API/test/CMake and CognitiveCycle consumer comparison completed. Owner/authority, retention, full reverse-consumer and independent review remain unresolved. No runtime change or donor selection implied.
+
+
+## CognitiveCycle integration delta (exact source and test)
+
+- Candidate `cognitive_cycle.cpp` blob `3df14c552f2048b0394dc362f7ee7a654a93fb32`; donor/e737 blob `f191dd610d6cbe1621756c35e7c13af2054a7266`. Candidate computes and stores `context.reasoning`, but forward simulation receives `context.beliefs` only. Reasoning conclusions are therefore diagnostic/context output and do not influence the prediction assumptions in this path. Donor/e737 explicitly selects valid reasoning conclusions as simulation assumptions (falling back to observed beliefs if reasoning is invalid/empty), so supported deductions can feed forward prediction.
+- Candidate/donor cognitive-cycle test blobs: `38ff2c7d6e851b4745e9dc7c01f968b7245400a2` and `3e762cdec8b27030cf94478a1a68a4605a38c8c5`; target/CTest registration is identical. Donor test includes disputed-observation behavior affecting uncertainty/action choice, but no direct test asserts a reasoning-derived fact changes the simulation prediction compared with candidate behavior. Consumer integration is source-visible, behavior unexecuted.
