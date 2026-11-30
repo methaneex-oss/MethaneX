@@ -79,3 +79,22 @@ No Gate A/B clearance, Foundation acceptance, baseline selection, adoption, reti
 - Five actual review lenses: semantics; CMake/test registration; security/provenance/persistence; cognitive capability realism; hostile claim review. Executable pass is blocked because no native execution tool is available.
 - Task status: knowledge cohort source/API/consumer/CMake inspected and report indexed; tested only by fetched-file/ledger invariants, not runtime; independent review pending; accepted no; PARTIAL/OPEN.
 
+
+
+## Additional bounded cohort — Reasoning semantics — 2026-11-30
+
+- Exact candidate/donor/e737 reasoning source, test, API and CMake blobs fetched; CognitiveCycle consumer exact source compared. Donor/e737 adds typed causal-link codec compatibility, disputed-premise exclusion, and premise-confidence propagation; tests cover disputed single premise and delimiter codec roundtrip.
+- Newly identified source-level gap: two eligible causal links can derive the same effect key with different values in the same forward-chaining iteration. Both enter the frontier against the old snapshot; first successful insertion wins, later conflicting effect silently drops. Conclusion/value/confidence can depend on causal-link order; no derived-conflict signal or reconciliation. Test suite lacks reversed-order conflict case.
+- Additional gaps: `consistent()` evaluates disputed premise conflicts before disputed evidence is filtered from inference; nonfinite belief/link confidence validation absent; exact-value deterministic chaining is not general reasoning; candidate uses legacy delimiter parser while donor codec is typed/versioned.
+- Report: `docs/architecture/reports/DF02_REASONING_FORWARD_CHAIN_ORDER_CONFLICT_AND_EVIDENCE_ADJUDICATION_2026-11-30.md`; commit `be48190b6ad0f4398fe015124423815b15b2ebc1`. Inventory pointer updated for reasoning.cpp and reasoning_architecture_suite.cpp; blob SHA `81b09acbf89d7718cc671bd4d5106d56c8f0107a`. Both rows PARTIAL; reasoning header was exact-identical candidate/donor and not a row in the 159-path inventory.
+- Five actual review lenses: semantics/conflict trace; CMake/test reachability; trust/uncertainty validation; cognition realism; hostile review. No native execution.
+- Task status: reasoning cohort inspected and indexed; test invariants checked as source only; independently reviewed pending; accepted no; PARTIAL/OPEN.
+
+## Current inventory integrity reconciliation
+
+Live CSV fetched at `928b4559377b3b14fbbd08bc0b4b0332377df2fa`: 159 rows, 159 unique donor paths, all rows 16 columns; 45 PARTIAL and 114 OPEN; 27 unique evidence-report refs on PARTIAL rows and all resolve to files in the tree. All 159 owner/authority fields remain UNASSIGNED_NOT_EVIDENCED; retention NOT_EVIDENCED; independent review NOT_REVIEWED. These are counts/reference checks only; semantic closure remains incomplete.
+
+## CI state at checkpoint
+
+Native Brain Build run #2954 succeeded at commit `2abfac079ec0557cd2748defa41361cdc79eceb` (Configure + Build only). It is not a test pass. The later exact head `928b4559377b3b14fbbd08bc0b4b0332377df2fa` has Native Brain Build #2956 in progress at checkpoint time; combined status has no status entries. Re-fetch that run before claiming its result.
+
