@@ -1286,3 +1286,8 @@ Report: [DF02 Cognitive Runtime Feedback/Action Variant Adjudication](DF02_COGNI
 ## 24. Memory retrieval/consolidation variant adjudication (2026-11-28)
 
 Report: [DF02 Memory Retrieval, Consolidation and Metadata Variant Adjudication](DF02_MEMORY_RETRIEVAL_CONSOLIDATION_VARIANT_ADJUDICATION_2026-11-28.md), verified blob SHA `e844e219fe292255a8f2d87c7136708086e46470`. Candidate/donor exact memory source/header/test/CMake compared. Donor adds kind/exact-match filtering before top-k, consolidation scoring, kind-sequence cursor, V1/V2 metadata compatibility, and expanded persistence/retrieval assertions. Main event journal remains raw/unframed and truncates at invalid tails; snapshot fsync/crash/platform semantics, multiwriter/fault injection and consolidation calibration remain unverified. Tests not executed; path remains open.
+
+
+## 2026-11-30 status reconciliation (supersedes prior path-status count)
+
+The 32 previously OPEN inventory rows now have bounded source/workflow/test/document adjudication reports and exact report pointers. The live 159-path CSV at branch HEAD `5a48a84b6e1d825fde5b89afa7a3c3a6cf9ec2ad` parses as 159 unique paths, 16 fields, **159 PARTIAL / 0 OPEN**, and 43 unique report references with no missing report. This count change means every inventory path has at least one bounded evidence report; it does not mean full semantic closure. Each path still has unresolved alternate blobs/branch lineage, declaration-definition and reverse-consumer completeness, authority/provenance, owner, retention and independent review as applicable. DF-02 remains OPEN; Phase 2 partial; Phase 3/4 incomplete; no baseline/adoption/retirement/deletion or gate clearance.
