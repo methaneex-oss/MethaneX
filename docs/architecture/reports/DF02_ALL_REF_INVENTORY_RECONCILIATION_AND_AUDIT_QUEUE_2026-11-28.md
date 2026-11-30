@@ -188,3 +188,8 @@ Validation:
 - One path previously associated with a nonexistent evolution-opportunity report was reverted to OPEN. The canary-suite report filename was corrected to the verified file. The final status counts therefore reflect only existing evidence-report paths.
 
 The ledger now provides a transparent, path-indexed evidence pointer and open/partial status, but it is not the required completed semantic/authority adjudication. Latest corrected CSV blob: `9d05764b6192ecea0ef2c08701ae03972696877d`.
+
+
+## 2026-11-30 status reconciliation (supersedes prior path-status count)
+
+The 32 previously OPEN inventory rows now have bounded source/workflow/test/document adjudication reports and exact report pointers. The live 159-path CSV at branch HEAD `5a48a84b6e1d825fde5b89afa7a3c3a6cf9ec2ad` parses as 159 unique paths, 16 fields, **159 PARTIAL / 0 OPEN**, and 43 unique report references with no missing report. This count change means every inventory path has at least one bounded evidence report; it does not mean full semantic closure. Each path still has unresolved alternate blobs/branch lineage, declaration-definition and reverse-consumer completeness, authority/provenance, owner, retention and independent review as applicable. DF-02 remains OPEN; Phase 2 partial; Phase 3/4 incomplete; no baseline/adoption/retirement/deletion or gate clearance.
