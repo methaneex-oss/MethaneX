@@ -100,3 +100,17 @@ Candidate-tip absent. These are exact-blob lexical hits; source/API and CMake co
 
 ## Disposition
 Runner, header, process-isolation and test contracts remain PARTIAL. Exact candidate/donor and alternate identity evidence is reconciled; semantic disposition of all versions, dependency/API consumers, trusted evaluator authority, cryptographic identity, key lifecycle, executable pinning, independent behavior tests, provenance and retention remain OPEN. No implementation or gate change.
+
+
+## Production reachability correction and direct consumer semantics
+
+Exact frozen donor blobs were re-fetched:
+- `brain.cpp` `dec9e5442b3ca4b81a7879855c6146b2619934cc`: no `EvolutionExperimentRunner::run_isolated_command` or `EvolutionExperimentCoordinator::run` call.
+- `evolution_controller.cpp` `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5`: validates/records/replays provided `EvolutionExperiment` values and attestation; does not invoke runner/coordinator.
+- `evolution_experiment_coordinator.cpp` `93d2e01c785ed4867efec07673cd802afbe27427`: calls `sandbox.run` for baseline and candidate callback; no `run_isolated_command` call. It attests only when every result's isolation bit is true.
+- `evolution_sandbox.cpp` `364641cf3616db100dd54853d12293341d609116`: contains only a comment referencing `run_isolated_command`; callback Boolean is not accepted as trusted isolation evidence.
+- `evolution_experiment_runner.cpp` donor `0545662ea0ef865feb0527207fc4c32ecb50566e`: defines `run_isolated_command`; no current donor production caller.
+
+Thus the 416 lexical matches are not 416 call edges. Current donor has no Brain/controller/coordinator production call into the command runner; direct calls are in test suites, plus the implementation/declaration. The runner is a public standalone API, but the inspected Brain path does not wire the trusted process evaluator into experiment generation/recording/adoption. The callback coordinator cannot produce donor isolation attestation because donor sandbox deliberately marks callback results non-isolated. This is a material integration/reachability gap, not a CMake build failure.
+
+The donor `evolution_experiment_runner_suite.cpp` explicitly uses `/bin/sh -c printf 0.86` as a successful evaluator fixture. This test validates process containment/result parsing, but it does not establish evaluator authenticity or measurement validity; it demonstrates that arbitrary numeric output is accepted by the donor runner when the process result is marked isolated. The alternate trusted-registry/HMAC suite variants reject unregistered evaluator identities, but are not the frozen donor test source.
