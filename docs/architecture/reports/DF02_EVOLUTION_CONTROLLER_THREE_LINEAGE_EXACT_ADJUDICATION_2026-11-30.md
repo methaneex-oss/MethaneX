@@ -12,8 +12,8 @@ Live PR #203 is OPEN/DRAFT/UNMERGED. This cohort compares three exact source lin
 | Artifact | Candidate blob | Donor blob | e737 blob |
 |---|---|---|---|
 | `src/evolution_controller.cpp` | `01484ebf12fc3902bce749030a1f54610b26236a` | `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5` | `4d910df0fc6626bd7fb55ee35522f7869b4aa13c` |
-| `include/jarvis/core/evolution_controller.hpp` | `e06441d23685093a3c533498a09adf3a8baf5914` | `c1af30f84f03d87d151fe3c5fbfd89ef39fbe34e` | fetched at `e737cae7`; see inventory fetch evidence |
-| `tests/evolution_brain_integration_suite.cpp` | `3164cbc19bfb056cdccfdd58f0be047226d41a86` | `59d7dd68c42eea18d488d8e5e6aa9f7a9a327ded` | third-lineage suite fetched from e737 ref; see source contents in this adjudication |
+| `include/jarvis/core/evolution_controller.hpp` | `e06441d23685093a3c533498a09adf3a8baf5914` | `c1af30f84f03d87d151fe3c5fbfd89ef39fbe34e` | `52a33294585c10dd6bd2fdbfa37b7aacaf70c6b4` |
+| `tests/evolution_brain_integration_suite.cpp` | `3164cbc19bfb056cdccfdd58f0be047226d41a86` | `59d7dd68c42eea18d488d8e5e6aa9f7a9a327ded` | `b065a301397c83bcb460d43fa36421a7bebc9060` |
 
 ## Semantic comparison
 ### Candidate
