@@ -15,7 +15,7 @@
 | `tests/evolution_brain_integration_suite.cpp` | `3164cbc19bfb056cdccfdd58f0be047226d41a86` | `59d7dd68c42eea18d488d8e5e6aa9f7a9a327ded` |
 | `tests/evolution_canary_controller_suite.cpp` | `6acd8aedb7520aebe745b15a2a10c527262f28e0` | `80cac5df347987a9074e1ced43202f8759f797d7` |
 | `src/process_isolation.cpp` | `eac7a12fafe36b6c5f463ad0a41caa3bb835a61c` | `8bb621fc986b4957f079bfdf99f4a1038949bc72` |
-| `include/jarvis/core/process_isolation.hpp` | `b0a44fb2dc25db5f6335893ecd93187513ec0e46` (branch variant) | frozen path inspected separately |
+
 
 CMake candidate `c51816888e1bddb7bc00c59e72529524e27a0717`, donor `bc264ce7b4ae489404ca03ea6d9676d0330a6a56` both register `src/evolution_experiment_runner.cpp`. Test CMake candidate `dab0c52ab4dfe15e1e2cbccfa9e6c904abdf54e3`, donor `cbfd1fde52fffa6eeac025da2b7ddcb5ab493261` both register runner, canary controller and brain integration suites. Registration is verified; current CTest execution is not.
 
@@ -28,21 +28,21 @@ CMake candidate `c51816888e1bddb7bc00c59e72529524e27a0717`, donor `bc264ce7b4ae4
 ## 2. Source-version inventory — implementation
 | Blob SHA | Tips | Branch-family signal / semantic family |
 |---|---:|---|
-| `00c3a4d504ec5aee73270cd7b54772cfab9c76a1` | 1 | lifecycle-review strict local evaluator; legacy numeric command fail-closed |
-| `1e496172b77f07b61fa6e4c70ff6e8873696b465` | 1 | early callback runner |
-| `5233d99b709ffa2267bb34a4baea50ccffdb79a7` | 1 | rich protocol and isolated evaluator |
-| `5c625c72a617e53b467b8ba3747196fc584aa0ce` | 3 | trusted registry + HMAC evidence + rich baseline/candidate protocol |
-| `63b22246b311c4cfe99b5c9f65c096a8f6342aff` | 3 | registry/rich protocol/replay, no HMAC in inspected blob |
-| `8d4cf370ac715758e3a41f7114e57cec6f437b70` | 2 | strict protocol parser, interpreter blacklist |
-| `9a75ed106822e69b370729f146d912d27d5a5fdc` | 3 | registry + canonical-path + trial protocol family |
-| `a8f361ebefa1a20f8108412d35e24eb0afe5d603` | 2 | strict rich parser/interpreter check |
-| `b216b6cc3e22debff7b6ee5ec26cb5228703a227` | 1 | compile-time native evaluator, cases and replay validation |
-| `c1f5b26971155d0c6077bd691cf5f4ebe20c6642` | 1 | canonical path + registry/argument binding + trial protocol |
-| `cdf956614786c53f963f588c28aa1ac2d7dbbaf9` | 1 | authenticated replay/registry family |
-| `d3b40a00ecc8f05848a9a3efbee4b93b6fa5060f` | 1 | local procedure baseline/candidate trials + statistics |
-| `ddaff9c7bea7e23b07e770d2e8f112d47de43cae` | 2 | registry + rich protocol |
-| `df4f20b7a0adf84e8372d40212ad2a2cabcc8cb3` | 1 | callback isolated-attestation variant |
-| `eb6c71ad0b9444c6adf9617cba9ac631d23e9f6a` | 1 | trusted registry + rich protocol |
+| `00c3a4d504ec5aee73270cd7b54772cfab9c76a1` | 1 | `fix/evolution-lifecycle-review-20261029`; fail-closed legacy command/native evaluator |
+| `1e496172b77f07b61fa6e4c70ff6e8873696b465` | 1 | `feat/evolution-experiment-runner`; early callback runner |
+| `5233d99b709ffa2267bb34a4baea50ccffdb79a7` | 1 | `fix/evolution-evaluation-lifecycle-20261029`; rich protocol/evaluator |
+| `5c625c72a617e53b467b8ba3747196fc584aa0ce` | 3 | `feat/prediction-developmental-validation`, `fix/evolution-authenticated-evidence`, `fix/evolution-authenticated-replay-final`; trusted registry/HMAC/rich protocol |
+| `63b22246b311c4cfe99b5c9f65c096a8f6342aff` | 3 | lifecycle-final-review, lifecycle-reviewed, trusted-replay branch family; registry/rich protocol |
+| `8d4cf370ac715758e3a41f7114e57cec6f437b70` | 2 | evaluation-lifecycle-CI and lifecycle-trust branch family; strict parser/interpreter check |
+| `9a75ed106822e69b370729f146d912d27d5a5fdc` | 3 | executable-path-fd-isolation, lifecycle-release-candidate, replay-fail-closed; canonical-path/trial protocol |
+| `a8f361ebefa1a20f8108412d35e24eb0afe5d603` | 2 | lifecycle-trust-final, lifecycle-verified; strict parser/interpreter check |
+| `b216b6cc3e22debff7b6ee5ec26cb5228703a227` | 1 | `fix/evolution-trustworthy-lifecycle`; native evaluator/cases/revalidation |
+| `c1f5b26971155d0c6077bd691cf5f4ebe20c6642` | 1 | `fix/evolution-isolation-review-remediation`; canonical path + registry/argument binding |
+| `cdf956614786c53f963f588c28aa1ac2d7dbbaf9` | 1 | `fix/evolution-authenticated-replay`; registry/authenticated replay |
+| `d3b40a00ecc8f05848a9a3efbee4b93b6fa5060f` | 1 | `fix/trusted-evolution-lifecycle`; local procedure trials/statistics |
+| `ddaff9c7bea7e23b07e770d2e8f112d47de43cae` | 2 | lifecycle-CI-tests and lifecycle-verified-final; registry/rich protocol |
+| `df4f20b7a0adf84e8372d40212ad2a2cabcc8cb3` | 1 | `fix/learning-layer-review-20261028`; callback-attestation variant |
+| `eb6c71ad0b9444c6adf9617cba9ac631d23e9f6a` | 1 | `fix/evolution-lifecycle-ready-20261029`; trusted registry/rich protocol |
 
 The exact branch refs and tip SHAs for every version are in the integrity-verified artifact. Feature families are not equivalent or monotonic; same branch names/tips do not imply acceptance.
 
