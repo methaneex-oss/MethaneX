@@ -169,3 +169,37 @@ Native Brain Build run #2954 succeeded at commit `2abfac079ec0557cd2748defa41361
 - Contextual prediction source and phase-10 test (2) indexed to `DF02_CONTEXTUAL_PREDICTION_NUMERIC_CALIBRATION_ADJUDICATION_2026-11-27.md`. Context concept confidence and key-global numeric adaptation can leak across contexts; ID separator serialization is ambiguous; candidate test is much smaller and lacks donor context feedback assertions.
 - Live ledger fetched at `eeef45b86ae70b53065c0da22197f4ada9c8088a`: 159 rows, 159 unique; 103 PARTIAL / 56 OPEN; 39 unique PARTIAL report references, all resolve. Owner/authority, retention and independent-review remain unevidenced for all 159. This is report-pointer/inventory progress, not technical closure.
 - Current PR #203 OPEN/DRAFT/UNMERGED; Native Brain Build #2985 QUEUED on this HEAD. Await exact result. Runtime/source changes prohibited and none made.
+
+
+## Run revalidation and latest bounded adjudication — 2026-11-30
+
+### Governance
+- Freshly read the live governance file `docs/governance/JARVIS_PROJECT_GOVERNANCE_AND_BUILDER_RULES.md` at current branch HEAD. Verified Rule 17.2 Builder self-verification, 17.3 genuinely separate Independent Reviewer, 17.4 Independent Tester, Rule 18 ordered handoff, Rules 19 scope control, 20 evidence/acceptance, and 22 per-run revalidation. A Builder cannot substitute for independent review/testing; missing reviewers remain PENDING/BLOCKED.
+- EBT-01 operating directive from user-provided context: independent thinking, ownership, scope discipline, evidence-based communication, professional disagreement, autonomous correction and demonstrated compliance. Its repository artifact/source could not be located in the live repository search during this run; do not claim exact source reread. The directive is applied, but source-revalidation remains a documented limitation.
+- Scope reaffirmed: DF-02 audit-only; no source/runtime changes, donor/baseline selection, adoption/retirement/deletion, merge/rebase/cherry-pick/retarget, training/deployment, Gate acceptance or Stage A.
+
+### Latest live facts and checks
+- PR #203: OPEN/DRAFT/UNMERGED, base SHA `a56526ae5896dfd06293ccab64289fd75507dda5`. HEAD at final verification `0857771af03e77bf0c83c7aa67cd933404a40060`.
+- Ledger fetched and parsed at final HEAD: 159 rows / 159 unique paths / 16 fields each; 127 PARTIAL, 32 OPEN; 42 unique report references, none missing. All 159 owner/authority fields remain UNASSIGNED_NOT_EVIDENCED, retention NOT_EVIDENCED, independent review NOT_REVIEWED. New report pointer indexed for all 32 OPEN rows without changing their OPEN status.
+- New report `DF02_REMAINING_OPEN_PATHS_WORKFLOW_TEST_EXAMPLE_AND_CODEC_ADJUDICATION_2026-11-30.md`, blob `13e33e7eb81698575e3d5a102a3240c3b28eaa3b`. Inspected all eight workflow lineage paths, three candidate/donor test variants, two donor DLT source/test contracts, donor developmental example docs/CMake/source and typed causal codec lineage. Other OPEN test and legacy design/spec files remain not individually content-adjudicated; they are explicitly listed as OPEN in the report.
+- Concrete findings: candidate brain_10 and brain_contract tests permit fitness-proposal adoption while donor test contracts reject adoption absent verified experiment evidence; candidate brain_deep suite 7,861 chars vs donor 46,583 chars (significant test-contract reduction); JBP-MEM-001 `source_ref` interpolated in shell heredoc JSON creates a shell injection risk (source inspection only, no exploit run); donor causal typed codec preserves separators but accepts nonfinite doubles and empty keys, legacy string/numeric encoding is ambiguous; donor DLT/example is synthetic, fixed/reversal scenarios, not real-world capability evidence.
+- Native Brain Build #2990 on previous exact head `1ddcee84c09126e732fd80a51e7f25eda19b4cd8` completed SUCCESS. Jobs steps verify Configure and Build only; no CTest. New workflow run #2992 was QUEUED on report-index commit when fetched. Do not treat either as test pass.
+
+### Five distinct review passes for the new cohort
+1. Correctness/semantic: exact candidate/donor contracts, test deltas, codec formats and workflow logic inspected; OPEN gaps retained.
+2. Build/test/CI: CMake and CI workflow logic inspected; #2990 Configure+Build verified successful, CTest not run. #2992 queued at check. No local build, CTest, sanitizer, static-analysis or YAML linter execution.
+3. Security/trust/provenance/persistence: shell-input interpolation, finite-value acceptance, legacy type ambiguity, deterministic synthetic trial provenance and persistence limitations recorded. No adversarial execution/fuzzing.
+4. Cognition/MCU/human grounding: synthetic controlled-world reversal shows only bounded scenario behavior; it does not demonstrate general perception, open-world transfer, robust adaptation or human/fictional equivalence.
+5. Hostile fresh review: donor assets not treated as canonical; workflow registration and test source are not run evidence; no unverified OPEN row was cleared; no independent reviewer or tester verdict invented.
+
+### Task status
+- OPEN workflow cohort: source/config semantic inspection completed for 8 workflows; evidence indexed, but authority/retention, exact execution runs and independent review remain open.
+- Test-contract cohort: three candidate/donor suites and two donor-only DLT test contracts source-inspected; other OPEN tests remain not individually reviewed. OPEN.
+- Developmental example cohort: CMake/docs/source inspected; no build/run. OPEN.
+- Causal codec: source and candidate legacy behavior inspected; no codec fuzz/unit execution, provenance/retention/authority not established. OPEN.
+- All-path authority/retention/independent-review: BLOCKED/OPEN for all 159.
+- Native CTest and static analysis: BLOCKED by available tool execution boundary; GitHub workflow #2992 is queued, not yet evidence.
+- Independent reviewer and blind tester: not run. No acceptance or Director decision requested/claimed.
+
+### Next bounded work
+Fetch #2992 to terminal status and inspect the exact job steps/log evidence. Then adjudicate remaining OPEN test/docs paths in bounded exact-source cohorts, and reconcile the 159-path authority/provenance/retention fields without inventing owners. Pursue real independent reviewer/tester requests after Builder work is stable; current tooling does not provide a native shell/worktree or independent reviewer/tester identity. Do not claim today's full closure until those gates and all remaining exact-path work are genuinely complete.
