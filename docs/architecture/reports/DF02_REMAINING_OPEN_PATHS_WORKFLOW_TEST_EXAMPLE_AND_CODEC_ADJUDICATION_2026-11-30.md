@@ -28,7 +28,7 @@ Workflow registration/contents are not equivalent to trial evidence. All long-ru
 - Donor-only `dlt_001_long_run.cpp` blob `896caa7e4d14ce6e4f12e453181a14bbb74c62fd`: repeat trial over duration, fixed seed, two context phases, resets output journal at start, periodic metrics. No restart-resume contract; metrics do not alone demonstrate statistically reliable learning.
 - CMake candidate `dab0c52ab4dfe15e1e2cbccfa9e6c904abdf54e3`, donor `cbfd1fde52fffa6eeac025da2b7ddcb5ab493261`. Donor registers additional affective suites and long-run/test targets; exact registration does not prove execution. The current PR #203 Native Brain Build #2990 succeeded Configure+Build only; job steps contain no CTest.
 
-Other OPEN test paths (affective brain decision, affective decision, affective evidence, affective state-model suite and DLT-002 persistence/long-run source) are inventoried but not individually content-adjudicated in this bounded pass. Their status remains OPEN.
+Follow-up report `DF02_AFFECTIVE_AND_DLT002_TEST_CONTRACT_ADJUDICATION_2026-11-30.md` supersedes this initial limitation: all 12 OPEN test paths plus the affective-planning CMake fragment have now been source-inspected. They remain OPEN pending native execution and independent verification; see that follow-up report for the additional six test contracts.
 
 ## 3. Donor-only developmental example
 - `core/cpp/examples/CMakeLists.txt` blob `31b61c8566062fe5d7c06c3e4dcf8a5f18e0c1eb` registers `jarvis_developmental_world`.
