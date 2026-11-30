@@ -68,3 +68,14 @@ No Gate A/B clearance, Foundation acceptance, baseline selection, adoption, reti
 - Task status: ledger integrity reconciliation TESTED (fetched content parsed and invariants checked), independent verification pending; evolution-controller cohort IMPLEMENTED as additive evidence / TESTED as source and ledger checks / independently verified pending / accepted no / PARTIAL-OPEN.
 - Next bounded task: select the next high-priority OPEN or PARTIAL lineage cohort from the 159-path inventory and trace exact API/source/test/CMake/reverse-consumer edges. Pursue an authorized native execution environment; without it, do not claim CTest, sanitizers or static-analysis completion.
 - Runtime elapsed time not measured. No source/runtime code changes, donor adoption, retirement, deletion, baseline selection, merge/rebase/retarget, review-state change, Gate A/B, Foundation acceptance or Stage A occurred.
+
+
+## Additional bounded cohort — Knowledge model and Brain integration — 2026-11-30
+
+- Exact candidate/donor/e737 knowledge header/source/test and candidate/donor test-CMake blobs fetched. Candidate model uses `Evidence`; donor/e737 renames to `KnowledgeEvidence`, but the source-level model algorithm is unchanged: per-source running mean reliability only. The evidence key/value are discarded from the metric; there is no query/retrieval, context calibration, contradiction, forgetting or standalone persistence API.
+- Brain integration difference: candidate learning replay selects first non-`reliability` key from unordered event data; donor uses explicit evidence_key/evidence_value and excludes metadata in legacy fallback. This reduces candidate metadata-contamination/nondeterministic key-selection risk, but still assimilates one fact and the returned source metric is not used to change downstream behavior.
+- Missing numeric/identifier validation: NaN reliability can pass through std::clamp and poison the source metric. No test checks NaN/Inf/empty keys, source reliability changing decisions, context effects, persistence recovery, or contradiction behavior.
+- New report `docs/architecture/reports/DF02_KNOWLEDGE_MODEL_SOURCE_RELIABILITY_AND_INTEGRATION_ADJUDICATION_2026-11-30.md`; report added in commit `9e76ddfda20a9b4c41ad5daf36f49f2011a4b457`. The inventory report pointer was updated for knowledge.hpp, knowledge.cpp and knowledge_memory_phase3_suite.cpp; CSV blob SHA `d4e40070e8634bd28211b52c308339160852cd44`. These rows remain PARTIAL.
+- Five actual review lenses: semantics; CMake/test registration; security/provenance/persistence; cognitive capability realism; hostile claim review. Executable pass is blocked because no native execution tool is available.
+- Task status: knowledge cohort source/API/consumer/CMake inspected and report indexed; tested only by fetched-file/ledger invariants, not runtime; independent review pending; accepted no; PARTIAL/OPEN.
+
