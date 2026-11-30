@@ -423,9 +423,7 @@ The DLT long-run/persistence suites use custom check helpers rather than `assert
 
 ### 17.4 Cumulative targeted cohort reconciliation
 
-This final slice covers 22 previously unreviewed path clusters / 62 alternate blobs. Combined with the earlier 44 path clusters / 320 alternate blobs, **the targeted corpus is now 66 unique path clusters / 482 alternate blobs**. The all-ref discovery cohort contains 88 paths / 544 alternate blobs, so **22 path clusters / 62 alternate blobs remain untriaged**. The report's cohort accounting is updated accordingly.
-
-The 482 versions have not all received individual semantic disposition; targeted comparisons and feature-family triage are not a substitute for the required per-blob/per-owner/consumer/authority ledger. DF-02 remains OPEN.
+This final targeted slice covers 22 path clusters / 62 alternate blobs. Combined with the earlier 44 path clusters / 320 alternate blobs, it reaches **66 unique path clusters / 482 alternate blobs**. The remaining 22 path clusters / 62 alternate blobs were then examined in §18. After that §18 review, all **88 unique path clusters / 544 alternate blobs** were enumerated and targeted-triaged. The full set still has not received individual semantic disposition; targeted comparisons and feature-family triage are not a substitute for the per-blob/per-owner/consumer/authority ledger. DF-02 remains OPEN.
 
 
 ## 18. Final remaining 22-path / 62-blob triage
@@ -1291,3 +1289,8 @@ Report: [DF02 Memory Retrieval, Consolidation and Metadata Variant Adjudication]
 ## 2026-11-30 status reconciliation (supersedes prior path-status count)
 
 The 32 previously OPEN inventory rows now have bounded source/workflow/test/document adjudication reports and exact report pointers. The live 159-path CSV at branch HEAD `5a48a84b6e1d825fde5b89afa7a3c3a6cf9ec2ad` parses as 159 unique paths, 16 fields, **159 PARTIAL / 0 OPEN**, and 43 unique report references with no missing report. This count change means every inventory path has at least one bounded evidence report; it does not mean full semantic closure. Each path still has unresolved alternate blobs/branch lineage, declaration-definition and reverse-consumer completeness, authority/provenance, owner, retention and independent review as applicable. DF-02 remains OPEN; Phase 2 partial; Phase 3/4 incomplete; no baseline/adoption/retirement/deletion or gate clearance.
+
+
+## 2026-11-30 hostile consistency correction
+
+The earlier §17.4 paragraph mixed the status immediately before §18 with the status after §18 and read as contradictory. It now states the sequence explicitly: 66/482 before §18; §18 examined the remaining 22/62; final targeted triage covered 88/544. This correction resolves the count narrative only. Full per-version semantic, reverse-consumer, authority, provenance and retention closure remain open.
