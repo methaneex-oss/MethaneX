@@ -272,3 +272,28 @@ No elapsed runtime was measured. Do not claim ten real hours. The run did contin
 - Current final ledger at `d93d79bcd4b9e14c250f283397fa70a8b626af4c`: 159 rows, 159 unique, 16 fields, 159 PARTIAL/0 OPEN, 43 report refs and none missing. PARTIAL means bounded report coverage only. All 159 owner/authority fields UNASSIGNED_NOT_EVIDENCED, retention NOT_EVIDENCED, independent review NOT_REVIEWED.
 - PR #203 remains OPEN/DRAFT/UNMERGED, base SHA `a56526ae5896dfd06293ccab64289fd75507dda5`. No source/runtime, protected-state, baseline, adoption/retirement/deletion, merge/rebase/retarget, gate or Stage A changes.
 - Five actual review lenses performed on this cohort: semantic contract and API variants; CMake/test reachability/CI boundary; security/trust/key/identity/path; architecture/JARVIS capability; hostile claims/authority. Findings are source-only and independent verification pending.
+
+
+## Final checkpoint — current sprint continuation — 2026-11-30
+
+### Exact live state
+- PR #203 HEAD at checkpoint: `13251ea6e041d2faddb49bd3cc012a061677ef24`; branch `docs/df02-option-a-full-semantic-adjudication-20261125`; base `docs/pr192-independent-findings-response-20261125` SHA `a56526ae5896dfd06293ccab64289fd75507dda5`. PR OPEN/DRAFT/UNMERGED. All work is additive audit/reconciliation; source/runtime files untouched.
+- Final 159-path CSV parses: 159 rows, 159 unique, 16 fields, 159 PARTIAL/0 OPEN, 43 report references and no missing. PARTIAL = bounded report coverage, not technical closure. Every row still owner/authority UNASSIGNED_NOT_EVIDENCED, retention NOT_EVIDENCED, independent review NOT_REVIEWED.
+- Final reports now cover: all 32 formerly OPEN paths; affective and DLT-002 test contracts; 10 remaining-cohort alternate blob owners; 14 high-variation alternate source blobs; evolution runner trust/variant/consumer cohort. Main Option A count contradictions corrected and consumer blob union clarified.
+- 544 alternate donor-path blobs are enumerated/targeted-triaged; 14 additional alternates line-level semantic comparison in 4 production files. Runner cohort identity/feature scan 17 implementation +13 header blobs, selected variants line-level. Process-isolation report inspected 15 versions. Full 544-per-blob semantic adjudication is not complete.
+- Consumer full-content corpus: 1,227 unique blobs (1,135 symbol matches +92 docs-only exact path refs, 9 overlap). 92 docs-only blobs across 68 paths/178 branches/149 tips; 58 one-tip, 32 candidate-tip, 5 donor-tip. Exact artifact is hash-verified; owner-tip identity does not establish authority.
+- Evolution trust finding: donor numeric stdout accepted as isolated evidence; donor Brain/controller/coordinator do not wire runner command into production path, coordinator uses callback sandbox, donor callback is non-isolated. FNV-64, process-local key/registry, no key rotation/revocation, path-to-exec TOCTOU, and interpreter blacklist are source findings. No exploit/fault injection.
+- Security issue #206 OPEN. Reviewer #204 and Blind Tester #205 OPEN/unassigned, updated to this exact revision; no independent verdicts.
+- Native Brain Build #3010 SUCCESS at exact commit `1f3e023cef8314080882fe23d4d15e3e3d0d4e21`, Configure+Build only. Compare to current HEAD shows docs-only changes, no source delta. CTest absent. No local execution, static analysis, sanitizer or workflow lint.
+
+### Five final review passes (separate lenses)
+1. **Correctness/semantics:** revalidated ledger counts/report pointers; corrected stale OPEN counts, blob SHAs, consumer union and §17/18 narrative; compared candidate/donor/alternate contracts and actual consumer call paths. Residual variants remain unresolved.
+2. **Build/test/CI:** CMake targets verified; exact CI run and steps checked; source-tree comparison confirms no source changes after successful build. CTest and native behavior remain unexecuted.
+3. **Security/trust/persistence:** shell interpolation, arbitrary numeric evaluator, FNV-64, HMAC key lifecycle, registry path binding, TOCTOU, train-mode journal deletion, codec nonfinite values, callback authority and persistence gaps recorded. No adversarial runtime execution.
+4. **Architecture/cognition/MCU JARVIS:** synthetic learning demonstrates only controlled reversal/replay/feedback contracts. No external sensors, independently validated causal understanding, statistically supported generalization, or real-world safe autonomous actuation. Cognitive mechanisms are useful but heuristic.
+5. **Hostile fresh pass:** challenged status claims, direct call reachability, exact blob SHAs, test execution scope and authority; corrected report claims and preserved OPEN/PARTIAL. No independent review/test or Director acceptance claimed.
+
+### Still unfinished / blocked
+- Full DF-02 Option A semantic/authority closure, all 544 alternate blobs line-by-line, 1,227 reverse-consumer API/build/dependency closure, owner/authority/provenance/retention evidence, native CTest and genuine independent Reviewer/Tester verdicts.
+- DF-02 remains OPEN; Phase 2 PARTIAL; Phase 3 and Phase 4 NOT COMPLETE; DF-09 BLOCKED; DF-11 BLOCKED; DF-12 Director decision pending. No baseline selected, no donor adoption/retirement/deletion, no merge/rebase/retarget, no Gate A/B or Foundation acceptance, no Stage A.
+- Elapsed execution time was not instrumented. No 10-real-hour claim. Exact durable checkpoint is this file at the current branch; next work: resolve independent review/test, run native CTest on clean runner, then continue highest-risk alternate blobs and reverse-consumer semantics.
