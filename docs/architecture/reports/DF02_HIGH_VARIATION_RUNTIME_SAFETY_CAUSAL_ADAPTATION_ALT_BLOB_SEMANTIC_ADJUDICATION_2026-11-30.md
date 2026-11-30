@@ -74,3 +74,12 @@ Candidate `7e07a491a5b13379a5719882a834ecc2452a54ef` (35 lines) clamps predictio
 
 ## Disposition
 All four paths are PARTIAL evidence only. Exact alternate content/branch owner metadata is reconciled for these 14 blobs. Remaining historical versions, complete consumer/build/test edges, provenance/authority/retention, independent tests and trust-boundary acceptance remain OPEN. No baseline selection, adoption, retirement or deletion.
+
+
+## Behavioral test-contract comparison (source only)
+
+- `association_causality_phase5_suite.cpp`: candidate blob `d520025258805b02c1b3fbb2dbebe32e01562fbf` (56 lines); donor blob `0d31349857e85a019467e9864bbe6625a6ecdef7` (160 lines). Candidate asserts causal prediction after one transition with initial strength ≥0.5. Donor asserts first transition is below threshold/no prediction, then repeated evidence produces prediction, plus bounded depth, contradiction weakening, contextual associations/concepts, prediction confidence and replay. Neither test directly proves an intervention or tests the alternate stable-effect filter/typed codec delimiter and nonfinite cases.
+- `learning_adaptation_phase8_suite.cpp`: candidate `79cb7b8146686b35273628de213d33edd4328cff` (2,594 chars); donor `59859480a6d09aaab70eaf09ffc94c731484d2ff` (8,590 chars). Donor tests recency error, environmental change reducing confidence, persistence, and extreme finite numeric values with overflow-safe blending; candidate uses bounded [0,1] and omits the extreme/unbounded/change-response contract. Source assertions only, no test execution.
+- `evolution_brain_integration_suite.cpp`: candidate `3164cbc19bfb056cdccfdd58f0be047226d41a86` (1,600 chars); donor `59d7dd68c42eea18d488d8e5e6aa9f7a9a327ded` (15,929 chars). Donor tests isolated experiment attestation, missing evaluation rejection, equal/subthreshold/mismatched evaluation, adoption rollback/compensation, journal replay, and persisted fail-closed state. Candidate's shorter test asserts proposal adoption and basic rollback but omits those negative/trust-boundary scenarios. Donor suite does not independently establish trusted-evaluator digest binding; that stricter alternate gate version needs separate tests.
+
+These candidate/donor test differences reinforce that alternate source contracts are not interchangeable. The current Native Brain Build workflow did not run CTest; the assertions remain source-inspected evidence only.
