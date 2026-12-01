@@ -396,3 +396,14 @@ Runtime elapsed time was not measured. No unsupported completion claim is made.
 - Reconfirmed statistical-gate variants are non-equivalent: one uses an error-function score derived from standard error without start/isolation checks; another sets the confidence field from the configured minimum/proposal confidence while separately computing intervals/effect size. These fields must not be described as validated statistical significance.
 - Current PR head before this checkpoint append, `c3e611fd2af2679d82c863aea9b780ee1f0984b7`, had a successful `cpp` check in workflow `46603453884`; job steps were checkout, Configure and Build only. No CTest ran. The report records this exact evidence boundary.
 - No implementation or test changes. No native CTest, fault injection, sanitizer, or live isolated evaluation executed in this extension. DF-02 remains OPEN; all ledger rows remain PARTIAL.
+
+
+### Six alternate evolution test contracts — 2026-12-01
+
+- Compared all six common evolution CTest suites across frozen candidate PR #192, frozen donor PR #97 and e737 exact refs: adoption journal, Brain integration, canary/controller, experiment coordinator, experiment runner and opportunity orchestration.
+- New report: `docs/architecture/reports/DF02_SIX_ALTERNATE_EVOLUTION_TEST_CONTRACT_ADJUDICATION_2026-12-01.md`; verified report blob SHA `a842b2a1fb7cd0a2d6f22881b4272b868d72949d`.
+- Candidate source contracts are materially smaller in several suites (adoption 8 assertions vs 53 donor/e737; Brain integration 7 vs 97 donor/105 e737; canary 9 vs 36; runner 11 vs 17 donor/43 e737). These counts are descriptive only. E737 adds replay-negative, evaluator-authentication, interleaved-canary and isolated-orchestration scenarios.
+- Historical e737 71/71 CTest evidence includes the six alternate e737 test blobs; it is not candidate CTest evidence and does not establish donor/e737 authority.
+- Even expanded suites do not cover all cross-store write failures/crash recovery, rollback-failure propagation, candidate adoption after evaluation-record failure, stale rollback, canary overflow, independent live canary measurements or full per-trial evidence integrity.
+- No test/source/CMake implementation changed. Current PR #203 CI evidence remains Configure+Build only; no CTest has run on this branch. No fault injection, sanitizer or live evaluation performed in this task.
+- All six test-contract paths now have a bounded source-comparison report pointer. They remain PARTIAL; authority, retention, full alternate semantic variants, independent review and blind testing remain open. DF-02 remains OPEN.
