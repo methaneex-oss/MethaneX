@@ -68,3 +68,15 @@ EvolutionModel::rollback sets current and previous values to StrategyParameter::
 Cohort remains PARTIAL / NOT CLOSED. Source semantics and declared test reachability were inspected; runtime behavior remains unexecuted and findings are not fixed. No source or test edits; no donor/baseline selection, adoption, retirement, deletion, merge, rebase, retarget, gate acceptance or Stage A action.
 
 Next bounded task: exact semantic disposition of all 19 evolution_controller.cpp blobs and 4 evolution_canary.cpp blobs, plus reverse consumers and per-variant test/build reachability; then inspect orchestrator/evaluation failure transitions as one end-to-end state machine.
+
+## Candidate / donor / third-lineage reconciliation
+
+The exact frozen candidate is the controller-global-canary implementation described above. The frozen donor controller blob `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5` and donor canary blob `8773507b4bc5842c60b78bcb384f09ea4c4caa2b` introduce an experiment-ID keyed canary map, preview without mutation, and a donor test with an interleaved `exp-other` observation. This is a material semantic improvement over the candidate's shared accumulator; it does not establish donor authority.
+
+However, donor `EvolutionController::observe_canary` still calls `rollback(...)` and returns the original decision without exposing the rollback operation's result. The donor orchestrator still sets lifecycle `RolledBack` from `canary.rollback` alone. The false-lifecycle-reporting defect therefore persists in the donor lineage. The donor rollback path has stronger validation and attempts restoration when journal/history operations fail, but compensation is still multi-step and its complete crash/failure atomicity is unproven.
+
+The e737 orchestrator blob `937306ae95bfa3584dd60c41847586a6abd2e087` retains the same repeated-canary-input loop. It invokes observe_canary three times with the exact same stored `baseline_fitness` and `candidate_fitness` pair. These are repeated historical trial values, not three independently collected observations from a live operating candidate. Thus the current orchestration path can satisfy the canary minimum-observation count without operational telemetry. The donor canary test improves state isolation but still uses synthetic fitness pairs; it does not turn the orchestrator into a live deployment canary.
+
+Third-lineage e737 canary source blob is the donor blob above; its canary-controller test blob is `4b867af52e11a15e9d867a35cdefbf9c83333a2a` (6,133 bytes) and adds trusted evaluator fixture setup, per-experiment interleaving, preview and replay scenarios. This is source-level test-contract evidence only; no test executable was run here.
+
+Exact references re-fetched: candidate frozen PR #192 `caf87986dfea7aca75728818651c8687e9f5faf0`; donor frozen PR #97 `c1da222e6c94aeb3f2ad000392c21fe4fc81ab25`; third-lineage e737 ref `e737cae7`. The prior three-lineage report inventories 19 controller blobs and 4 canary source blobs; this continuation materially adjudicates candidate/donor/e737 semantics but does not individually disposition all historical controller blobs.
