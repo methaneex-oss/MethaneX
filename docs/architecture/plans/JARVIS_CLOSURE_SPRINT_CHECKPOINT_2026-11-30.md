@@ -362,3 +362,12 @@ Runtime elapsed time was not measured. No unsupported completion claim is made.
 - No runtime/source/test/CMake changes, no donor/baseline selection, no adoption/retirement/deletion, no merge/rebase/retarget, no review-state changes, no gate acceptance or Stage A action.
 - Next bounded task: exact semantic disposition of all 19 controller blobs and 4 canary blobs, plus reverse consumers and per-variant test/build reachability. Continue then into orchestrator/evaluation failure state transitions. Native CTest and fault injection remain unexecuted.
 - Workload: actual elapsed time not instrumented; do not claim a ten-hour duration.
+
+
+### Candidate/donor/e737 cross-lineage extension — 2026-12-01
+
+- Re-fetched exact frozen candidate PR #192, donor PR #97 and e737 files for EvolutionController, EvolutionCanary, Orchestrator and canary-controller tests.
+- Donor adds experiment-ID keyed canary state, preview-without-mutation, and an interleaved other-experiment test. This fixes the candidate's controller-global accumulator design in that lineage, but is not authority to adopt it.
+- Critical residual persists in donor: observe_canary still calls rollback and returns the CanaryDecision without exposing rollback success; donor orchestrator still marks RolledBack from decision.rollback alone.
+- e737 orchestrator still supplies the exact same historical baseline/candidate fitness pair three times to meet the canary minimum count. This is not live operational telemetry or three independent observations. Donor/e737 tests use synthetic observations; no live canary behavior demonstrated.
+- Updated report with the cross-lineage distinction. Full 19 controller-blob and 4 canary-source-blob individual semantic disposition remains unfinished; candidate/donor/e737 are compared, not all historical variants.
