@@ -371,3 +371,18 @@ Runtime elapsed time was not measured. No unsupported completion claim is made.
 - Critical residual persists in donor: observe_canary still calls rollback and returns the CanaryDecision without exposing rollback success; donor orchestrator still marks RolledBack from decision.rollback alone.
 - e737 orchestrator still supplies the exact same historical baseline/candidate fitness pair three times to meet the canary minimum count. This is not live operational telemetry or three independent observations. Donor/e737 tests use synthetic observations; no live canary behavior demonstrated.
 - Updated report with the cross-lineage distinction. Full 19 controller-blob and 4 canary-source-blob individual semantic disposition remains unfinished; candidate/donor/e737 are compared, not all historical variants.
+
+
+### Exact 19-blob controller / canary / reverse-consumer adjudication — 2026-12-01
+
+- Completed individual source-level disposition of all 19 exact `core/cpp/src/evolution_controller.cpp` blobs, all four `evolution_canary.hpp` blobs, all three `evolution_canary.cpp` blobs, and five controller-header variants. Also reconciled ten orchestrator blobs, candidate/donor experiment-coordinator behavior, and relevant test/consumer variants.
+- New report: `docs/architecture/reports/DF02_EVOLUTION_CONTROLLER_19_BLOB_CANARY_AND_REVERSE_CONSUMER_ADJUDICATION_2026-12-01.md`; verified blob SHA `107b735411428ba15e1dd53db9b75d1abbe8cbfd`.
+- The 19 controller blobs are materially divergent. The advanced variants add useful validation, evaluator recomputation, isolation/evidence checks, per-experiment canary state and replay/compensation APIs, but recurring same-ID content-blind evaluation and replay-adoption bypasses remain in many variants. No branch label or fan-out establishes authority.
+- Added F06: frozen candidate orchestrator chooses a winner before evaluation persistence; if `record_evaluation` fails, it marks the lifecycle EvaluationRejected but does not re-check the winner before adoption. Donor has a pre-adoption lifecycle guard.
+- Added F07: frozen candidate and donor both submit the exact same baseline/candidate aggregate fitness pair three times to meet the canary count. The statistical-gates variant repeats the same pair for its configured minimum. This is not three independent post-adoption measurements.
+- Added F08/F09: controller drops rollback success/failure while returning the original canary decision, allowing orchestrator to report RolledBack without confirmed restoration; model, journal and history updates are separate and not crash-atomic.
+- Reverse-consumer text inventory: EvolutionController 116 matching blobs across 18 paths; observe_canary_for_brain 77 across 5; replay_adoption 70 across 6; validate_adoption_for_brain 46 across 6. These are exact-text matches, not a compiler-derived call graph.
+- All-ref ownership artifact was re-downloaded and SHA-256 verified against the recorded digest. Branch-tip counts are a 2026-11-30 snapshot, not current authority or retention evidence.
+- No native build, CTest, fault injection, sanitizer, or live canary execution was performed. Earlier CI evidence remains Configure+Build only and applies to its recorded SHA, not this new documentation head.
+- This supersedes the prior checkpoint line saying the 19-controller/4-canary variant disposition was unfinished. The bounded cohort is now source-adjudicated; full DF-02 remains OPEN because complete build-graph/AST closure, remaining cohort adjudication, execution, authority/retention, independent review and blind testing remain incomplete.
+- No runtime/source/test/CMake changes, donor/baseline selection, adoption/retirement/deletion, merge/rebase/retarget, gate acceptance or Stage A action.
