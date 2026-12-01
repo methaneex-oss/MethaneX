@@ -386,3 +386,13 @@ Runtime elapsed time was not measured. No unsupported completion claim is made.
 - No native build, CTest, fault injection, sanitizer, or live canary execution was performed. Earlier CI evidence remains Configure+Build only and applies to its recorded SHA, not this new documentation head.
 - This supersedes the prior checkpoint line saying the 19-controller/4-canary variant disposition was unfinished. The bounded cohort is now source-adjudicated; full DF-02 remains OPEN because complete build-graph/AST closure, remaining cohort adjudication, execution, authority/retention, independent review and blind testing remain incomplete.
 - No runtime/source/test/CMake changes, donor/baseline selection, adoption/retirement/deletion, merge/rebase/retarget, gate acceptance or Stage A action.
+
+
+### Coordinator/evaluator cross-check extension — 2026-12-01
+
+- Re-fetched all 13 exact `evolution_experiment_coordinator.cpp` blobs. Existing 2026-11-27 coordinator and 2026-11-30 isolated-runner reports were re-read before extending the current adjudication.
+- Added F10: one coordinator variant initializes `all_trials_isolated` to false before AND-accumulating result flags, so it can never become true on its non-required-isolation path. This under-reports isolation and can suppress attestation; it is not an isolation bypass.
+- Added F11: one paired isolated coordinator aggregates many per-trial values but copies evaluator/artifact identity from only the final trial into the aggregate experiment. The private attestation binds the aggregate scalar values to that single identity; the inspected contract does not preserve a digest/list of every raw trial result. Full sample provenance remains incomplete.
+- Reconfirmed statistical-gate variants are non-equivalent: one uses an error-function score derived from standard error without start/isolation checks; another sets the confidence field from the configured minimum/proposal confidence while separately computing intervals/effect size. These fields must not be described as validated statistical significance.
+- Current PR head before this checkpoint append, `c3e611fd2af2679d82c863aea9b780ee1f0984b7`, had a successful `cpp` check in workflow `46603453884`; job steps were checkout, Configure and Build only. No CTest ran. The report records this exact evidence boundary.
+- No implementation or test changes. No native CTest, fault injection, sanitizer, or live isolated evaluation executed in this extension. DF-02 remains OPEN; all ledger rows remain PARTIAL.
