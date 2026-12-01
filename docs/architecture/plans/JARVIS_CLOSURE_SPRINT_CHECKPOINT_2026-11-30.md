@@ -407,3 +407,12 @@ Runtime elapsed time was not measured. No unsupported completion claim is made.
 - Even expanded suites do not cover all cross-store write failures/crash recovery, rollback-failure propagation, candidate adoption after evaluation-record failure, stale rollback, canary overflow, independent live canary measurements or full per-trial evidence integrity.
 - No test/source/CMake implementation changed. Current PR #203 CI evidence remains Configure+Build only; no CTest has run on this branch. No fault injection, sanitizer or live evaluation performed in this task.
 - All six test-contract paths now have a bounded source-comparison report pointer. They remain PARTIAL; authority, retention, full alternate semantic variants, independent review and blind testing remain open. DF-02 remains OPEN.
+
+
+### Prediction-feedback Phase 10 test lineage — 2026-12-01
+
+- Individually fetched and compared all four exact `prediction_feedback_phase10_suite.cpp` blobs: frozen candidate (12 assert expressions), frozen donor/e737 (371), alternate contextual variant (368), and alternate same-key concurrency variant (34). The assertion counts are descriptive only.
+- New report: `docs/architecture/reports/DF02_PREDICTION_FEEDBACK_PHASE10_TEST_CONTRACT_ADJUDICATION_2026-12-01.md`; report blob SHA `474212c22a5c000e9e8d8346ab2b6486e93ff27c`.
+- Candidate source is a narrow goal/cognitive-cycle/prediction/feedback smoke test. Donor/e737 adds malformed/non-finite feedback rejection, numeric type safety, context-sensitive prediction/learning, idempotency, affective feedback guards and persistence/replay. The 34-assert alternate focuses on independent sequence identity for concurrent same-key predictions; it is a distinct contract.
+- The historical e737 71/71 CTest result applies to the e737 graph and donor test blob, not candidate or the two other alternates. Current PR #203 check runs Configure+Build only; no CTest.
+- No source/test implementation changed. This path remains PARTIAL pending implementation/caller/build closure, current-candidate execution, independent concurrent feedback tests, held-out generalization, owner/authority, retention and independent review.
