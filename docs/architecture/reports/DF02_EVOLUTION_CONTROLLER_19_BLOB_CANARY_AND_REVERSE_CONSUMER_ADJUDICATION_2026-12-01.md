@@ -143,3 +143,30 @@ CMake source/test registration was inspected in the earlier bounded cohort repor
 Status: **PARTIAL / OPEN**. The 19 controller blobs and canary/header contracts now have exact inventory and bounded semantic dispositions. This does not close the 159-path DF-02 inventory. Remaining blockers include full AST/build-graph and reverse-consumer closure; complete coordinator/runner/evaluator variant adjudication; fault-injected execution and CTest; authority/owner, provenance and retention/retirement decisions for each alternate; independent review; and blind fresh testing.
 
 No baseline is selected. No donor is adopted, retained by authority, retired or deleted. No runtime change or training action is authorized by this report. DF-02 remains OPEN; Phase 2 remains PARTIAL; Phase 3 and Phase 4 remain NOT COMPLETE.
+
+
+## Coordinator 13-blob and trusted-evaluator cross-check — 2026-12-01
+
+The 13 exact `core/cpp/src/evolution_experiment_coordinator.cpp` blobs were re-fetched using the representative tip SHAs in the 2026-11-30 ownership artifact. This re-check builds on the prior coordinator/statistical-gate and isolated-runner reports; it does not replace them.
+
+### F10 — isolation accumulator is initialized to the wrong identity value in one variant
+
+In blob `941dc0567178f9e517d831adee5b888d7709d001` (`fix/evolution-trustworthy-lifecycle-20261029`), the non-isolated callback path initializes `bool all_trials_isolated = false` and then updates it with `all_trials_isolated = all_trials_isolated && result.isolated`. It can therefore never become true, even when every returned SandboxResult says isolated. The separate `config.require_isolation` path returns through `EvolutionExperimentRunner::run_isolated_evaluation` before reaching this accumulator, so the defect is an under-reporting/attestation-loss path in the non-required branch, not evidence of an isolation bypass. If a higher-level policy independently requires an attestation while the coordinator config does not, the mismatch can produce a false rejection. This variant must not be treated as a canonical fix.
+
+### F11 — per-trial isolated evidence is collapsed to the last trial in one paired runner path
+
+In coordinator blob `17a5e826ef3c95592e057f9eb51bfdf043e6fb81`, `run_isolated` executes a sequence of paired trials through `EvolutionExperimentRunner::run_isolated_command`, collecting baseline and candidate fitness values. It retains an `evidence` experiment overwritten on every iteration, then copies evaluator fingerprint and baseline/candidate artifact identifiers from that final iteration into the aggregate experiment after calculating means across all trials. The corresponding runner blob is `9a75ed106822e69b370729f146d912d27d5a5fdc`; the experiment contract is `3d2683a71bbfb7eef6d450a93c3bd4472b76ecc7`.
+
+The private `attest_isolated_result()` binds the aggregate scalar values and the single copied evaluator/artifact identity, but the inspected experiment contract has no per-trial evidence list or digest of every raw trial result. Therefore the aggregate's full sample provenance is not independently reconstructable from the stored identity fields. This is a provenance completeness limitation, not proof that the runner did not execute each trial. A durable, independently verifiable evidence bundle would need to bind every trial index, baseline/candidate result, evaluator identity, artifact identity and aggregation rule.
+
+### Statistical variants remain semantically non-equivalent
+
+- Blob `74005da8d126159d599c2ddce14837cbe39d6b8f` adds a standard-error comparison and an error-function-derived comparison score, but its sandbox loops do not check `started` or isolation and the score is not a validated statistical-significance guarantee.
+- Blob `76db9b56d6ad3ea34b99754fcb1e9ac02d0e2212` calculates confidence intervals and effect size, but assigns `experiment.confidence` from `max(config.minimum_confidence, proposal.confidence)`; that field is not an empirically estimated confidence statistic. The sandbox loops also do not enforce process-start or isolation checks.
+- The more complete isolated variants add process start/completion checks, timeouts/output-limit handling, required isolation, repeated samples and attestation. Their existence does not close evaluator authority, per-trial evidence persistence, replay reconstruction or test coverage.
+
+### Current-head CI evidence correction
+
+After this report was first committed, the `cpp` check for current PR #203 head `c3e611fd2af2679d82c863aea9b780ee1f0984b7` completed successfully in workflow run `46603453884`. Its job steps were checkout, Configure and Build. It did **not** run CTest. This is valid current-head compile/build evidence for the documentation-only PR checkout; it is not behavioral verification of the failure paths above.
+
+No implementation was changed. No CTest, fault-injection, sanitizer or live isolated evaluation was executed in this re-check. DF-02 remains OPEN.
