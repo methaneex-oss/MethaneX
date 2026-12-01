@@ -348,3 +348,17 @@ The current bounded audit work has advanced the ledger and identified additional
 - Next bounded task: continue exact semantic and reverse-consumer adjudication for the highest-priority OPEN/ PARTIAL cohort, then reconcile owner/authority/retention evidence without changing implementation or review state. Seek a permitted native execution path; until then, preserve the current Configure + Build-only boundary.
 
 Runtime elapsed time was not measured. No unsupported completion claim is made.
+
+
+## Continued semantic adjudication — evolution controller/canary/rollback transaction — 2026-12-01
+
+- Live PR #203 was re-fetched before work: OPEN/DRAFT/UNMERGED; branch `docs/df02-option-a-full-semantic-adjudication-20261125`; base `docs/pr192-independent-findings-response-20261125` at `a56526ae5896dfd06293ccab64289fd75507dda5`; pre-work HEAD `9cb86312e6288a6638f32b702855d1b67dfeb9ea`.
+- Fresh governance file read at blob `f5827c552f36f4647339b3f8dfb38956d146c570`. Repository code search for EBT-01 returned no results; exact repository EBT-01 artifact remains unlocated. User-provided EBT-01 directive applied; do not claim source re-read.
+- Re-fetched exact source/header/test/CMake files for EvolutionController, EvolutionCanary, EvolutionModel, AdoptionJournal, EvolutionHistory, Rollback and Orchestrator. Core source blobs compared between PR head and base were byte-identical, confirming this is an audit of existing implementation, not a new implementation.
+- New report: `docs/architecture/reports/DF02_EVOLUTION_CONTROLLER_CANARY_ROLLBACK_TRANSACTION_ADJUDICATION_2026-12-01.md`. Findings: (F01) controller discards rollback result and orchestrator can report RolledBack without confirmed state transition; (F02) rollback/adoption compensation can leave model/journal/history divergent; (F03) canary state is controller-global rather than experiment-scoped; (F04) finite deltas can overflow the accumulated double sum; (F05) rollback resets to original baseline rather than prior accepted value, requiring an explicit lifecycle contract.
+- Exact source blob identities and test/CMake reachability are recorded in the report. Relevant tests cover successful rollback only; no failure injection, interleaved experiment isolation, or arithmetic overflow test. CI Native Brain Build #3023 on exact pre-work HEAD `9cb86312e6288a6638f32b702855d1b67dfeb9ea` succeeded with checkout, Configure, Build only; no CTest.
+- Ledger report pointers updated for 11 directly relevant existing inventory rows. PARTIAL status is retained; no row is marked CLOSED. Authority/owner, retention and independent review remain unresolved.
+- Five review lenses for this cohort were performed separately: semantics/state transition; build/test/CI; trust/persistence/failure; cognition/JARVIS realism; hostile false-rollback-claim review. These are bounded cohort reviews, not full-corpus final clearance.
+- No runtime/source/test/CMake changes, no donor/baseline selection, no adoption/retirement/deletion, no merge/rebase/retarget, no review-state changes, no gate acceptance or Stage A action.
+- Next bounded task: exact semantic disposition of all 19 controller blobs and 4 canary blobs, plus reverse consumers and per-variant test/build reachability. Continue then into orchestrator/evaluation failure state transitions. Native CTest and fault injection remain unexecuted.
+- Workload: actual elapsed time not instrumented; do not claim a ten-hour duration.
