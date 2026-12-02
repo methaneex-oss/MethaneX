@@ -416,3 +416,49 @@ Runtime elapsed time was not measured. No unsupported completion claim is made.
 - Candidate source is a narrow goal/cognitive-cycle/prediction/feedback smoke test. Donor/e737 adds malformed/non-finite feedback rejection, numeric type safety, context-sensitive prediction/learning, idempotency, affective feedback guards and persistence/replay. The 34-assert alternate focuses on independent sequence identity for concurrent same-key predictions; it is a distinct contract.
 - The historical e737 71/71 CTest result applies to the e737 graph and donor test blob, not candidate or the two other alternates. Current PR #203 check runs Configure+Build only; no CTest.
 - No source/test implementation changed. This path remains PARTIAL pending implementation/caller/build closure, current-candidate execution, independent concurrent feedback tests, held-out generalization, owner/authority, retention and independent review.
+
+
+## Automation continuation — 2026-12-02 bounded evolution-control cohort reconciliation
+
+### Exact live state
+- Repository: `methaneex-oss/MethaneX`
+- PR: #203, OPEN, DRAFT, UNMERGED.
+- Live PR head fetched before this edit: `13f964645c7841abe1a38069d38f1e2937c0428c`.
+- Base: `docs/pr192-independent-findings-response-20261125` at `a56526ae5896dfd06293ccab64289fd75507dda5`.
+- Head branch: `docs/df02-option-a-full-semantic-adjudication-20261125`.
+- No merge, rebase, retarget, review-state change, source/runtime implementation change, baseline selection, donor adoption/retirement/deletion, Gate A/B action, Foundation acceptance or Stage A action was performed.
+
+### Bounded task completed
+Reconciled the 159-row CSV against the two 2026-12-01 evolution-control reports and the live PR metadata. The inventory currently contains 12 evolution-control paths:
+- 2 headers, 4 source files, 2 evolution tests, plus related adoption/orchestration/history paths.
+- All 12 remain `PARTIAL`; all 12 remain `UNASSIGNED_NOT_EVIDENCED` for authority/owner, `NOT_EVIDENCED` for retention, and `NOT_REVIEWED` independently.
+- `core/cpp/src/evolution_controller.cpp` has 19 unique blob versions across the ref inventory, 18 exact-path reference rows, 968 symbol-match rows, and remains materially under-adjudicated despite the candidate/donor/e737 comparison.
+- `core/cpp/src/evolution_canary.cpp` has 3 unique blob versions; the candidate/donor/e737 comparison establishes a material per-experiment-state improvement in the donor lineage but not donor authority.
+- The current ledger remains an inventory/reference-integrity artifact, not proof of semantic closure.
+
+### Technical findings retained
+1. The controller path can report lifecycle `RolledBack` from the canary decision while discarding the actual rollback result; this is a false-success state risk.
+2. Rollback/adoption spans model, journal and history stores without an atomic transaction or an explicit degraded-state contract; compensation results are not fully surfaced.
+3. Candidate canary state is controller-global; donor/e737 adds experiment-keyed isolation, but synthetic repeated fitness values still do not prove live operational telemetry.
+4. Numeric aggregation can overflow across individually finite observations; non-finite mean handling is not equivalent to detecting and auditing arithmetic corruption.
+5. Rollback restores the original baseline rather than necessarily the immediately previous adopted value; this remains a contract decision, not an authorized fix.
+6. Candidate and donor tests do not inject journal/history failures, failed model rollback, process restart, power-loss/torn-write, or exact lifecycle/rollback-result mismatch.
+7. The 371-assertion donor/e737 prediction-feedback contract and related evolution suites are historical variant evidence only; they do not establish current candidate CTest execution or real-world adaptive capability.
+
+### Five distinct review passes for this continuation
+1. Correctness/semantic traceability: completed. Reconciled the 12 inventory rows, exact blob counts, and controller/canary lifecycle findings against the two 2026-12-01 reports. No status was upgraded.
+2. Build/test/reproducibility: completed as graph/source evidence only. Exact CMake/test reachability is recorded in the reports; no current-head CTest, sanitizer, static-analysis, or fault-injection execution was available in this connector session.
+3. Security/trust/provenance/persistence: completed. Rechecked identity isolation, rollback authority, multi-store divergence, synthetic telemetry, and evidence provenance. No owner or retention authority was invented.
+4. Architecture/cognition/MCU benchmark: completed. These mechanisms are necessary control-plane/evolution infrastructure, but without trustworthy outcome acquisition, calibrated uncertainty, durable replay and verified rollback, they do not make the system capable, adaptive, context-aware and genuinely useful like a real engineered JARVIS. The comparison remains a gap audit, not a fictional capability claim.
+5. Hostile fresh review: completed. Rejected any inference that 19 blob versions, branch fan-out, historical 71/71 results, report volume, or donor improvements imply canonical authority, candidate execution, closure, or acceptance.
+
+### Task ledger
+- Evolution-control cohort source/API/test/CMake reconciliation: implemented as additive audit evidence; tested by exact-file and CSV invariant checks; independently verified: pending; accepted: no; status PARTIAL/OPEN.
+- 159-path semantic/authority closure: OPEN; 12 evolution-control rows remain PARTIAL and 147 other rows are not fully closed.
+- Current-head executable verification: BLOCKED in this session; no CTest/sanitizer/static-analysis result claimed.
+- DF-09: BLOCKED pending genuine blind fresh-reader CLEAR at frozen SHA `caf87986dfea7aca75728818651c8687e9f5faf0`.
+- DF-11: BLOCKED under accepted governance.
+- DF-12: Project Director decision pending.
+
+### Next bounded work
+Continue with the remaining high-dispersion OPEN/PARTIAL cohort, prioritizing end-to-end evolution orchestrator/evaluation state transitions and exact reverse-consumer closure for the 19 controller blobs. If an executable repository environment becomes available, run current-head CTest plus targeted rollback/failure-path probes before any disposition upgrade. Keep PR #203 draft/unmerged and preserve all current authority boundaries.
