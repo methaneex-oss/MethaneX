@@ -2256,3 +2256,33 @@ The exact PR #192 parent HEAD is `97f208a6f2f4881c7b3b94b3a14707a3bc394367`. The
 The current parent-to-live-base comparison is 977 ahead / 14 behind, status DIVERGED. PR #192 remains open/non-draft/unmerged and non-mergeable/dirty. The branch still contains 71 changed paths; no runtime source changed.
 
 DF-02 remains CLOSED under the delegated bounded non-adoption decision; the fresh all-ref scan is scheduled for the terminal inventory successor. DF-06 remains CLOSED for mechanical navigation integrity; semantic relevance remains assigned to DF-09. DF-09 BLOCKED; DF-10 PENDING terminal inventory; DF-11 WAIVED by prior Director decision; DF-12 PENDING user final acceptance. Stage A remains HELD.
+
+
+## 12. Current Project Director status and 2026-12-02 Builder evidence
+
+This section supersedes conflicting historical gate-status statements in earlier sections. The Project Director's 2026-11-28 status controls; a prior Builder bounded-closeout disposition is not Foundation acceptance.
+
+### Current gate status
+
+| Gate / phase | Current status | Evidence / remaining condition |
+|---|---|---|
+| DF-02 | OPEN | 159 donor paths are mapped; one major alternate branch cluster is now semantically compared. The 544 non-donor/non-candidate path/blob versions are not all semantically adjudicated. No baseline or adoption decision is made. |
+| DF-06 | NOT MET | Last completed navigation audit is historical and does not cover the exact current PR #192 HEAD or establish semantic relevance of every external destination. |
+| DF-09 | BLOCKED | No exact-final-HEAD blind fresh-reader CLEAR. |
+| DF-10 | PENDING | The terminal inventory-only successor must be verified after this status synchronization. |
+| DF-11 | BLOCKED | Accepted governance requires independent review. Existing review evidence is not against the current exact HEAD. No reviewer request is active; create one only after Builder-resolvable work is finished. |
+| DF-12 | PROJECT DIRECTOR ONLY | Final acceptance remains reserved to the Project Director. |
+
+Phase 2 remains PARTIAL. Phase 3 and Phase 4 are NOT COMPLETE. Stage A remains HELD.
+
+### New bounded DF-02 evidence
+
+- All-ref scan artifact `14953933984` (run `45466755887`) was downloaded and SHA-256 checked: `5d49f5bb81f646f295bfb5ea05ff6eb0a775d6933388c18072de0c9768a05ed7`.
+- `integration/priority-one-memory-bool-hardening-20261031` (`b627dcc6...`) contains all 159 donor paths: 139 donor-identical and 20 later variants. Exact-tip native, ASan/UBSan and TSan CTest logs each show 74/74 passed.
+- `integration/knowledge-composition-20261031` (`52c367a4...`) contains all 159 donor paths: 145 donor-identical and 14 later variants. Exact-tip native, ASan/UBSan and TSan CTest logs each show 73/73 passed.
+- `ci/priority-one-validation-20261031` (`1e7b659a...`) contains the task-ledger header/source/test and CMake registration, but exact-tip CI fails during build due duplicate declarations in `dlt_004_feature_composition.cpp`; CTest is skipped. Do not describe that exact tip as green.
+- Full semantic details and exact blobs are in [DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md](DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md).
+
+### Authority and scope
+
+No source baseline is selected. No donor or alternate code is adopted, copied, merged, cherry-picked or retired. No runtime source, training, merge, rebase, retarget, deployment, Gate A/B or Stage A action is authorized. No independent review request is to be created until Builder-resolvable work is complete. Preserve repository history and all existing authority boundaries.
