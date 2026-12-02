@@ -2314,3 +2314,8 @@ The [learning contradiction/generalization reconciliation](DF02_LEARNING_CONTRAD
 - a failed learning-layer-review line whose control-context test unexpectedly observes a learned strategy, alongside evolution replay/adoption failures.
 
 This does not close DF-02 or authorize code adoption. It confirms that learning transfer must be tested against explicit negative/control contexts, not only positive generalization examples.
+
+
+### 13.2 Additional memory-journal recovery variant — 2026-12-02
+
+The [knowledge/memory/causal reconciliation](DF02_KNOWLEDGE_CALIBRATION_MEMORY_RECOVERY_AND_CAUSAL_CODEC_RECONCILIATION_2026-12-02.md) now also records `fix/memory-journal-preserve-corrupt-tail` (`292f406d...`): it backs up the entire journal before truncation and has green 70/70 CI, but lacks a direct test of the backup artifact. The `fix/memory-journal-quarantine` branch has stronger direct test coverage for preserving the unreadable suffix. The candidate still truncates without either preservation mechanism.
