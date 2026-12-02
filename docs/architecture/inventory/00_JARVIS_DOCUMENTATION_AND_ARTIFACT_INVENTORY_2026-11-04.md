@@ -7487,12 +7487,14 @@ This inventory update is the **final PR #192 branch-file write**. Its successor 
 DF-10 will be Builder-verified only if the exact successor comparison satisfies §135.3. This inventory is not Project Director acceptance, merge approval, Stage A authorization, source-baseline selection, donor adoption or runtime implementation authorization. PR #192 remains open and unmerged; its current base divergence is recorded above. Preserve the branch unless the Project Director explicitly approves a separate consolidation/merge strategy.
 
 
-## 135.6 Terminal inventory successor — 2026-12-02
+## 135.6 Final inventory write — 2026-12-02
 
-**Exact parent before this inventory-only write:** `86eff84e29e12d594ab9ad02df217f59f41becba`.  
-**Parent inventory blob:** `a76be1bcd38c4aa67ea0c433f256cc16bc467e67`.  
-**Parent tree:** 306 entries / 273 blobs; recursive tree response `truncated=false).  
-**PR #192 changed paths before this write:** 73; all 73 are present in the complete parent tree.
+**Parent before this final inventory-only write:** `14ef999ba30f264bd5acb9b379d408a66f906250`.  
+**Parent inventory blob:** `5279628b25a78831e63a008780f07648f8feaf00`.  
+**Parent tree:** 306 entries / 273 blobs; recursive tree response `truncated=false`.  
+**PR #192 changed paths:** 73; all 73 were present in the complete parent tree.
+
+The immediately preceding inventory successor `14ef999ba30f264bd5acb9b379d408a66f906250` was independently compared with parent `86eff84e29e12d594ab9ad02df217f59f41becba`: exactly one commit ahead / zero behind and exactly one changed path, this inventory file. Its successor tree remained 306 entries / 273 blobs, untruncated, and all 73 PR changed paths were present. This corrective inventory write now becomes the final branch-file write in this Builder batch and must receive the same exact parent-to-successor verification after commit.
 
 ### New evidence recorded
 
@@ -7502,10 +7504,10 @@ DF-10 will be Builder-verified only if the exact successor comparison satisfies 
 
 ### Current Project Director status
 
-The 2026-11-28 Project Director status supersedes earlier Builder bounded-closeout statements: DF-02 OPEN; Phase 2 PARTIAL; Phase 3 NOT COMPLETE; Phase 4 NOT COMPLETE; DF-09 BLOCKED; DF-11 BLOCKED under accepted governance; DF-12 Project Director-only. DF-06 remains NOT MET against the full requested standard and exact current HEAD. DF-10 is Builder-verifiable only after the parent-to-successor comparison below passes.
+The 2026-11-28 Project Director status supersedes earlier Builder bounded-closeout statements: DF-02 OPEN; Phase 2 PARTIAL; Phase 3 NOT COMPLETE; Phase 4 NOT COMPLETE; DF-09 BLOCKED; DF-11 BLOCKED under accepted governance; DF-12 Project Director-only. DF-06 remains NOT MET against the full requested standard and exact current HEAD. DF-10 remains pending until this final corrective inventory successor passes the comparison below.
 
-### Terminal comparison requirement
+### Final terminal comparison requirement
 
-This inventory update is the final PR #192 branch-file write in this Builder batch. The resulting successor must compare to parent `86eff84e29e12d594ab9ad02df217f59f41becba` as exactly one commit ahead / zero behind, with exactly one changed path: this inventory file. All 72 other PR changed-file blobs must remain unchanged; all 73 PR changed paths must remain present in the complete successor tree; the tree must remain untruncated. The exact successor SHA and comparison result are recorded in the PR description and terminal checkpoint metadata after verification. No later branch-file write is permitted in this batch.
+This is the final PR #192 branch-file write in this Builder batch. The resulting successor must compare to parent `14ef999ba30f264bd5acb9b379d408a66f906250` as exactly one commit ahead / zero behind, with exactly one changed path: this inventory file. All 72 other PR changed-file blobs must remain unchanged; all 73 PR changed paths must remain present in the complete successor tree; the tree must remain untruncated. The exact successor SHA and comparison result are recorded in the PR description after verification. No later branch-file write is permitted in this batch.
 
 This inventory is not Project Director acceptance, source-baseline selection, donor adoption, merge approval, Gate A/B clearance, Foundation acceptance or Stage A authorization. No donor or alternate-branch code is adopted, copied, merged, cherry-picked or retired. No runtime source implementation, training, deployment, merge, rebase or retarget is authorized.
