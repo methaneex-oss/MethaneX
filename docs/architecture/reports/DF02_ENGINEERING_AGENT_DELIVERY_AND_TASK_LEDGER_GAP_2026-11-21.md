@@ -88,3 +88,11 @@ The candidate/donor `agent.cpp` blob is identical (`d922dab52bd2f8d774f3734686da
 ## 8. Task-ledger test scope clarification — 2026-11-21
 
 The 43-assertion task-ledger suite uses multiple independently constructed ledger instances and concurrent/stale operations within the same test process. It does not spawn separate operating-system processes. The implementation uses OS file locking, but the existing suite does not independently validate lock exclusion across two real processes. Describe this as multi-instance/concurrent ledger testing, not as a completed cross-process stress test. A true cross-process test remains required before relying on the ledger for multiple independent builder processes.
+
+## 9. Exact-tip alternate-branch CI correction — 2026-12-02
+
+The task-ledger implementation remains present on `ci/priority-one-validation-20261031` at exact tip `1e7b659ad0fdd9ffc6d77b0566c60e25d75cecf9`: header blob `95d3f2e42be742f9e75aed8e55ea389723534a64`, source blob `7acff8990319392c9984035a4a14cc83f7154072`, test blob `e90c062261c95ff99d4b1bdcb55ce7bfad0512ec`; engineering CMake blob `44ad82199248b9a6a53d996d046e2e3eb8265f1c` includes the source and registers the suite.
+
+A fresh exact-tip check on 2026-12-02 changes the verification wording: workflows 41163129010, 41163129030, 41163128987 and 41163128947 all fail during the shared C++ build, before CTest. Their logs identify duplicate declarations in `core/cpp/tests/dlt_004_feature_composition.cpp`: `closed_poor_flat` and `closed_poor_rough` are first declared at lines 178/180 and redeclared at lines 228/230. The CTest steps are skipped.
+
+**Corrected disposition:** the task-ledger source and CMake/test integration are present on this alternate branch, but the exact branch tip does not have a successful whole-project build/test result. This unrelated DLT-004 compile error does not prove the task-ledger source itself fails; an isolated engineering build/test was not performed. Do not describe this exact tip as a green, compiled-and-tested alternate line. The b627 and knowledge-composition branches are separately verified green at their own exact tips; see `DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md`.
