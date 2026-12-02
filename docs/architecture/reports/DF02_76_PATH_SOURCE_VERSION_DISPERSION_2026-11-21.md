@@ -92,3 +92,9 @@ The 1,227 consumer-blob records and 40,041 symbol matches are discovery evidence
 This decision supersedes the earlier Option A interpretation only to the extent that it required exhaustive semantic adjudication of every non-main lexical consumer version. It does not authorize donor adoption, source-baseline selection for Stage A, runtime implementation or training.
 
 **DF-02 disposition:** CLOSED — candidate-path semantic coverage, exact all-ref ownership and current-main non-adoption decision recorded. Final package acceptance remains separate.
+
+## 8. Project Director status correction and later alternate-lineage evidence — 2026-12-02
+
+The bounded Builder disposition in §7 is retained as historical evidence of the 2026-11-24 technical decision. It is not the current Foundation acceptance status. The Project Director's 2026-11-28 status controls: **DF-02 is OPEN**; Phase 2 remains PARTIAL; no Stage A source baseline is selected; no donor adoption, retirement or deletion is authorized.
+
+The 2026-12-02 [priority-one alternate-branch reconciliation](DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md) adds exact semantic comparison of the b627 branch's 20 later variants, its 74/74 exact-tip test evidence, the separate knowledge-composition branch's 73/73 evidence, and the task-ledger branch's exact-tip build failure. It closes one bounded alternate-lineage cluster only. It does not close the remaining 544 non-main path/blob versions or DF-02 as a whole.
