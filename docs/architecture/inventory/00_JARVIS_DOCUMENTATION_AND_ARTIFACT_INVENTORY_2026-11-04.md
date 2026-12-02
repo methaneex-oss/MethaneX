@@ -7511,3 +7511,28 @@ The 2026-11-28 Project Director status supersedes earlier Builder bounded-closeo
 This is the final PR #192 branch-file write in this Builder batch. The resulting successor must compare to parent `14ef999ba30f264bd5acb9b379d408a66f906250` as exactly one commit ahead / zero behind, with exactly one changed path: this inventory file. All 72 other PR changed-file blobs must remain unchanged; all 73 PR changed paths must remain present in the complete successor tree; the tree must remain untruncated. The exact successor SHA and comparison result are recorded in the PR description after verification. No later branch-file write is permitted in this batch.
 
 This inventory is not Project Director acceptance, source-baseline selection, donor adoption, merge approval, Gate A/B clearance, Foundation acceptance or Stage A authorization. No donor or alternate-branch code is adopted, copied, merged, cherry-picked or retired. No runtime source implementation, training, deployment, merge, rebase or retarget is authorized.
+
+
+## 135.7 Terminal inventory successor — 2026-12-02 (learning/evolution evidence batch)
+
+**Exact parent before this inventory-only write:** `26305ccbf58fed917046f289df84a55e4ed6199b`.  
+**Parent inventory blob:** `4193d28d4ac656d9aed2094329215e8fd517740c`.  
+**Parent tree:** 309 entries / 276 blobs; recursive tree response `truncated=false`.  
+**PR #192 changed paths before this write:** 76; all 76 paths must remain present in the complete successor tree.
+
+### New DF-02 evidence
+
+- [Knowledge calibration, memory recovery and causal codec reconciliation](../reports/DF02_KNOWLEDGE_CALIBRATION_MEMORY_RECOVERY_AND_CAUSAL_CODEC_RECONCILIATION_2026-12-02.md): conflicting-sequence calibration versus freshness-only duplicate handling; candidate journal-tail truncation versus explicit quarantine; shared non-bijective causal key/value codec.
+- [Evolution replay and attestation reconciliation](../reports/DF02_EVOLUTION_REPLAY_ATTESTATION_BRANCH_RECONCILIATION_2026-12-02.md): one green 71/71 replay-evidence line versus exact-tip rollback, restart/replay and lifecycle test failures.
+- [Learning contradiction and compositional-generalization reconciliation](../reports/DF02_LEARNING_CONTRADICTION_AND_COMPOSITIONAL_GENERALIZATION_BRANCH_RECONCILIATION_2026-12-02.md): green contradiction-aware, feature-compositional and mapping-generalization branches; a separate learning-layer branch fails control-context and evolution tests.
+- The earlier [priority-one alternate-branch reconciliation](../reports/DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md) remains current and records b627 and related branch evidence.
+
+### Current Project Director status
+
+DF-02 remains OPEN; Phase 2 PARTIAL; Phase 3 NOT COMPLETE; Phase 4 NOT COMPLETE. DF-06 NOT MET against the full requested standard and exact current HEAD. DF-09 BLOCKED pending an exact-final-HEAD blind fresh-reader CLEAR. DF-11 BLOCKED for the current HEAD under accepted governance; no reviewer request is active. DF-12 remains Project Director-only. DF-10 is Builder-verifiable only after the final parent-to-successor comparison below passes. Stage A remains HELD.
+
+### Final terminal comparison
+
+This is the final PR #192 branch-file write in this Builder batch. The successor must compare to parent `26305ccbf58fed917046f289df84a55e4ed6199b` as exactly one commit ahead / zero behind, with exactly one changed path: this inventory file. All 75 other PR changed-file blobs must remain unchanged; all 76 PR changed paths must remain present in the complete successor tree; the tree must remain untruncated. The exact successor SHA and comparison result will be recorded in PR metadata after verification. No later branch-file write is permitted in this batch.
+
+No source baseline is selected. No donor or alternate-branch code is adopted, copied, merged, cherry-picked or retired. No runtime source implementation, training, deployment, merge, rebase, retarget, Gate A/B, Foundation acceptance or Stage A action is authorized.
