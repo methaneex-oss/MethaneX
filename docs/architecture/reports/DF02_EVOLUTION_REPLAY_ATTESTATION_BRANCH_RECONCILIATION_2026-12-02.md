@@ -14,7 +14,7 @@
 | `fix/evolution-authenticated-evidence-20261030` | `cc00afaebb4da58eb75993f0386eaab333e8282d` | 159 | 136 | 1 | 23 | Native build succeeds; native and sanitizer CTest each fail 1/71; TSan fails |
 | `fix/evolution-lifecycle-trust-20261029` | `5f4595336ee3a94e0ee42bbd96ce6bee73087964` | 159 | 141 | 1 | 18 | Native build succeeds; native CTest fails 3/71, sanitizer CTest fails 6/71; TSan fails |
 
-Counts are exact path/blob ownership values from the all-ref artifact. They are not quality rankings.
+Counts are exact path/blob ownership values from the all-ref artifact. The donor-identical and candidate-identical flags are independent and may overlap when the donor and candidate blobs are the same; do not sum those columns as disjoint categories. They are not quality rankings.
 
 ## 2. Green replay-evidence line
 
