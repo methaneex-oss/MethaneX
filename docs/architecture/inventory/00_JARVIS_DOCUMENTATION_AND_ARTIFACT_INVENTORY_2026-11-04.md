@@ -7536,3 +7536,23 @@ DF-02 remains OPEN; Phase 2 PARTIAL; Phase 3 NOT COMPLETE; Phase 4 NOT COMPLETE.
 This is the final PR #192 branch-file write in this Builder batch. The successor must compare to parent `26305ccbf58fed917046f289df84a55e4ed6199b` as exactly one commit ahead / zero behind, with exactly one changed path: this inventory file. All 75 other PR changed-file blobs must remain unchanged; all 76 PR changed paths must remain present in the complete successor tree; the tree must remain untruncated. The exact successor SHA and comparison result will be recorded in PR metadata after verification. No later branch-file write is permitted in this batch.
 
 No source baseline is selected. No donor or alternate-branch code is adopted, copied, merged, cherry-picked or retired. No runtime source implementation, training, deployment, merge, rebase, retarget, Gate A/B, Foundation acceptance or Stage A action is authorized.
+
+
+## 135.8 Final inventory write — 2026-12-02 (memory-recovery correction)
+
+**Exact parent before this inventory-only write:** `82551b72ba36ba9bedc785777590290dddbb95d9`.  
+**Parent inventory blob:** `9610e094c5d96bd7bbad066ab5144b86da2a6022`.  
+**Parent tree:** 309 entries / 276 blobs; recursive tree response `truncated=false`.  
+**PR #192 changed paths before this write:** 76; all 76 paths were present in the complete parent tree.
+
+The knowledge/memory/causal report was extended with the `fix/memory-journal-preserve-corrupt-tail` branch (`292f406d...`), which backs up the complete journal before truncation but lacks a direct backup-artifact assertion. The dedicated quarantine branch has stronger direct preservation tests. The current index, checkpoint and outstanding-work register now include this correction.
+
+### Current status
+
+DF-02 OPEN; Phase 2 PARTIAL; Phase 3 NOT COMPLETE; Phase 4 NOT COMPLETE. DF-06 NOT MET against the full requested standard/current exact HEAD. DF-09 BLOCKED pending exact-final-HEAD blind fresh-reader CLEAR. DF-11 BLOCKED for the current HEAD under accepted governance; no reviewer request is active. DF-12 remains Project Director-only. DF-10 is pending until this final inventory successor is verified. Stage A remains HELD.
+
+### Final terminal comparison
+
+This is the final PR #192 branch-file write in this Builder batch. The successor must compare to parent `82551b72ba36ba9bedc785777590290dddbb95d9` as exactly one commit ahead / zero behind, with exactly one changed path: this inventory file. All 75 other PR changed-file blobs must remain unchanged; all 76 PR changed paths must remain present in the complete successor tree; the tree must remain untruncated. The exact successor SHA and comparison result will be recorded in PR metadata after verification. No later branch-file write is permitted in this batch.
+
+No source baseline is selected. No donor or alternate-branch code is adopted, copied, merged, cherry-picked or retired. No runtime source implementation, training, deployment, merge, rebase, retarget, Gate A/B, Foundation acceptance or Stage A action is authorized.
