@@ -14,7 +14,7 @@
 | `fix/memory-journal-quarantine-20261028` | `0c1d0b5f01fb448a07e9ca1c091285bc01830845` | 157 | 121 | 15 | 22 | Green; native and ASan/UBSan CTest 70/70; TSan workflow success |
 | `fix/causal-key-value-codec-20261028` | `52e363a911a9a93d1e59c70358e75f180120c265` | 157 | 122 | 14 | 22 | Green; native and ASan/UBSan CTest 70/70; TSan workflow success |
 
-Ownership counts come from the exact `path_blob_ownership.csv` and `donor_path_presence.csv` rows in the all-ref artifact. Branch names do not establish semantic correctness; exact source and test contents were inspected.
+Ownership counts come from the exact `path_blob_ownership.csv` and `donor_path_presence.csv` rows in the all-ref artifact. The donor-identical and candidate-identical flags are independent and may overlap when the donor and candidate blobs are the same; do not sum those columns as disjoint categories. Branch names do not establish semantic correctness; exact source and test contents were inspected.
 
 ## 2. Knowledge calibration: conflicting-sequence handling is materially different
 
