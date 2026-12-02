@@ -101,3 +101,12 @@ These are historical exact-tip CI records, not fresh test runs performed in this
 3. The `52e363...` causal line adds outcome-based causal correction and stronger tests, but its advertised key/value codec is still the candidate's ambiguous delimiter/heuristic codec. It also lacks the dedicated memory quarantine behavior.
 4. No source baseline is selected. No code is adopted, copied, merged, cherry-picked or retired. No runtime source, test source, CMake file or branch history is changed.
 5. The causal codec ambiguity and candidate memory-journal truncation are documented as technical risks requiring explicit source-baseline/implementation authority before runtime correction. DF-02 remains OPEN; this report closes only the four bounded branch comparisons above.
+
+
+### 3.3 Preserve-corrupt-tail branch — full-journal backup variant
+
+A second recovery variant exists at `fix/memory-journal-preserve-corrupt-tail`, exact tip `292f406d0ce5bfae85d96e188822212f571750eb`. Its ownership is 157 donor paths, 119 donor-identical, 15 candidate-identical and 24 other variants. It also has green native and ASan/UBSan CTest at 70/70, with TSan success.
+
+Its `memory.cpp` blob `fffb6c0ad6e43cb0b93b873969449e569b3d3f5e` copies the entire original journal to a unique `.recovery-backup[.N]` path before truncating the active journal to the verified prefix. If the copy fails, it leaves the source journal untouched. This differs from the `0c1d0b...` branch, which preserves only the unreadable suffix in `.corrupt` before truncation.
+
+The `292f...` memory test blob `5d824f08437916e48749bf539cc94e10c9f44347` has 58 assertions, but no direct assertion referencing the `.recovery-backup` path was found. Thus the backup behavior is confirmed by source inspection and green whole-suite CI, but its exact backup/restore behavior has weaker direct test coverage than the 70-assertion quarantine branch. The `0c1d0b...` quarantine branch remains the better directly tested recovery contract in this bounded comparison.
