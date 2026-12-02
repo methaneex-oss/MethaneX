@@ -77,7 +77,7 @@ The alternate `EvolutionController` validates durable matching evaluation record
 
 ### 3.6 Memory persistence is a two-way comparison
 
-The alternate memory implementation uses metadata format V2 with V1 compatibility, learned memory tiers, confidence/salience metadata, consolidation and ranked recall. The candidate memory implementation has a different persistence layout and includes corrupt-tail preservation/quarantine behavior documented in its own focused tests. Neither implementation is declared globally superior. A future comparison must test both formats, recovery guarantees, migration behavior and cognitive retrieval semantics before any replacement decision.
+The alternate memory implementation uses metadata format V2 with V1 compatibility, learned memory tiers, confidence/salience metadata, consolidation and ranked recall. Correction: the candidate memory implementation at exact snapshot `674bf4b273ff9a3f91c6582d50b08ce4bd8fce51` does **not** quarantine corrupt journal tails; `Memory::load` directly truncates the active journal to `valid_end`, and its 27-assertion memory suite has no corrupt-tail recovery test. The separate `fix/memory-journal-quarantine-20261028` branch adds `.corrupt` preservation and a dedicated recovery test. Neither implementation is declared globally superior. A future comparison must test metadata migration, quarantine/recovery guarantees and cognitive retrieval semantics before any replacement decision.
 
 ## 4. Selected test-surface comparison
 
@@ -151,3 +151,10 @@ The `fix/gate-a-d1-d2-20261104` tip has all 159 donor paths and 17 later variant
 The scan now identifies multiple complete but non-identical source lines, including two exact-tip green branches (knowledge-composition and b627), one task-ledger branch whose exact-tip build is blocked by an unrelated duplicate declaration, and one Gate-A branch without exact-tip CI evidence. The 544 alternate path/blob versions remain grouped by exact blob and owning refs; they are not 544 proven dependencies or 544 separate features.
 
 The earlier description of the task-ledger branch as a mature integrated line remains correct for source and CMake ownership, but any implication that the exact `1e7b...` tip has a successful whole-branch build/test is withdrawn. No source baseline or adoption is selected.
+
+
+## 9. Memory-journal evidence correction — 2026-12-02
+
+The original §3.6 sentence incorrectly attributed corrupt-tail quarantine to the candidate. The exact candidate blob `ba72a897306d4761246d0deab2fbab37c49d372f` directly resizes the active journal to the valid prefix at `Memory::load`; its same-path test blob `2a9eb061427c622260304d09f45089e1debef294` has 27 assertions and no corrupt-tail test. The quarantine behavior belongs to the separate `fix/memory-journal-quarantine-20261028` branch at `0c1d0b5f01fb448a07e9ca1c091285bc01830845`, whose `memory.cpp` blob is `ab42bba1d32d6f48d091787491c72294a4a55bb5` and whose 70-assertion memory suite explicitly verifies preservation to a `.corrupt` file before truncation. The new [knowledge/memory/causal branch reconciliation](DF02_KNOWLEDGE_CALIBRATION_MEMORY_RECOVERY_AND_CAUSAL_CODEC_RECONCILIATION_2026-12-02.md) records the full comparison.
+
+This correction supersedes the inaccurate sentence in §3.6. No source code was changed.
