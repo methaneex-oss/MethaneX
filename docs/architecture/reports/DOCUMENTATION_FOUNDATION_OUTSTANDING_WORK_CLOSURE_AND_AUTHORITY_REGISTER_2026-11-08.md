@@ -2286,3 +2286,19 @@ Phase 2 remains PARTIAL. Phase 3 and Phase 4 are NOT COMPLETE. Stage A remains H
 ### Authority and scope
 
 No source baseline is selected. No donor or alternate code is adopted, copied, merged, cherry-picked or retired. No runtime source, training, merge, rebase, retarget, deployment, Gate A/B or Stage A action is authorized. No independent review request is to be created until Builder-resolvable work is complete. Preserve repository history and all existing authority boundaries.
+
+
+## 13. Additional DF-02 technical risks — 2026-12-02
+
+The following exact-source findings are now recorded in two focused reports:
+
+- [Knowledge calibration, memory recovery and causal codec](DF02_KNOWLEDGE_CALIBRATION_MEMORY_RECOVERY_AND_CAUSAL_CODEC_RECONCILIATION_2026-12-02.md).
+- [Evolution replay and attestation branches](DF02_EVOLUTION_REPLAY_ATTESTATION_BRANCH_RECONCILIATION_2026-12-02.md).
+
+Key implications:
+1. The candidate knowledge source does not implement the alternate calibrated-evidence contract. Two green alternate branches differ materially: the conflicting-sequence implementation invalidates ambiguous feedback sequences; the freshness variant returns early on duplicate sequences and removes reverse-order/cross-source conflict tests.
+2. The candidate memory journal truncates at the valid prefix without quarantining the unreadable suffix. A separate 70/70 green branch preserves that suffix in `.corrupt` before truncation.
+3. The candidate causal codec and the branch named `fix/causal-key-value-codec` share a non-bijective delimiter/heuristic decoder. String values that resemble booleans, null or numbers can change type; keys containing `=` are ambiguous.
+4. Of four reviewed evolution branches, only the replay-evidence line has green exact-tip native, ASan/UBSan and TSan evidence. Other lines fail baseline restoration, restart/replay rejection, or multiple evaluation/isolation/orchestration assertions.
+
+These are source-lineage findings, not authorization to change runtime code. DF-02 remains OPEN. The 544 non-donor/non-candidate path/blob versions are not all semantically adjudicated. No baseline or donor adoption, retirement or deletion is selected. No runtime implementation or training is authorized.
