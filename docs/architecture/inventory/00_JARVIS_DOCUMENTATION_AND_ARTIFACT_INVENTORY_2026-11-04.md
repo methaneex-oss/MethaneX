@@ -7485,3 +7485,27 @@ This inventory update is the **final PR #192 branch-file write**. Its successor 
 ### 135.5 Authority and terminal boundary
 
 DF-10 will be Builder-verified only if the exact successor comparison satisfies §135.3. This inventory is not Project Director acceptance, merge approval, Stage A authorization, source-baseline selection, donor adoption or runtime implementation authorization. PR #192 remains open and unmerged; its current base divergence is recorded above. Preserve the branch unless the Project Director explicitly approves a separate consolidation/merge strategy.
+
+
+## 135.6 Terminal inventory successor — 2026-12-02
+
+**Exact parent before this inventory-only write:** `86eff84e29e12d594ab9ad02df217f59f41becba`.  
+**Parent inventory blob:** `a76be1bcd38c4aa67ea0c433f256cc16bc467e67`.  
+**Parent tree:** 306 entries / 273 blobs; recursive tree response `truncated=false).  
+**PR #192 changed paths before this write:** 73; all 73 are present in the complete parent tree.
+
+### New evidence recorded
+
+- [DF02 priority-one alternate-branch reconciliation](../reports/DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md) records the exact 20 b627 later variants, the second green knowledge-composition line, the task-ledger branch's exact-tip build failure, and the unverified Gate-A branch.
+- The all-ref scan artifact `14953933984` from run `45466755887` was downloaded and SHA-256 verified: `5d49f5bb81f646f295bfb5ea05ff6eb0a775d6933388c18072de0c9768a05ed7`.
+- The b627 branch exact-tip CI logs show 74/74 tests under native, ASan/UBSan and TSan. The knowledge-composition branch exact-tip logs show 73/73. The task-ledger branch's exact-tip builds fail before CTest due duplicate declarations in `dlt_004_feature_composition.cpp`; this is not attributed to the task-ledger source.
+
+### Current Project Director status
+
+The 2026-11-28 Project Director status supersedes earlier Builder bounded-closeout statements: DF-02 OPEN; Phase 2 PARTIAL; Phase 3 NOT COMPLETE; Phase 4 NOT COMPLETE; DF-09 BLOCKED; DF-11 BLOCKED under accepted governance; DF-12 Project Director-only. DF-06 remains NOT MET against the full requested standard and exact current HEAD. DF-10 is Builder-verifiable only after the parent-to-successor comparison below passes.
+
+### Terminal comparison requirement
+
+This inventory update is the final PR #192 branch-file write in this Builder batch. The resulting successor must compare to parent `86eff84e29e12d594ab9ad02df217f59f41becba` as exactly one commit ahead / zero behind, with exactly one changed path: this inventory file. All 72 other PR changed-file blobs must remain unchanged; all 73 PR changed paths must remain present in the complete successor tree; the tree must remain untruncated. The exact successor SHA and comparison result are recorded in the PR description and terminal checkpoint metadata after verification. No later branch-file write is permitted in this batch.
+
+This inventory is not Project Director acceptance, source-baseline selection, donor adoption, merge approval, Gate A/B clearance, Foundation acceptance or Stage A authorization. No donor or alternate-branch code is adopted, copied, merged, cherry-picked or retired. No runtime source implementation, training, deployment, merge, rebase or retarget is authorized.
