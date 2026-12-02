@@ -1,3 +1,46 @@
+# CURRENT EXACT STATE — 2026-12-02 (Project Director status controls)
+
+> This block supersedes earlier status snapshots below. Historical records remain intact but must not be treated as current gate dispositions. The exact terminal inventory successor is the immediate next branch commit after this index synchronization; its parent/successor pair will be recorded in the inventory and PR metadata after verification.
+
+## Live PR #192
+
+- Repository: `methaneex-oss/MethaneX`
+- Branch: `docs/whole-brain-planning-scope-correction-20261107`
+- Base: `docs/jarvis-phase-2-whole-brain-integration-map-20261105`
+- Recorded base SHA: `61311fe5b44c81c4409c8ba8dc581a83bdd5dd2c`; live base tip: `ea64607ef94f142a6142a013e119a7225bc95c1c`.
+- State before the terminal inventory write: open, unmerged, 73 changed paths, 987 commits ahead / 14 behind, diverged; GitHub reports `mergeable=false`.
+- Do not merge, rebase, retarget or create a consolidation branch without explicit Project Director authorization.
+
+## Current gates and phase status
+
+| Gate / phase | Current status | Required evidence or authority |
+|---|---|---|
+| DF-02 | **OPEN** | 159 donor paths are mapped and one major alternate-branch cluster has now been semantically reconciled. The all-ref scan contains 544 non-donor/non-candidate path/blob versions; they are discovery/ownership records, not 544 proven dependencies. Full semantic and authority reconciliation is not complete. |
+| DF-06 | **NOT MET** | The last completed navigation audit is historical (70 Markdown files, 474 destinations, 180/180 local targets, 194 internal GitHub URLs and 89/89 anchor targets at its recorded revision). It does not verify the exact current PR #192 HEAD or semantic relevance of every external destination. |
+| DF-09 | **BLOCKED** | No blind fresh-reader CLEAR exists against the exact final HEAD. |
+| DF-10 | **PENDING terminal inventory** | The inventory-only successor must be verified one commit ahead / zero behind, with exactly one changed path and all other PR path blobs preserved. |
+| DF-11 | **BLOCKED for current HEAD** | Accepted governance requires independent review. Existing xAI and PR #201/#202 review evidence is not an independent review of the current PR #192 successor. No reviewer request is active; create one only after Builder-resolvable work is complete. |
+| DF-12 | **PROJECT DIRECTOR ONLY** | Final acceptance remains reserved to the Project Director. |
+
+- Phase 2: PARTIAL.
+- Phase 3: NOT COMPLETE.
+- Phase 4: NOT COMPLETE.
+- Stage A: HELD; not started.
+
+## 2026-12-02 Builder evidence
+
+- [DF02 priority-one alternate-branch reconciliation](reports/DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md) records exact blobs and semantic differences for the b627 branch's 20 later variants, plus three related branch clusters and exact-tip CI evidence.
+- [Task-ledger CI correction](reports/DF02_ENGINEERING_AGENT_DELIVERY_AND_TASK_LEDGER_GAP_2026-11-21.md) corrects the exact-tip status: the task-ledger source and CMake registration exist, but the whole branch fails its C++ build on duplicate declarations in `dlt_004_feature_composition.cpp`; CTest is skipped.
+- [76-path source-version report](reports/DF02_76_PATH_SOURCE_VERSION_DISPERSION_2026-11-21.md) and [111-path candidate reconciliation](reports/DF02_CANDIDATE_BRANCH_111_PATH_CONSUMER_RECONCILIATION_2026-11-21.md) now explicitly preserve DF-02 as OPEN under the Project Director's 2026-11-28 status.
+- The all-ref scan artifact `14953933984` (run `45466755887`) was downloaded and SHA-256 verified: `5d49f5bb81f646f295bfb5ea05ff6eb0a775d6933388c18072de0c9768a05ed7`.
+- The candidate source snapshot `674bf4b273ff9a3f91c6582d50b08ce4bd8fce51` remains the comparison source line for the current PR: subsequent PR #192 changes through this index synchronization are documentation, workflow or audit-tool changes only; no runtime C++ source was changed.
+
+## Authority boundary
+
+No source baseline is selected. No donor or alternate-branch code is adopted, copied, merged, cherry-picked or retired. No runtime implementation, training, deployment, merge, rebase, retarget, Gate A/B or Stage A action is authorized. The Project Director retains final source-baseline, adoption, retirement, Stage A and Foundation acceptance decisions. Do not create reviewer requests until Builder-resolvable work is complete.
+
+---
+
 # CURRENT EXACT STATE — 2026-11-24 (post-verifier correction)
 
 > This snapshot supersedes earlier 2026-11-24 state blocks below. The HEAD shown is the exact parent before this synchronization write; re-fetch live metadata after commit.
