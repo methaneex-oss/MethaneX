@@ -77,3 +77,9 @@ The fresh run `45466755887` scanned PR #192 HEAD `674bf4b273ff9a3f91c6582d50b08c
 The current `main` tip `4f07d772beae03c99a8dd58b174201a3aa3074b2` is present in the exact ownership map. It contains the candidate blob for all 95 divergent paths and the one identical path; the 63 absent donor paths are absent at `main`. None of the 544 other distinct path/blob versions is present at the current main tip.
 
 The Builder's delegated disposition is recorded in §7 of `DF02_76_PATH_SOURCE_VERSION_DISPERSION_2026-11-21.md`: DF-02 is CLOSED for the Documentation Foundation scope under a bounded non-adoption decision. The 1,227 lexical consumer records remain discovery evidence, not proven dependencies; non-main variants are preserved and may be reopened only if explicitly nominated for future Stage A baseline consideration. No donor code is adopted and no Stage A source baseline is selected.
+
+## 8. Current Project Director status and alternate-lineage follow-up — 2026-12-02
+
+The 2026-11-24 delegated bounded disposition in §7 is preserved as historical Builder evidence, not as current Documentation Foundation acceptance. The Project Director's 2026-11-28 status controls: **DF-02 remains OPEN**, Phase 2 remains PARTIAL, and no Stage A source baseline, donor adoption, retirement or deletion is authorized.
+
+The [2026-12-02 priority-one alternate-branch reconciliation](DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md) semantically inspects one material alternate branch and corrects the exact-tip CI status of the task-ledger branch. It does not convert the 1,227 lexical consumer records into proven dependencies or complete semantic review of every non-main blob version.
