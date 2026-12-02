@@ -2097,3 +2097,8 @@ The terminal inventory must be the final branch-file write after this batch and 
 This adds a useful negative control: green feature-composition tests do not by themselves establish that generalization is bounded; the failed control-context assertion must be reconciled before that branch can be considered behaviorally clear. No source baseline is selected and no runtime code is changed.
 
 DF-02 remains OPEN; Phase 2 PARTIAL; Phase 3 and Phase 4 NOT COMPLETE. The 544 non-donor/non-candidate path/blob versions remain subject to further semantic/authority triage. DF-06 remains NOT MET; DF-09 BLOCKED; DF-11 BLOCKED for current HEAD; DF-12 Project Director-only. No reviewer request is active. Stage A remains HELD.
+
+
+### 94.1 Memory recovery variant comparison — 2026-12-02
+
+A second green recovery variant was inspected: `fix/memory-journal-preserve-corrupt-tail` at `292f406d...` backs up the entire original journal to a unique `.recovery-backup[.N]` file before truncating the active journal. It leaves the original untouched if the backup copy fails. Its 70/70 exact-tip CI is green, but the 58-assertion memory suite does not directly assert the backup file's existence/content. The `fix/memory-journal-quarantine` line remains better directly tested: its 70-assertion suite verifies the unreadable suffix in `.corrupt` before truncation. Full comparison is in the knowledge/memory/causal report.
