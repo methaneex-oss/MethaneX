@@ -2082,3 +2082,18 @@ These are technical findings requiring explicit source-baseline/implementation a
 DF-02 remains OPEN; Phase 2 PARTIAL; Phase 3 and Phase 4 NOT COMPLETE. DF-06 remains NOT MET for the exact current HEAD/full semantic standard. DF-09 remains BLOCKED without an exact-final-HEAD blind-reader CLEAR. DF-11 remains BLOCKED for the current HEAD under accepted governance; no reviewer request is active and none is to be created until Builder-resolvable work is complete. DF-12 remains Project Director-only. No baseline, adoption, retirement or deletion is selected. Stage A remains HELD.
 
 The terminal inventory must be the final branch-file write after this batch and must be verified as a one-commit / one-path successor. No branch-file write is permitted after that terminal successor in the batch.
+
+
+## 94. Builder continuation — learning contradiction and generalization branches — 2026-12-02
+
+[DF02 learning contradiction and compositional-generalization reconciliation](../reports/DF02_LEARNING_CONTRADICTION_AND_COMPOSITIONAL_GENERALIZATION_BRANCH_RECONCILIATION_2026-12-02.md) records five exact branch lines plus two donor-identical green reference lines.
+
+- `fix/learning-contradiction-resolution-after-dlt003` (`be848d35...`) is green at 73/73 and contains calibrated knowledge assessment that preserves disputed status when evidence origins conflict, plus conservative context-polarity transfer guards.
+- `feat/feature-compositional-learning` (`8c8889fc...`) is green at 73/73 and contains a feature-compositional developmental learning implementation.
+- `test/learning-mapping-generalization` (`94d02976...`) is green at 72/72.
+- `fix/learning-contradiction-resolution` (`23196511...`) is a green test-only change over donor-identical source.
+- `fix/learning-layer-review` (`67fdeb00...`) is not green: native and sanitizer jobs each fail 6/71, including an unexpected learned strategy in a control context and multiple evolution integration failures.
+
+This adds a useful negative control: green feature-composition tests do not by themselves establish that generalization is bounded; the failed control-context assertion must be reconciled before that branch can be considered behaviorally clear. No source baseline is selected and no runtime code is changed.
+
+DF-02 remains OPEN; Phase 2 PARTIAL; Phase 3 and Phase 4 NOT COMPLETE. The 544 non-donor/non-candidate path/blob versions remain subject to further semantic/authority triage. DF-06 remains NOT MET; DF-09 BLOCKED; DF-11 BLOCKED for current HEAD; DF-12 Project Director-only. No reviewer request is active. Stage A remains HELD.
