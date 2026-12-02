@@ -2022,3 +2022,31 @@ The exact-current audit verifies 70 Markdown files, 474 destinations, 180/180 lo
 The live run did not need line-range API fallback because those pages rendered normally; six historical issue-comment anchors used the canonical API. The workflow does not claim browser viewport proof or automated semantic relevance.
 
 The terminal inventory is now the only remaining PR #192 branch-file write. It must be one commit ahead / zero behind, change only the inventory path, retain all 71 changed paths in the complete successor tree, and be followed by fresh all-ref and link-audit workflows on the exact successor. No later branch-file write is permitted.
+
+
+## 92. Builder continuation — alternate source-lineage reconciliation — 2026-12-02
+
+### Work completed in this batch
+
+- Reopened the live PR #192 branch and corrected the stale 2026-11-24 HEAD references. The branch had advanced after the old terminal inventory; the inventory must be re-terminalized after this documentation batch.
+- Independently downloaded and SHA-256 checked all-ref scan artifact `14953933984` from workflow `45466755887`. It covers 254 refs, 213 unique tips, 159 donor paths and 544 non-donor/non-candidate path/blob versions.
+- Inspected all 20 later variants on `integration/priority-one-memory-bool-hardening-20261031` at exact tip `b627dcc6a0ec849386425c785ba567ff2d2198dc`. It has 159/159 donor paths, 139 donor-identical and 20 later variants. Its exact-tip native, ASan/UBSan and TSan logs each show 74/74 tests passed.
+- Verified a second green line, `integration/knowledge-composition-20261031`, exact tip `52c367a4b53fdfe9b29776795200555076e8cb49`: 159/159 donor paths, 145 donor-identical, 14 later variants; native, ASan/UBSan and TSan logs each show 73/73 passed.
+- Corrected the task-ledger branch status. `ci/priority-one-validation-20261031` has the task-ledger header/source/test and CMake integration, but its exact-tip build fails before CTest due duplicate declarations in `core/cpp/tests/dlt_004_feature_composition.cpp` (first declarations lines 178/180; redeclarations 228/230). The task-ledger source itself was not isolated and is not identified as the cause.
+- Recorded the exact blob table, semantic differences, raw selected-suite assertion counts, CI runs and authority boundary in [DF02 priority-one alternate-branch reconciliation](../reports/DF02_PRIORITY_ONE_ALTERNATE_BRANCH_20_VARIANT_RECONCILIATION_2026-12-02.md). Added a correction to the task-ledger gap report and current-status addenda to the 76-path and 111-path reports.
+
+### Current Project Director status — controls over historical report dispositions
+
+The Project Director's 2026-11-28 status controls over the earlier Builder bounded-closure wording in the 2026-11-24 reports:
+
+- DF-02 OPEN. Phase 2 PARTIAL. Phase 3 NOT COMPLETE. Phase 4 NOT COMPLETE.
+- DF-06 NOT MET under the full requested standard: the last completed navigation audit is historical and does not verify this exact current HEAD or semantic relevance of every external destination.
+- DF-09 BLOCKED pending an exact-final-HEAD blind fresh-reader CLEAR. No such CLEAR is present.
+- DF-10 PENDING until the terminal inventory-only successor is verified.
+- DF-11 BLOCKED under accepted governance for the current exact HEAD. The earlier xAI review and PR #201/#202 rechecks do not constitute a fresh review of this current successor. No reviewer request is active; do not create one until Builder-resolvable work is finished.
+- DF-12 remains Project Director-only.
+- No source baseline, donor adoption, retirement or deletion is selected or authorized. No runtime source implementation, training, merge, rebase, retarget, cherry-pick, deployment, Gate A/B or Stage A work is authorized. Stage A remains HELD.
+
+### Terminal inventory sequence
+
+The updated planning index and outstanding-work register are synchronized before the inventory write. The inventory update is the final PR #192 branch-file write in this Builder batch. It must be followed by an exact parent-to-successor comparison: one commit ahead / zero behind, exactly one changed path (the inventory), all 73 PR changed paths retained in the complete successor tree, and all 72 non-inventory path blobs unchanged. Record the exact parent/successor SHAs in the inventory/PR metadata after verification. No later branch-file write is permitted in this batch.
