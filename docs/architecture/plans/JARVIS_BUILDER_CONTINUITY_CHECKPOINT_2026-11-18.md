@@ -2050,3 +2050,35 @@ The Project Director's 2026-11-28 status controls over the earlier Builder bound
 ### Terminal inventory sequence
 
 The updated planning index and outstanding-work register are synchronized before the inventory write. The inventory update is the final PR #192 branch-file write in this Builder batch. It must be followed by an exact parent-to-successor comparison: one commit ahead / zero behind, exactly one changed path (the inventory), all 73 PR changed paths retained in the complete successor tree, and all 72 non-inventory path blobs unchanged. Record the exact parent/successor SHAs in the inventory/PR metadata after verification. No later branch-file write is permitted in this batch.
+
+
+## 93. Builder continuation — trust, memory-recovery and evolution replay findings — 2026-12-02
+
+### Additional exact branch comparisons
+
+- [Knowledge calibration / memory recovery / causal codec reconciliation](../reports/DF02_KNOWLEDGE_CALIBRATION_MEMORY_RECOVERY_AND_CAUSAL_CODEC_RECONCILIATION_2026-12-02.md):
+  - `fix/knowledge-calibration-conflicting-sequences` and `fix/knowledge-calibration-freshness` both have green 74/74 native and ASan/UBSan tests, but the freshness variant removes global conflicting-sequence invalidation and the reverse-order/cross-source conflict tests. The conflict-handling branch is the stronger tested contract.
+  - Candidate `Memory::load` truncates at the valid prefix without first preserving the unreadable suffix. The separate memory-quarantine branch copies the suffix to `.corrupt`, verifies the copy, then truncates; its exact-tip CI is green at 70/70.
+  - The causal codec remains ambiguous in both candidate and the branch named `fix/causal-key-value-codec`: delimiter-bearing keys and string values that resemble bool/null/numeric tokens do not round-trip with type fidelity. That branch adds outcome-based causal correction but does not fix the codec.
+- [Evolution replay / attestation reconciliation](../reports/DF02_EVOLUTION_REPLAY_ATTESTATION_BRANCH_RECONCILIATION_2026-12-02.md):
+  - `fix/evolution-replay-evidence` is green at 71/71 native and ASan/UBSan tests, with TSan success.
+  - `fix/evolution-replay-attestation` fails the baseline-restoration assertion (1/71).
+  - `fix/evolution-authenticated-evidence` fails the restart/replay rejection assertion (1/71).
+  - `fix/evolution-lifecycle-trust` fails multiple evaluation, isolation, replay and orchestration assertions (3/71 native; 6/71 sanitizer).
+- The exact branch results are historical CI evidence for their named tips. They are not tests rerun in this Builder session.
+
+### Corrected candidate risks
+
+The exact candidate source snapshot `674bf4b...` is unchanged through current PR #192 because subsequent commits in this workstream are documentation-only. Therefore:
+1. Candidate memory journal recovery still has the no-quarantine truncation behavior described above.
+2. Candidate and the causal-codec alternate share the same non-bijective key/value serialization.
+3. Candidate knowledge code does not include the alternate calibrated-evidence/conflicting-sequence contract.
+4. Evolution replay behavior must be judged by the exact passing/failing branch tests, not by API count or branch names.
+
+These are technical findings requiring explicit source-baseline/implementation authority before runtime correction. No runtime source, test source, CMake file or branch history was modified.
+
+### Current status and authority
+
+DF-02 remains OPEN; Phase 2 PARTIAL; Phase 3 and Phase 4 NOT COMPLETE. DF-06 remains NOT MET for the exact current HEAD/full semantic standard. DF-09 remains BLOCKED without an exact-final-HEAD blind-reader CLEAR. DF-11 remains BLOCKED for the current HEAD under accepted governance; no reviewer request is active and none is to be created until Builder-resolvable work is complete. DF-12 remains Project Director-only. No baseline, adoption, retirement or deletion is selected. Stage A remains HELD.
+
+The terminal inventory must be the final branch-file write after this batch and must be verified as a one-commit / one-path successor. No branch-file write is permitted after that terminal successor in the batch.
