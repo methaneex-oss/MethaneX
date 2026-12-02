@@ -117,3 +117,37 @@ These are historical exact-tip CI records from 2026-10-31. They were inspected, 
 5. The Project Director retains all source-baseline, adoption, retirement and Stage A decisions. Any future proposal to nominate this branch for baseline consideration must trigger a separate compatibility, persistence-format, security, integration and behavioral evaluation against the accepted architecture.
 
 **DF-02 remains OPEN under the current Project Director status.** This report closes one material alternate-branch semantic cluster; it is not DF-02 closure, Phase 2 completion, Foundation acceptance or Stage A authorization.
+
+
+## 7. Related alternate branch clusters and exact-tip CI correction
+
+The same all-ref artifact establishes three additional complete 159-path source lines. Their ownership counts are exact path/blob counts at the named tip, not quality rankings.
+
+| Branch / exact tip | Donor paths present | Donor-identical | Later variants | Exact-tip verification |
+|---|---:|---:|---:|---|
+| `integration/knowledge-composition-20261031` / `52c367a4b53fdfe9b29776795200555076e8cb49` | 159 | 145 | 14 | Native build, Brain CI, JARVIS Brain Tests and TSan succeeded; the native, ASan/UBSan and TSan test logs each record 73/73. |
+| `integration/priority-one-memory-bool-hardening-20261031` / `b627dcc6a0ec849386425c785ba567ff2d2198dc` | 159 | 139 | 20 | Native build, Brain CI, JARVIS Brain Tests and TSan succeeded; the native, ASan/UBSan and TSan test logs each record 74/74. |
+| `ci/priority-one-validation-20261031` / `1e7b659ad0fdd9ffc6d77b0566c60e25d75cecf9` | 159 | 150 | 9 | All four exact-tip workflows failed during build; CTest steps were skipped. |
+| `fix/gate-a-d1-d2-20261104` / `a37add18babf8afc2e9c12ca0449a2ee84ecd60d` | 159 | 142 | 17 | No exact-tip workflow runs were returned; no build/test claim is made. |
+
+### 7.1 Knowledge-composition line
+
+The `integration/knowledge-composition-20261031` tip contains the compiled `brain_affective_planning.cpp` and `brain_prediction_context.cpp` implementations with matching CMake integration, plus their test registrations. It is not the same source version as the b627 tip: it has 14 later variants rather than 20. The exact-tip TSan, native and sanitizer logs each show 73/73 tests passed. This confirms a second green alternative integration line; it does not make the two branches interchangeable.
+
+### 7.2 Priority-one task-ledger line — build status correction
+
+The `ci/priority-one-validation-20261031` tip contains the donor-identical task-ledger header, implementation and 43-assertion suite. Its engineering CMake includes `src/task_ledger.cpp` in `jarvis_engineering` and registers `jarvis_engineering_task_ledger_suite`.
+
+However, exact-tip runs [41163129010](https://github.com/methaneex-oss/MethaneX/actions/runs/41163129010), [41163129030](https://github.com/methaneex-oss/MethaneX/actions/runs/41163129030), [41163128987](https://github.com/methaneex-oss/MethaneX/actions/runs/41163128987) and [41163128947](https://github.com/methaneex-oss/MethaneX/actions/runs/41163128947) all fail during the C++ build. The logs identify duplicate declarations of `closed_poor_flat` and `closed_poor_rough` in `core/cpp/tests/dlt_004_feature_composition.cpp`: the first declarations are at lines 178 and 180; the conflicting redeclarations are at lines 228 and 230. CTest is skipped in these runs.
+
+This failure is in the shared Brain test source, not evidence of a defect in `task_ledger.cpp`. But the whole branch cannot be described as green or as having a verified successful task-ledger test at this exact tip. The correct status is: task-ledger source and CMake/test integration are present; isolated engineering build/test was not performed here; exact-tip whole-repository build is BLOCKED by the duplicate declarations above.
+
+### 7.3 Gate-A branch
+
+The `fix/gate-a-d1-d2-20261104` tip has all 159 donor paths and 17 later variants, but no workflow run was returned for that exact tip. Its code ownership is established; its build/test state remains unverified.
+
+## 8. Consolidated alternate-lineage disposition
+
+The scan now identifies multiple complete but non-identical source lines, including two exact-tip green branches (knowledge-composition and b627), one task-ledger branch whose exact-tip build is blocked by an unrelated duplicate declaration, and one Gate-A branch without exact-tip CI evidence. The 544 alternate path/blob versions remain grouped by exact blob and owning refs; they are not 544 proven dependencies or 544 separate features.
+
+The earlier description of the task-ledger branch as a mature integrated line remains correct for source and CMake ownership, but any implication that the exact `1e7b...` tip has a successful whole-branch build/test is withdrawn. No source baseline or adoption is selected.
