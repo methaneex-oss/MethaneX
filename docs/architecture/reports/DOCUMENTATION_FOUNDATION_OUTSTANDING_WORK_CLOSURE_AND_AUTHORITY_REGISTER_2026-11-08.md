@@ -2302,3 +2302,15 @@ Key implications:
 4. Of four reviewed evolution branches, only the replay-evidence line has green exact-tip native, ASan/UBSan and TSan evidence. Other lines fail baseline restoration, restart/replay rejection, or multiple evaluation/isolation/orchestration assertions.
 
 These are source-lineage findings, not authorization to change runtime code. DF-02 remains OPEN. The 544 non-donor/non-candidate path/blob versions are not all semantically adjudicated. No baseline or donor adoption, retirement or deletion is selected. No runtime implementation or training is authorized.
+
+
+### 13.1 Learning and contradiction branch evidence — 2026-12-02
+
+The [learning contradiction/generalization reconciliation](DF02_LEARNING_CONTRADICTION_AND_COMPOSITIONAL_GENERALIZATION_BRANCH_RECONCILIATION_2026-12-02.md) adds exact-tip evidence for:
+- a green 73/73 contradiction-aware KnowledgeModel and conservative developmental context-transfer line;
+- a green 73/73 feature-compositional learning line;
+- a green 72/72 mapping-generalization line;
+- a donor-identical source line with a green test-only contradiction update; and
+- a failed learning-layer-review line whose control-context test unexpectedly observes a learned strategy, alongside evolution replay/adoption failures.
+
+This does not close DF-02 or authorize code adoption. It confirms that learning transfer must be tested against explicit negative/control contexts, not only positive generalization examples.
