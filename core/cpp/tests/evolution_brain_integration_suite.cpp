@@ -22,7 +22,10 @@ int main() {
             "brain-evolution-1", proposals.front(), 0.70, 0.90, 0.01, 0.95,
             ExperimentOutcome::Improved, true};
         assert(brain.adopt_evolution_experiment(experiment));
-        assert(!brain.evolution_history().empty());
+        const auto recorded = brain.evolution_history();
+        assert(recorded.size() >= 2);
+        assert(recorded.front().action == EvolutionRecordAction::Evaluated);
+        assert(recorded.back().action == EvolutionRecordAction::Adopted);
 
         brain.observe_evolution_canary("planner.weight", "brain-evolution-1", {0.90, 0.89});
         brain.observe_evolution_canary("planner.weight", "brain-evolution-1", {0.90, 0.88});
