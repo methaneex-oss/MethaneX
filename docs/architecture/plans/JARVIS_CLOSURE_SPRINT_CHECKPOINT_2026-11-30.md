@@ -558,3 +558,13 @@ Continue exact production-entry-point and reverse-consumer analysis for evolutio
 - Builder self-review repeated for this addendum: exact source/header blob identities checked; proposal generation distinguished from experiment evaluation; external-caller possibility preserved; no automatic-loop or runtime claim overstated; scope/gates unchanged.
 - F-ORCH-BRAIN-01 and F-ORCH-BRAIN-02 remain PARTIAL / NOT CLOSED; runtime wiring is not authorized. DF-02 remains OPEN; all previous gate/authority restrictions remain unchanged.
 - Next: continue tracing production entry points and reverse consumers for evolution scheduling, then close the remaining Builder-resolvable source/API/variant findings. Do not send an independent handoff until the Builder scope is stable; #204/#205 comment targets remain historical.
+
+## Addendum — durable-evaluation failure root cause — 2026-12-04
+
+- Fetched exact candidate controller source `01484ebf12fc3902bce749030a1f54610b26236a` and donor controller source `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5`.
+- Candidate `record_evaluation` stages the adoption journal, appends Evaluated history, rejects the journal if history append fails, and returns `staged && recorded`. Candidate orchestrator marks the selected winner EvaluationRejected on false but does not invalidate the winner index or re-check lifecycle before `adopt(selected)`.
+- Donor `record_evaluation` adds experiment validation and outcome recomputation; on history append failure it leaves the staged evaluation Pending and returns false. Donor orchestrator adds the selected-winner `CandidateEvaluated` pre-adoption guard.
+- The paired source-level correction is confirmed; no test in the inspected candidate/donor orchestration suites injects the selected winner's evaluation-history append failure and asserts no model mutation. No runtime execution/fault injection was run.
+- Updated report blob: `3576a9baebe9acc1ef6c2ed9f8f9e0b01e10e0e8`. The two evolution-orchestrator ledger rows continue to reference the report; status remains PARTIAL.
+- PR #203 HEAD before this checkpoint update: `12fdaaea3f28bfc1be1fd75d5d22806e9dbc5d9e`; OPEN/DRAFT/UNMERGED. Compare from Native Brain Build #3039 commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` to this head still contains only the report, ledger and checkpoint documentation files; no source/runtime/test/CMake delta.
+- Five-pass self-review repeated for this root-cause trace: exact controller/orchestrator identities; failure-state return semantics; paired pre-adoption control flow; missing behavioral failure injection; donor authority and scope boundaries. Findings remain PARTIAL/OPEN, not fixed or independently verified.
