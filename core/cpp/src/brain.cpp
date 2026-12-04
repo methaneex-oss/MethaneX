@@ -53,7 +53,25 @@ void Brain::replay(const Event& event) {
     if (event.kind == "evolution_adopt") {
         const auto* experiment_id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
-        if (experiment_id == nullptr || key == nullptr) return;
+        if (key == nullptr) return;
+        if (experiment_id == nullptr) {
+            // Preserve the distinct legacy online-learning adaptation stream.
+            // Proposal-only Brain API events remain fail-closed.
+            if (event.source != "learning_loop") return;
+            const EvolutionProposal proposal{*key, double_value(event.data, "current"),
+                                             double_value(event.data, "proposed"),
+                                             double_value(event.data, "expected_gain"),
+                                             double_value(event.data, "confidence")};
+            if (evolution_.adopt(proposal)) {
+                evolution_history_.append(EvolutionHistoryRecord{
+                    "learning_loop:" + std::to_string(event.sequence), *key,
+                    EvolutionRecordAction::Adopted, ExperimentOutcome::Improved,
+                    proposal.current, proposal.proposed, proposal.confidence,
+                    0, "legacy_online_learning_replay", {}, proposal.current,
+                    proposal.proposed, proposal.expected_gain});
+            }
+            return;
+        }
         const auto evaluations = evolution_history_.for_experiment(*experiment_id);
         if (evaluations.size() != 1) return;
         const EvolutionProposal proposal{*key, double_value(event.data, "current"),
@@ -188,7 +206,12 @@ bool Brain::recover(const std::string& component, double restored_health) { std:
 void Brain::register_evolution_parameter(std::string key, double initial) { std::unique_lock lock(mutex_); if (key.empty()) return; Event event{0, now_ns(), "brain", "evolution_register", {{"key", key}, {"initial", initial}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return; evolution_.register_parameter(key, initial); ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); }
 void Brain::observe_evolution_fitness(const std::string& key, double fitness) { std::unique_lock lock(mutex_); if (key.empty()) return; Event event{0, now_ns(), "brain", "evolution_fitness", {{"key", key}, {"fitness", fitness}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return; evolution_.observe_fitness(key, fitness); ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); }
 std::vector<EvolutionProposal> Brain::evolution_options() const { std::shared_lock lock(mutex_); return evolution_.propose(); }
-bool Brain::adopt_evolution(const EvolutionProposal& proposal) { std::unique_lock lock(mutex_); if (proposal.key.empty() || !evolution_.adopt(proposal)) return false; Event event{0, now_ns(), "brain", "evolution_adopt", {{"key", proposal.key}, {"current", proposal.current}, {"proposed", proposal.proposed}, {"expected_gain", proposal.expected_gain}, {"confidence", proposal.confidence}}}; event.sequence = memory_.append(event); if (event.sequence == 0) { evolution_.rollback(proposal.key); return false; } ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); return true; }
+bool Brain::adopt_evolution(const EvolutionProposal& proposal) {
+    (void)proposal;
+    // A proposal alone is not evidence of candidate execution or evaluation.
+    // Use the experiment-bound adoption path instead.
+    return false;
+}
 bool Brain::rollback_evolution(const std::string& key) { std::unique_lock lock(mutex_); if (key.empty() || !evolution_.rollback(key)) return false; Event event{0, now_ns(), "brain", "evolution_rollback", {{"key", key}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return false; ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); return true; }
 bool Brain::adopt_evolution_experiment(EvolutionExperiment& experiment) {
     std::unique_lock lock(mutex_);
