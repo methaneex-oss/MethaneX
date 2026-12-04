@@ -579,3 +579,48 @@ Continue exact production-entry-point and reverse-consumer analysis for evolutio
 - PR #203 HEAD before this checkpoint update: `7950131119588bfc77dd6c85ec60dc03c1e5fa4f`; OPEN/DRAFT/UNMERGED. Compare from build-only commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` lists only report, ledger and checkpoint documentation changes; no source/runtime/test/CMake delta.
 - Five-pass review for this cohort: exact blob identity; lifecycle gate semantics; repeated-canary measurement semantics; rollback result propagation; authority and execution boundary. Findings remain PARTIAL/OPEN and not independently verified.
 - Next: trace exact API ownership and lifecycle-state behavior across the orchestrator's alternate headers/controllers and actual production entry points; continue to preserve the audit-only boundary.
+
+## Continuation — persistence boundary, lifecycle authority and Brain adoption bypass — 2026-12-04
+
+### Exact live state before checkpoint update
+- PR #203: OPEN / DRAFT / UNMERGED.
+- Branch: `docs/df02-option-a-full-semantic-adjudication-20261125`.
+- Base SHA: `a56526ae5896dfd06293ccab64289fd75507dda5`.
+- Exact pre-checkpoint HEAD: `1f43bdcc5fca7f79059de53c6ccd541b38d3a04d`.
+- Existing Native Brain Build #3039 on `98f22969a7b48e5f3b2aa7bb95a28487a5acc872`: SUCCESS; job steps only setup, checkout, Configure and Build. No CTest.
+- Compare from #3039 source/build commit to pre-checkpoint HEAD contains only three documentation paths: the DF-02 ledger, this checkpoint, and the new orchestrator/Brain integration report. No source/runtime/test/CMake delta.
+
+### Work completed
+1. Re-fetched exact frozen donor PR #97 orchestrator/controller/history/journal/Brain/Memory/CMake/test source and header blobs; separately re-fetched current PR #203 candidate Brain, restored API and CMake blobs at the exact live branch head.
+2. Confirmed donor orchestrator's API takes `EvolutionHistory const&` and `EvolutionController*`, and directly calls controller `record_evaluation`, `adopt` and `observe_canary`. It has no Brain, Memory, event sink or persistence callback.
+3. Confirmed donor controller's journal is an in-memory unordered_map and donor EvolutionHistory is an in-memory vector. The donor Brain's separate `brain_restored_api.cpp` persistence-aware methods append evaluation/adoption/canary/rollback events through Memory and use separate controller paths. Donor CMake compiles `brain_restored_api.cpp`; donor orchestrator does not call those methods.
+4. Confirmed the donor standalone orchestration suite constructs EvolutionModel/History/Controller/Orchestrator directly and asserts in-memory journal/history and returned lifecycle. It does not instantiate Brain or assert durable Memory event replay.
+5. Added F-ORCH-PERSIST-01: standalone orchestrator bypasses Brain's durable event boundary; a direct integration without a persistence adapter would not demonstrate durable Brain replay.
+6. Added F-ORCH-LIFECYCLE-01: orchestrator `EvolutionLifecycleState`, journal `AdoptionState`, and history `EvolutionRecordAction` are three non-equivalent state representations. Orchestrator can return `Retained` while journal/history say `Adopted`; no canonical owner, projection, or replay mapping was identified.
+7. Re-fetched current candidate Brain `e9f3758fcc9c0e89b7280ce376db9033d547682d`, controller `01484ebf12fc3902bce749030a1f54610b26236a`, and candidate Brain integration test `3164cbc19bfb056cdccfdd58f0be047226d41a86`. The candidate Brain `adopt_evolution_experiment` calls controller `adopt` directly; candidate controller does not require prior `Evaluated` history. The candidate integration test constructs an Improved/executed experiment and asserts direct adoption without a preceding evaluation-record call.
+8. Confirmed candidate Brain writes an `evolution_adopt` event without experiment ID or evaluation evidence fields. Replay applies a bare proposal directly and appends a synthetic `replayed` history identity; candidate `evolution_evaluated` replay only appends history and does not reconstruct controller journal state. Added F-ORCH-BRAIN-03 (direct durable-evaluation bypass) and F-ORCH-BRAIN-04 (experiment identity/evaluation provenance lost during replay).
+9. Added these findings to `DF02_EVOLUTION_ORCHESTRATOR_BRAIN_CONSUMER_AND_BUILD_REACHABILITY_ADJUDICATION_2026-12-04.md`; latest report blob SHA `5d7142403d5ba20e963a7d97289d6b7edc0e9bab`. Report includes exact source identities, limitations, five review passes and bounded remediation requirements.
+10. Updated report pointers in the 159-path inventory for Brain, restored API, controller, history, adoption journal, orchestrator, Memory, relevant headers, CMake and relevant tests. Ledger blob SHA `da7c71041acf628d6ea4527e552b85217c3b303d`; re-parsed invariant remains 159 data rows / 16 columns; all affected statuses remain PARTIAL.
+
+### Current findings
+- F-ORCH-BRAIN-01: orchestrator not wired into inspected Brain execution path.
+- F-ORCH-BRAIN-02: donor prediction feedback returns proposals to caller and stops before experiment orchestration.
+- F-ORCH-PERSIST-01: standalone orchestrator bypasses Brain durable event persistence.
+- F-ORCH-LIFECYCLE-01: lifecycle ownership/mapping across orchestrator/journal/history is unspecified.
+- F-ORCH-BRAIN-03: current candidate Brain public adoption API bypasses durable evaluation precondition.
+- F-ORCH-BRAIN-04: current candidate adoption event/replay omits experiment identity and evaluation provenance, and does not rebuild controller journal state.
+- Candidate orchestrator's selected-winner durable-evaluation failure path remains source-confirmed; donor guard is not accepted or executed.
+- Donor Brain APIs provide stronger persistence-aware methods but are not current candidate authority and are not invoked by the donor standalone orchestrator.
+- Memory event journal persists serialized events, but the inspected writer does not provide a cryptographic event MAC/checksum. No tamper-evidence claim is made.
+- No runtime/source/test/CMake implementation change, no test execution, no fault injection, no baseline/donor selection, no merge/rebase/retarget, no gate/acceptance or Stage A action.
+
+### Builder self-review
+Five passes completed for this bounded source slice:
+1. Exact candidate/donor API and source identities.
+2. Direct controller state versus durable Memory event boundary.
+3. Lifecycle enum/state projection and retained/adopted divergence.
+4. Candidate Brain adoption/replay identity and evaluation precondition.
+5. Adversarial claim review: test source is not test execution; donor path is not current candidate; direct external persistence possibility is not ruled out; no clearance claimed.
+
+### Next bounded task
+Continue exact production entry-point and state-transition reconciliation around Brain/controller/orchestrator, focusing on candidate and donor event ordering, replay idempotency, rollback compensation, and the public API paths that can mutate evolution state without an experiment-bound durable record. Then inspect whether any existing test/CI contract covers these exact gaps. Runtime changes remain outside the current audit-only authorization boundary.
