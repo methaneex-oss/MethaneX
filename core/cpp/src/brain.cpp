@@ -35,11 +35,17 @@ void Brain::replay(const Event& event) {
     if (event.kind == "evolution_evaluated") {
         const auto* id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
-        if (id != nullptr && key != nullptr) evolution_history_.append(EvolutionHistoryRecord{
-            *id, *key, EvolutionRecordAction::Evaluated,
-            static_cast<ExperimentOutcome>(integer_value(event.data, "outcome")),
-            double_value(event.data, "baseline"), double_value(event.data, "candidate"),
-            double_value(event.data, "confidence"), 0, "replayed", {}});
+        const auto outcome = integer_value(event.data, "outcome");
+        if (id != nullptr && key != nullptr && outcome <= static_cast<std::uint64_t>(ExperimentOutcome::Invalid)) {
+            evolution_history_.append(EvolutionHistoryRecord{
+                *id, *key, EvolutionRecordAction::Evaluated,
+                static_cast<ExperimentOutcome>(outcome),
+                double_value(event.data, "baseline"), double_value(event.data, "candidate"),
+                double_value(event.data, "confidence"), 0, "replayed", {},
+                double_value(event.data, "proposal_current"),
+                double_value(event.data, "proposal_value"),
+                double_value(event.data, "expected_gain")});
+        }
         return;
     }
     if (event.kind == "evolution_register") { if (const auto* key = string_value(event.data, "key")) evolution_.register_parameter(*key, double_value(event.data, "initial")); return; }
@@ -174,14 +180,42 @@ bool Brain::adopt_evolution(const EvolutionProposal& proposal) { std::unique_loc
 bool Brain::rollback_evolution(const std::string& key) { std::unique_lock lock(mutex_); if (key.empty() || !evolution_.rollback(key)) return false; Event event{0, now_ns(), "brain", "evolution_rollback", {{"key", key}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return false; ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); return true; }
 bool Brain::adopt_evolution_experiment(EvolutionExperiment& experiment) {
     std::unique_lock lock(mutex_);
+    const auto existing = evolution_history_.for_experiment(experiment.id);
+    if (existing.empty()) {
+        if (experiment.id.empty() || experiment.proposal.key.empty() || !experiment.candidate_executed ||
+            experiment.outcome == ExperimentOutcome::Pending || experiment.outcome == ExperimentOutcome::Invalid ||
+            !std::isfinite(experiment.baseline_fitness) || !std::isfinite(experiment.candidate_fitness) ||
+            !std::isfinite(experiment.confidence) || experiment.confidence < 0.0 || experiment.confidence > 1.0 ||
+            !std::isfinite(experiment.proposal.current) || !std::isfinite(experiment.proposal.proposed) ||
+            !std::isfinite(experiment.proposal.expected_gain)) return false;
+        Event evaluation{0, now_ns(), "brain", "evolution_evaluated",
+                         {{"experiment_id", experiment.id}, {"key", experiment.proposal.key},
+                          {"outcome", static_cast<std::int64_t>(experiment.outcome)},
+                          {"baseline", experiment.baseline_fitness}, {"candidate", experiment.candidate_fitness},
+                          {"confidence", experiment.confidence},
+                          {"proposal_current", experiment.proposal.current},
+                          {"proposal_value", experiment.proposal.proposed},
+                          {"expected_gain", experiment.proposal.expected_gain}}};
+        evaluation.sequence = memory_.append(evaluation);
+        if (evaluation.sequence == 0) return false;
+        ++state_.events_seen;
+        state_.cycle = evaluation.sequence;
+        if (!evolution_controller_.record_evaluation(experiment)) return false;
+    } else if (!evolution_controller_.record_evaluation(experiment)) {
+        return false;
+    }
+
     if (!evolution_controller_.adopt(experiment)) return false;
     Event event{0, now_ns(), "brain", "evolution_adopt",
-                {{"key", experiment.proposal.key}, {"current", experiment.proposal.current},
-                 {"proposed", experiment.proposal.proposed}, {"expected_gain", experiment.proposal.expected_gain},
-                 {"confidence", experiment.proposal.confidence}}};
+                {{"experiment_id", experiment.id}, {"key", experiment.proposal.key},
+                 {"current", experiment.proposal.current}, {"proposed", experiment.proposal.proposed},
+                 {"expected_gain", experiment.proposal.expected_gain},
+                 {"baseline", experiment.baseline_fitness}, {"candidate", experiment.candidate_fitness},
+                 {"confidence", experiment.confidence}}};
     event.sequence = memory_.append(event);
     if (event.sequence == 0) {
-        evolution_.rollback(experiment.proposal.key);
+        evolution_controller_.rollback(experiment.proposal.key, experiment.id,
+                                        "brain_adoption_event_persistence_failed");
         return false;
     }
     ++state_.events_seen;
