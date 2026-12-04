@@ -499,3 +499,11 @@ This is a source-level trust-boundary finding, not an exploit demonstration. No 
 Persist a verifiable evaluator receipt bound to experiment ID, parameter/proposal, baseline/candidate measurements, procedure identity, executable/artifact digest, arguments, trial identity, policy version and event sequence. On replay, verify the receipt using a provisioned trust root and revocation/rotation policy, or re-run an authoritative evaluator where safe. A stored Boolean must never recreate trust by itself. Keep fail-closed behavior when evidence cannot be verified.
 
 No source or test changes were made; no exploit, runtime or fault-injection test was executed.
+
+## Classification note — direct learning updates versus experiment adoption
+
+F-ORCH-BRAIN-08 identifies a parallel candidate mutation path, but it does not assume that every experience-driven parameter update must be a candidate-versus-baseline experiment. A bounded online learning update may be a legitimate separate mechanism if the accepted architecture explicitly defines its authority, evidence, safety limits, persistence semantics and rollback behavior.
+
+The concrete unresolved issue is that the candidate path mutates the same `EvolutionModel` parameters and emits the same `evolution_adopt` event family used by experiment adoption, while bypassing the orchestrator, controller journal, experiment identity and experiment-specific durable evaluation. No separate lifecycle/event type or documented authority contract was found in the inspected source slice. The donor changes this behavior to proposal-only, but that change is not itself accepted architecture.
+
+Therefore F-ORCH-BRAIN-08 is classified as a **HIGH-impact parallel mutation-authority and persistence-contract gap**, not a conclusion that direct learning updates are categorically forbidden. The Director/accepted architecture must decide whether this is a separate learning-update path or whether all such mutations must enter the experiment lifecycle. Builder must not silently choose either contract.
