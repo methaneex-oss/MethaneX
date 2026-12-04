@@ -51,17 +51,29 @@ void Brain::replay(const Event& event) {
     if (event.kind == "evolution_register") { if (const auto* key = string_value(event.data, "key")) evolution_.register_parameter(*key, double_value(event.data, "initial")); return; }
     if (event.kind == "evolution_fitness") { if (const auto* key = string_value(event.data, "key")) evolution_.observe_fitness(*key, double_value(event.data, "fitness")); return; }
     if (event.kind == "evolution_adopt") {
+        const auto* experiment_id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
-        if (key != nullptr) {
-            const EvolutionProposal proposal{*key, double_value(event.data, "current"), double_value(event.data, "proposed"),
-                                             double_value(event.data, "expected_gain"), double_value(event.data, "confidence")};
-            evolution_.adopt(proposal);
-            evolution_history_.append(EvolutionHistoryRecord{
-                string_value(event.data, "experiment_id") ? *string_value(event.data, "experiment_id") : "replayed",
-                *key, EvolutionRecordAction::Adopted, ExperimentOutcome::Improved,
-                double_value(event.data, "baseline", proposal.current), double_value(event.data, "candidate", proposal.proposed),
-                proposal.confidence, 0, "replayed", {}});
-        }
+        if (experiment_id == nullptr || key == nullptr) return;
+        const auto evaluations = evolution_history_.for_experiment(*experiment_id);
+        if (evaluations.size() != 1) return;
+        const EvolutionProposal proposal{*key, double_value(event.data, "current"),
+                                         double_value(event.data, "proposed"),
+                                         double_value(event.data, "expected_gain"),
+                                         double_value(event.data, "confidence")};
+        const auto& evaluation = evaluations.front();
+        if (evaluation.action != EvolutionRecordAction::Evaluated ||
+            evaluation.outcome != ExperimentOutcome::Improved || evaluation.parameter_key != *key ||
+            evaluation.baseline_fitness != double_value(event.data, "baseline") ||
+            evaluation.candidate_fitness != double_value(event.data, "candidate") ||
+            evaluation.confidence != proposal.confidence ||
+            evaluation.proposal_current != proposal.current ||
+            evaluation.proposal_value != proposal.proposed ||
+            evaluation.expected_gain != proposal.expected_gain) return;
+        if (!evolution_.adopt(proposal)) return;
+        evolution_history_.append(EvolutionHistoryRecord{
+            *experiment_id, *key, EvolutionRecordAction::Adopted, ExperimentOutcome::Improved,
+            evaluation.baseline_fitness, evaluation.candidate_fitness, proposal.confidence,
+            0, "replayed", {}, proposal.current, proposal.proposed, proposal.expected_gain});
         return;
     }
     if (event.kind == "evolution_rollback") {
