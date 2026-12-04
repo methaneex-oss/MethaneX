@@ -474,3 +474,28 @@ The frozen donor replaces this automatic adoption behavior in `Brain::learn_from
 Inventory and classify every direct model mutation route. A single authoritative policy must decide which route may propose, evaluate, adopt and rollback. Prediction-feedback may update fitness/proposals, but must not silently bypass experiment evaluation unless a separately approved learning contract explicitly authorizes and tests that behavior. All mutations must use the same durable event/transaction and replay contract.
 
 No source/test change or execution was performed.
+
+## Addendum — donor replay reconstructs isolation attestation from a serialized Boolean — 2026-12-04
+
+### Exact evidence
+- Donor experiment header: `551d0d41b19abbeca425d102ec4c61984dfac0b6`.
+- Donor experiment runner: `0545662ea0ef865feb0527207fc4c32ecb50566e`.
+- Donor Brain replay source: `dec9e5442b3ca4b81a7879855c6146b2619934cc`.
+- Donor Memory source: `ab42bba1d32d6f48d091787491c72294a4a55bb5`.
+- Donor Brain persistence API: `7155d4d9c8eef527836fb79bf901aa32ddbae38b`.
+
+### F-ORCH-REPLAY-02 — replay regenerates private isolation attestation from persisted `isolated` bit (HIGH trust/replay gap)
+
+The live donor runner's `run_isolated_command` sets `isolated=true` and calls the private `attest_isolated_result()` only after the process backend reports started, isolated, completed, successful exit, valid finite numeric output and successful experiment evaluation. The private attestation is a snapshot of the experiment fields; it is not a cryptographic signature or evaluator identity.
+
+The donor Brain persists the public `isolated` Boolean in the `evolution_evaluated` event. On restart, `Brain::replay` reconstructs an `EvolutionExperiment`, sets `candidate_executed=true`, reads the persisted Boolean, and—if it is true—calls the private `attest_isolated_result()` again. The replayed object therefore receives a fresh private attestation from the serialized flag and replayed field values, not from a durable evaluator receipt, trusted evaluator registry proof, signed digest or independent revalidation.
+
+The donor Memory writer serializes event fields to its binary journal and flushes them, but the inspected event format has no cryptographic MAC/checksum or authenticated evaluator evidence. The existing runner report separately establishes that donor command evaluation accepts a numeric stdout value and does not authenticate the measurement procedure. Together these facts mean the persisted `isolated=true` bit is not durable proof that the recorded evaluator actually ran under the expected authority. If the local event journal can be modified, replay can reconstruct a trusted-looking in-memory snapshot from modified fields and a Boolean flag.
+
+This is a source-level trust-boundary finding, not an exploit demonstration. No journal tampering or replay fault injection was performed. It is related to, but not identical with, alternate-branch issue #207: #207 concerns a different attested-evidence-digest lineage where private attestation is not reconstructed; this frozen donor lineage reconstructs it from a Boolean.
+
+### Required direction
+
+Persist a verifiable evaluator receipt bound to experiment ID, parameter/proposal, baseline/candidate measurements, procedure identity, executable/artifact digest, arguments, trial identity, policy version and event sequence. On replay, verify the receipt using a provisioned trust root and revocation/rotation policy, or re-run an authoritative evaluator where safe. A stored Boolean must never recreate trust by itself. Keep fail-closed behavior when evidence cannot be verified.
+
+No source or test changes were made; no exploit, runtime or fault-injection test was executed.
