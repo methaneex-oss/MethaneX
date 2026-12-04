@@ -568,3 +568,14 @@ Continue exact production-entry-point and reverse-consumer analysis for evolutio
 - Updated report blob: `3576a9baebe9acc1ef6c2ed9f8f9e0b01e10e0e8`. The two evolution-orchestrator ledger rows continue to reference the report; status remains PARTIAL.
 - PR #203 HEAD before this checkpoint update: `12fdaaea3f28bfc1be1fd75d5d22806e9dbc5d9e`; OPEN/DRAFT/UNMERGED. Compare from Native Brain Build #3039 commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` to this head still contains only the report, ledger and checkpoint documentation files; no source/runtime/test/CMake delta.
 - Five-pass self-review repeated for this root-cause trace: exact controller/orchestrator identities; failure-state return semantics; paired pre-adoption control flow; missing behavioral failure injection; donor authority and scope boundaries. Findings remain PARTIAL/OPEN, not fixed or independently verified.
+
+## Addendum — ten orchestrator source variants — 2026-12-04
+
+- Fetched all ten distinct `core/cpp/src/evolution_orchestrator.cpp` blobs listed in the frozen 2026-11-24 ownership artifact, each through a representative exact branch-tip commit and checked each returned blob SHA.
+- Eight of ten variants with controller-recording flow contain a durable-evaluation gate (winner lifecycle filter before selection or explicit selected-winner guard). The oldest variant predates controller recording; current frozen candidate `efd55281...` is the controller-based exception that selects the winner before recording and does not re-check it before adoption.
+- All nine controller/canary variants repeatedly submit the same baseline/candidate fitness pair to `observe_canary`; one uses a dynamic observation count but not independent operational measurements. The inspected variants set `RolledBack` from the decision flag and do not capture an explicit rollback transaction result.
+- One variant adds `require_isolation` configuration, which is not itself proof of evaluator identity or OS isolation. No variant is selected or adopted; no runtime test executed.
+- Updated report blob: `17b26009c91f2a41c91168996689195edfdb0fd8`. Existing ledger report pointers remain valid by path; both orchestrator rows remain PARTIAL.
+- PR #203 HEAD before this checkpoint update: `7950131119588bfc77dd6c85ec60dc03c1e5fa4f`; OPEN/DRAFT/UNMERGED. Compare from build-only commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` lists only report, ledger and checkpoint documentation changes; no source/runtime/test/CMake delta.
+- Five-pass review for this cohort: exact blob identity; lifecycle gate semantics; repeated-canary measurement semantics; rollback result propagation; authority and execution boundary. Findings remain PARTIAL/OPEN and not independently verified.
+- Next: trace exact API ownership and lifecycle-state behavior across the orchestrator's alternate headers/controllers and actual production entry points; continue to preserve the audit-only boundary.
