@@ -263,3 +263,46 @@ This may be an intentional projection rather than an implementation defect, but 
 - Candidate durable-evaluation failure remains source-confirmed.
 - Donor persistence wrappers are evidence of a separate path, not accepted authority or proof that donor orchestration is integrated.
 - No source/runtime/test/CMake changes; no test executed; no baseline/donor selected; no gate or review-state change.
+
+## Addendum — current candidate Brain adoption bypass and replay identity loss — 2026-12-04
+
+### Exact current-candidate evidence
+
+At PR #203 HEAD `a3757bf1ebab07aeeac583a1e6fc5b98b06e749e`:
+- Brain source `e9f3758fcc9c0e89b7280ce376db9033d547682d`.
+- Controller source `01484ebf12fc3902bce749030a1f54610b26236a`.
+- Brain integration test `3164cbc19bfb056cdccfdd58f0be047226d41a86`.
+- Orchestrator source `efd55281ba7d2edf95c6a9f6537ed2944022617e`.
+
+### F-ORCH-BRAIN-03 — current candidate Brain API bypasses durable evaluation before adoption (HIGH)
+
+The current candidate `Brain::adopt_evolution_experiment` calls `evolution_controller_.adopt(experiment)` directly. It does not call `record_evaluation` first and does not require a matching `Evaluated` history record.
+
+The exact candidate controller `EvolutionController::adopt` checks `candidate_executed`, stages the journal, applies `EvolutionSafetyGate::approve`, mutates the model, commits the adoption journal, and appends an `Adopted` history record. It does not require a prior durable evaluation record. `record_evaluation` exists as a separate API and is not enforced by `adopt`.
+
+The exact candidate Brain integration test constructs an `EvolutionExperiment` with `Improved` outcome and `candidate_executed=true`, then directly asserts `brain.adopt_evolution_experiment(experiment)`. It does not first call an evaluation-recording API. This is a test-source contract, not a test execution claim.
+
+This is distinct from the orchestrator's selected-winner gate. Even if the candidate orchestrator is never invoked, the current Brain public API exposes a direct adoption path that bypasses the durable-evaluation precondition. The orchestrator's own durable gate therefore does not protect all Brain adoption entry points.
+
+### F-ORCH-BRAIN-04 — candidate adoption event omits experiment identity/evaluation provenance (HIGH replay gap)
+
+After the direct controller adoption, the candidate Brain writes an `evolution_adopt` event containing only the parameter key, proposal current/proposed values, expected gain and proposal confidence. It omits experiment ID, evaluated outcome, baseline/candidate measurements, minimum improvement and isolation evidence.
+
+The candidate Brain replay handler for `evolution_adopt` reconstructs a bare `EvolutionProposal`, calls `evolution_.adopt(proposal)` directly, and appends a synthetic history record using the literal fallback ID `replayed` when no experiment ID is present. It does not reconstruct the controller adoption journal or verify a corresponding evaluation event. The candidate `evolution_evaluated` replay handler only appends an `Evaluated` history record; it does not rebuild the controller journal.
+
+Therefore the current candidate Brain path's event replay is not a faithful reconstruction of the controller's experiment identity and durable-evaluation authority state. The Brain model may replay an adoption while the controller-local journal has no corresponding experiment record. This is a source-confirmed replay-contract gap; no restart fault injection or runtime test was executed here.
+
+### Relationship to donor APIs
+
+The frozen donor adds Brain persistence APIs that include experiment identity and evaluation fields, and the donor controller's `validate_adoption_for_brain` checks matching evaluation history and journal fields before adoption. That is a stronger source-level contract than the current candidate. However, donor's standalone orchestrator still calls the controller directly and does not route through those Brain APIs (F-ORCH-PERSIST-01). Donor is not selected or accepted, and its separate persistence API is not evidence that the orchestrator is integrated.
+
+### Required Builder follow-up
+
+Before any runtime integration decision:
+1. Inventory every public Brain/controller adoption entry point and make the durable-evaluation invariant universal, not dependent on callers remembering a separate method.
+2. Specify the canonical event payload for evaluation/adoption/rollback, including experiment ID, parameter identity, outcome, baseline/candidate evidence, policy/version, evaluator identity/attestation reference and transition sequence.
+3. Define replay behavior that reconstructs controller journal/history and validates the event chain rather than replaying a bare proposal.
+4. Add targeted tests: direct adoption without evaluation must fail; event-write failure must compensate and report compensation failure; restart must restore the same experiment ID and controller state; mismatched/tampered evaluation payload must fail closed.
+5. Keep all changes within explicit implementation authority; this audit has not modified source or tests.
+
+These findings are now recorded as separate from the orchestrator candidate failure gate and donor persistence-boundary gap.
