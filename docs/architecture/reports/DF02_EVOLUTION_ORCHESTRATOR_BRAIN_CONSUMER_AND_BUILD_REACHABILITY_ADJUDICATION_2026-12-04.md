@@ -184,3 +184,82 @@ The frozen ownership artifact identifies ten distinct `core/cpp/src/evolution_or
 5. The `require_isolation` flag in one variant is configuration-level gating. It is not, by itself, proof that the evaluator is independently authenticated or that an OS isolation boundary is effective; see the runner trust report and security issue #206.
 
 This is source-variant adjudication, not runtime verification. Historical branches and variants are provenance only. No source was selected, copied, merged, adopted, retired or deleted. No test was executed.
+
+## Addendum — Brain persistence boundary and lifecycle authority — 2026-12-04
+
+### Exact source identities
+
+Frozen donor PR #97:
+- `core/cpp/src/evolution_orchestrator.cpp`: `c913ff0f42fc4647605376579b3f343b5c12c387`.
+- `core/cpp/include/jarvis/core/evolution_orchestrator.hpp`: `05e5ca1578dc5b1635619aa61dc2da0459ef7708`.
+- `core/cpp/src/evolution_controller.cpp`: `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5`.
+- `core/cpp/include/jarvis/core/evolution_controller.hpp`: `c1af30f84f03d87d151fe3c5fbfd89ef39fbe34e`.
+- `core/cpp/src/evolution_history.cpp`: `e394042ba7fc6db85e4663722f735918aa1ce7fb`.
+- `core/cpp/src/evolution_adoption_journal.cpp`: `d8df30a2902d3dac734fb1a571cbbecdd881b76f`.
+- `core/cpp/src/brain.cpp`: `dec9e5442b3ca4b81a7879855c6146b2619934cc`.
+- `core/cpp/src/brain_restored_api.cpp`: `7155d4d9c8eef527836fb79bf901aa32ddbae38b`.
+- `core/cpp/src/memory.cpp`: `ab42bba1d32d6f48d091787491c72294a4a55bb5`.
+- `core/cpp/CMakeLists.txt`: `bc264ce7b4ae489404ca03ea6d9676d0330a6a56`.
+- `core/cpp/tests/evolution_opportunity_orchestration_suite.cpp`: `24d6dd905cb537cc6c14e329db6a7d52d49c97b8`.
+
+Current PR #203 candidate at exact HEAD `a3757bf1ebab07aeeac583a1e6fc5b98b06e749e`:
+- `core/cpp/src/brain.cpp`: `e9f3758fcc9c0e89b7280ce376db9033d547682d`.
+- `core/cpp/src/brain_restored_api.cpp`: `618deb6976eed951eae02b7f0da741e6d730bb0c`.
+- `core/cpp/CMakeLists.txt`: `c51816888e1bddb7bc00c59e72529524e27a0717`.
+- The current candidate CMake compiles `evolution_orchestrator.cpp` and `evolution_controller.cpp`, but does not list `brain_restored_api.cpp`. The current candidate Brain source contains no `EvolutionOrchestrator` call.
+
+### F-ORCH-PERSIST-01 — standalone orchestrator bypasses Brain's durable event boundary (HIGH integration blocker)
+
+The donor orchestrator's public `run` signature accepts an `EvolutionHistory const&` and optional `EvolutionController*`. It has no `Brain`, `Memory`, durable event sink, persistence callback, or transaction coordinator dependency. Its control flow directly invokes:
+- `controller->record_evaluation(experiment)`;
+- `controller->adopt(selected)`;
+- `controller->observe_canary(...)`.
+
+The donor controller in turn mutates the controller-local adoption journal, model and `EvolutionHistory`. Exact donor `EvolutionHistory` stores records in an in-memory vector guarded by a mutex; exact donor `EvolutionAdoptionJournal` stores records in an in-memory unordered_map. Neither class owns or writes the Brain event journal.
+
+The donor Brain has separate persistence-aware entry points in `brain_restored_api.cpp`:
+- `record_evolution_evaluation` appends an `evolution_evaluated` event to `Memory`, then calls `record_evaluation_for_brain`;
+- `adopt_evolution_experiment` validates, mutates via `adopt_for_brain`, appends `evolution_adopt`, and attempts compensation if event append fails;
+- `observe_evolution_canary` appends each canary observation, updates controller canary state, appends an `evolution_rollback` event when required, then applies rollback through the Brain controller path.
+
+The donor CMake explicitly compiles `brain_restored_api.cpp`. The donor orchestrator does not call these Brain APIs and has no adapter for them. The donor orchestration test constructs `EvolutionModel`, `EvolutionHistory`, `EvolutionController`, and `EvolutionOrchestrator` directly; it asserts in-memory history/journal state and never constructs a Brain or inspects a durable event log.
+
+**Disposition:** a direct call to the standalone orchestrator cannot, by its declared API, use the Brain's event persistence path. Its successful standalone adoption demonstrates model/controller mutation and in-memory records, not durable Brain replay. This does not prove an external application cannot separately persist equivalent events; no such adapter or production call site was identified in the inspected donor path. Wiring the orchestrator into Brain without first designing this boundary would be incomplete and risks restart divergence.
+
+### F-ORCH-LIFECYCLE-01 — lifecycle state is split across non-equivalent authorities (MEDIUM/HIGH contract gap)
+
+Three distinct representations exist:
+1. `EvolutionLifecycleState` in the orchestrator: `Scheduled`, `CandidateEvaluated`, `SafetyRejected`, `Canarying`, `Retained`, `Adopted`, `RolledBack`, `Superseded`, `EvaluationRejected`.
+2. `AdoptionState` in the journal: `Pending`, `Adopted`, `Rejected`, `RolledBack`.
+3. `EvolutionRecordAction` in history: `Evaluated`, `Adopted`, `Rejected`, `RolledBack`.
+
+The orchestrator's lifecycle vector is returned as a value; neither controller nor Brain owns or persists it. In particular, the orchestrator may report `Retained` after canary evidence is sufficient while the journal remains `Adopted` and history contains only `Adopted`. `Canarying`, `Superseded`, and the precise transition reason are not first-class durable lifecycle records. The Brain event journal records evaluations, adoptions, canary observations and rollbacks, but not a canonical orchestrator lifecycle transition stream.
+
+This may be an intentional projection rather than an implementation defect, but no explicit mapping, authoritative state owner, transition invariants, or replay contract was found. The same experiment can therefore have a transient orchestrator status and a different persisted journal/history status without a defined reconciliation rule.
+
+**Disposition:** define one authoritative lifecycle contract and deterministic projection/replay mapping before integrating the orchestrator. Do not simply add the missing call or duplicate the three state models.
+
+### Supporting persistence evidence and limits
+
+- Donor `Memory::append` serializes events to its configured binary journal and reloads them in sequence order. `Memory::persist` flushes bytes and rolls back file size on a failed write. This is the Brain's durable event path; it is separate from the in-memory controller journal/history.
+- The inspected binary event writer stores event fields but does not itself provide a cryptographic event MAC/checksum. This audit does not claim tamper-evident journal integrity; that remains a separate security/persistence question.
+- Donor `brain.cpp` replay handlers reconstruct controller evaluation/canary/adoption/rollback state from events. This is the mechanism the standalone orchestrator currently bypasses.
+- Current PR #203 candidate source remains the earlier Brain API shape; current CMake does not compile donor `brain_restored_api.cpp`. Donor-only persistence APIs are not current candidate capabilities and are not accepted implementation authority.
+
+### Five bounded review passes
+
+1. **API ownership:** exact orchestrator/controller/Brain declarations and call sites compared; no Brain invocation of orchestrator found.
+2. **Durability:** direct controller state containers distinguished from the Memory event journal; Brain persistence wrappers and CMake registration inspected.
+3. **Lifecycle semantics:** all three enums and the direct orchestrator test's `Retained` versus journal `Adopted` assertion compared; no canonical mapping found.
+4. **Replay/restart:** donor Brain event replay path inspected; standalone orchestration test has no Brain restart/replay assertion.
+5. **Scope and claim review:** current candidate and donor exact refs separated; no runtime test, fault injection, donor selection, source edit or integration claim made.
+
+### Updated disposition
+
+- F-ORCH-BRAIN-01: PARTIAL / NOT CLOSED.
+- F-ORCH-BRAIN-02: PARTIAL / NOT CLOSED.
+- F-ORCH-PERSIST-01: PARTIAL / NOT CLOSED; durable Brain event path is bypassed by the standalone orchestrator API.
+- F-ORCH-LIFECYCLE-01: PARTIAL / NOT CLOSED; authoritative lifecycle owner/mapping is unspecified.
+- Candidate durable-evaluation failure remains source-confirmed.
+- Donor persistence wrappers are evidence of a separate path, not accepted authority or proof that donor orchestration is integrated.
+- No source/runtime/test/CMake changes; no test executed; no baseline/donor selected; no gate or review-state change.
