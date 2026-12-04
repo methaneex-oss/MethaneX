@@ -403,3 +403,32 @@ The donor happy-path restart tests are valuable but do not replace those failure
 - The current PR #203 changes since #3039 are documentation-only, so the #3039 build is still the latest relevant source-build evidence. It is not behavioral verification.
 
 **Disposition:** test contracts are source-inspected and CMake-registered; no current-head CTest or failure-injection run is claimed. The exact behavior gaps remain PARTIAL / OPEN.
+
+## Addendum — proposal-only adoption and experiment-unbound rollback APIs — 2026-12-04
+
+### F-ORCH-BRAIN-06 — candidate retains proposal-only direct adoption (HIGH authority gap)
+
+Current candidate Brain header `8268ef84e0b361ead536724ba7761904b30ee58f` publicly declares `adopt_evolution(const EvolutionProposal&)`. Its implementation in Brain source `e9f3758fcc9c0e89b7280ce376db9033d547682d` directly calls `evolution_.adopt(proposal)`, then appends an `evolution_adopt` event containing only proposal values. This path does not require a completed candidate-vs-baseline experiment, candidate execution attestation, experiment ID, durable `Evaluated` record, or controller adoption-journal entry.
+
+The underlying `EvolutionModel::adopt` checks its own proposal eligibility from accumulated parameter statistics, so this is not an assertion that it accepts every arbitrary value. The defect is that model-level eligibility is not experiment-bound evaluation authority and the resulting mutation has no experiment identity/provenance.
+
+The frozen donor Brain API explicitly changes `adopt_evolution` to return false and directs callers to `record_evolution_evaluation` followed by `adopt_evolution_experiment`. The donor integration suite asserts the legacy proposal-only method fails closed. This is a material candidate/donor safety-contract divergence; donor remains unselected.
+
+### F-ORCH-BRAIN-07 — candidate rollback is parameter-keyed, not experiment-bound
+
+Current candidate Brain declares `rollback_evolution(const std::string& key)`. It mutates `EvolutionModel::rollback(key)` and persists an `evolution_rollback` event containing only the parameter key. The candidate replay handler applies `evolution_.rollback(key)` for any such event. It cannot identify which adoption is being reversed, distinguish an old rollback from a newer adoption, or require that the referenced experiment is the currently adopted owner.
+
+The candidate model's rollback resets the parameter to its original baseline. If sequential adoptions are possible, a key-only rollback can erase earlier accepted changes; the existing controller report records this as a contract decision requiring explicit semantics.
+
+The frozen donor implementation improves the API path by looking up the adopted experiment ID for the parameter and including it in the rollback event when available. Its replay handler fails closed for an unversioned legacy rollback rather than applying it to whichever value currently exists. Donor integration tests explicitly inject an unversioned legacy rollback event after an experiment-bound adoption and assert that the newer adoption is preserved. This is a test-source contract, not an execution claim.
+
+The donor fallback path when no experiment ID exists still needs a clearly specified legacy policy; the current donor test covers the protected replay case but does not settle every possible unowned parameter rollback scenario.
+
+### Required contract
+
+- Disable or fail-close candidate proposal-only adoption unless an experiment-bound durable evaluation is supplied.
+- Require rollback to reference a specific adopted experiment and validate the parameter/experiment relation before mutation.
+- Specify whether rollback means restore original baseline or restore the immediately preceding accepted value; encode the decision in the lifecycle contract.
+- Ensure the event payload, controller journal, history and Brain replay all preserve the same experiment identity and transition order.
+
+No code/test changes or execution were performed.
