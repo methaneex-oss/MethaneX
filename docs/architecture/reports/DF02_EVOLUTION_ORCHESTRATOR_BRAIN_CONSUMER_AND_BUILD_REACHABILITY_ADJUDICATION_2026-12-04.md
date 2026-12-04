@@ -306,3 +306,51 @@ Before any runtime integration decision:
 5. Keep all changes within explicit implementation authority; this audit has not modified source or tests.
 
 These findings are now recorded as separate from the orchestrator candidate failure gate and donor persistence-boundary gap.
+
+## Addendum — candidate mutation-before-persistence and rollback replay divergence — 2026-12-04
+
+### Exact source refs
+- Current PR #203 candidate Brain source at pre-addendum HEAD `1f43bdcc5fca7f79059de53c6ccd541b38d3a04d`: blob `e9f3758fcc9c0e89b7280ce376db9033d547682d`.
+- Current candidate controller source: `01484ebf12fc3902bce749030a1f54610b26236a`.
+- Frozen donor Brain persistence API: `7155d4d9c8eef527836fb79bf901aa32ddbae38b`.
+- Frozen donor controller source: `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5`.
+- Candidate Brain integration test: `3164cbc19bfb056cdccfdd58f0be047226d41a86`.
+
+### F-ORCH-BRAIN-05 — candidate mutates before event persistence and compensation is incomplete (HIGH)
+
+Three current candidate Brain paths have the same ordering hazard:
+
+1. `adopt_evolution_experiment` first calls `evolution_controller_.adopt(experiment)`, which mutates the model and commits the controller-local adoption journal/history. Only afterward does it append `evolution_adopt` to Memory. If the event append fails, it calls `evolution_.rollback(key)` directly and returns false. It does not call a controller compensation operation or restore the adoption journal/history. The model can therefore be restored while controller-local state remains Adopted.
+2. `rollback_evolution` first calls `evolution_.rollback(key)`, then appends `evolution_rollback`. If the append fails, the method returns false after the model has already changed; there is no restoration in this branch.
+3. `observe_evolution_canary` calls candidate `EvolutionController::observe_canary` first. That controller invokes `rollback(...)` when the decision requires rollback and discards the rollback bool. The Brain only appends `evolution_rollback` after the controller call returns. If event persistence fails, the in-memory model/journal may already be rolled back but no rollback event is durable.
+
+The candidate replay handler later reconstructs `evolution_adopt` and `evolution_rollback` by mutating the model and appending history directly. It does not reconstruct the controller adoption journal. Consequently, after a failed event write and process restart, the replayed state can differ from the pre-restart model/controller state; the candidate replay contract cannot reconcile the journal/history/model disagreement.
+
+This is a source-level ordering and compensation defect. No event-write failure was injected and no restart behavior was executed in this audit.
+
+### Donor comparison — improved ordering, residual transaction boundary
+
+The donor Brain persistence API changes rollback ordering:
+- persists the canary observation before mutating canary state;
+- persists the rollback event before calling `rollback_for_brain`;
+- returns explicit `rollback_not_persisted` or `rollback_failed` reasons rather than reporting a completed rollback merely because the canary decision requested one.
+
+Donor manual rollback likewise appends its event before applying controller/model rollback. This is materially safer ordering than the candidate.
+
+Donor adoption still mutates through `adopt_for_brain` before appending the adoption event, then calls `compensate_adoption_for_brain` if the event append fails. The compensation result is ignored by the Brain wrapper. The controller compensation itself restores the model and then restores the journal to Pending; if the first step succeeds and the second fails, or if compensation cannot restore the model, the wrapper does not surface a structured partial-transaction state. Donor adoption is therefore improved but not proven atomic.
+
+Donor replay can use experiment ID and event evidence fields to rebuild controller state; the current candidate's bare-proposal event cannot.
+
+### Required failure-injection contract
+
+The source findings require tests that independently force:
+- adoption-event append failure after controller/model mutation;
+- model restoration failure during adoption compensation;
+- journal restoration failure after model restoration;
+- rollback-event append failure before/after the canary decision;
+- rollback model mutation failure and journal/history append failure;
+- restart after each partial state, asserting model, journal, history and event log converge to one defined state.
+
+A boolean return alone is insufficient to represent all partial outcomes. A future transaction API needs explicit committed/compensated/compensation-failed/replay-required results and an authoritative event ordering contract.
+
+No implementation authority is inferred. No source or test file was changed.
