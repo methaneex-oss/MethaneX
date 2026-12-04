@@ -432,3 +432,45 @@ The donor fallback path when no experiment ID exists still needs a clearly speci
 - Ensure the event payload, controller journal, history and Brain replay all preserve the same experiment identity and transition order.
 
 No code/test changes or execution were performed.
+
+## Addendum — candidate prediction-feedback loop performs unexperimented automatic adoption — 2026-12-04
+
+### Exact source and test identities
+Current PR #203 candidate at the audited source snapshot:
+- `core/cpp/include/jarvis/core/brain.hpp`: `8268ef84e0b361ead536724ba7761904b30ee58f`.
+- `core/cpp/src/learning_loop.cpp`: `bc9a6aaca38d060667bcdf82f2b1a1f72c5936ba`.
+- `core/cpp/tests/learning_adaptation_phase8_suite.cpp`: `79cb7b8146686b35273628de213d33edd4328cff`.
+
+Frozen donor:
+- `core/cpp/src/brain_restored_api.cpp`: `7155d4d9c8eef527836fb79bf901aa32ddbae38b`.
+- `core/cpp/src/brain.cpp`: `dec9e5442b3ca4b81a7879855c6146b2619934cc`.
+
+### F-ORCH-BRAIN-08 — prediction-feedback learning loop directly adopts without candidate experiment (HIGH)
+
+The current candidate's inline `Brain::learn_from_prediction` performs this sequence:
+1. Appends a `prediction_outcome` event and marks the prediction resolved.
+2. Appends an `evolution_fitness` event.
+3. Calls `LearningLoop::process(..., adaptation_, evolution_)`.
+4. The candidate `LearningLoop::process` updates adaptation and evolution fitness, generates proposals, then directly calls `evolution.adopt(proposal)` when proposal confidence is at least 0.75 and expected gain is positive.
+5. Only after the model has already mutated does Brain attempt to append a bare `evolution_adopt` event. If that event append fails, this path does not restore the model.
+
+This path does not call `EvolutionOrchestrator`, `EvolutionExperimentCoordinator`, `EvolutionExperimentRunner`, `EvolutionController::record_evaluation`, the adoption journal, or an experiment-bound Brain adoption API. The adoption decision is based on accumulated prediction/fitness statistics and proposal thresholds; it does not first execute and compare a candidate against a baseline in an isolated experiment. It is therefore a separate automatic-adoption route that bypasses the experiment lifecycle and controller trust/persistence gates.
+
+The candidate `learning_adaptation_phase8_suite` repeatedly feeds prediction outcomes and fitness into this API and asserts that the evolution parameter value rises above its initial baseline and survives restart. This demonstrates that the test contract expects this automatic model mutation. It does not establish candidate-vs-baseline experiment evidence or controller/journal lifecycle.
+
+### Donor behavior
+
+The frozen donor replaces this automatic adoption behavior in `Brain::learn_from_prediction`: it persists/replays prediction outcome, consolidates experience, persists/replays evolution fitness, and returns `evolution_.propose()` results to the caller. It does not call `evolution_.adopt` in that method. This is safer with respect to experiment authority but leaves proposal-to-experiment evaluation/adoption as an external responsibility; no integrated Brain-owned orchestrator caller was found.
+
+### Consequences
+
+- Candidate Brain has at least three distinct direct evolution mutation surfaces: proposal-only `adopt_evolution`, experiment-shaped `adopt_evolution_experiment` without required prior durable evaluation, and prediction-feedback `LearningLoop` automatic adoption.
+- These routes bypass or incompletely use the orchestrator/controller lifecycle and can create model state without a corresponding experiment-bound journal record.
+- Candidate event persistence occurs after automatic mutation, and the event lacks experiment identity/evaluation provenance. A failed append leaves the live model changed without a durable adoption event.
+- Donor removes this automatic adoption behavior but does not complete the missing proposal-to-experiment-to-adoption integration.
+
+### Required Builder follow-up
+
+Inventory and classify every direct model mutation route. A single authoritative policy must decide which route may propose, evaluate, adopt and rollback. Prediction-feedback may update fitness/proposals, but must not silently bypass experiment evaluation unless a separately approved learning contract explicitly authorizes and tests that behavior. All mutations must use the same durable event/transaction and replay contract.
+
+No source/test change or execution was performed.
