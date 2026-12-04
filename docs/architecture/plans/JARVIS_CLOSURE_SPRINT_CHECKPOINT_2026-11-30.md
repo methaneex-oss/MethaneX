@@ -500,3 +500,48 @@ Continue with the remaining high-dispersion OPEN/PARTIAL cohort, prioritizing en
 
 ### Next bounded work
 Re-fetch the current head and continue exact reverse-consumer/API/build-ownership closure for the evolution orchestrator/controller cohort. If a permitted native execution path is available, run CTest and targeted rollback/journal-failure probes; otherwise preserve the blocked status and record exact evidence rather than simulating execution.
+
+## Continuation — evolution orchestrator Brain-consumer and build-reachability audit — 2026-12-04
+
+### Exact live state before checkpoint update
+- PR #203: OPEN / DRAFT / UNMERGED.
+- Branch: `docs/df02-option-a-full-semantic-adjudication-20261125`.
+- Base SHA: `a56526ae5896dfd06293ccab64289fd75507dda5`.
+- Exact pre-checkpoint HEAD: `88d5b4c65723bfe26a0cb2641572470383270e72`.
+- Build-only baseline: Native Brain Build #3039 SUCCESS on `98f22969a7b48e5f3b2aa7bb95a28487a5acc872`; steps checkout, Configure, Build only.
+- Compare from #3039 commit `98f22969...` to pre-checkpoint HEAD shows exactly two documentation changes: the new report and the 159-path CSV pointer update. No source/runtime/test/CMake files changed after the build.
+
+### Work completed
+1. Re-read accepted governance at exact blob `f5827c552f36f4647339b3f8dfb38956d146c570`, including Rules 17.2–17.5 and 18.1–18.3. Builder self-verification is separate from Independent Reviewer and Independent Tester duties.
+2. Re-fetched candidate PR #192 and donor PR #97 exact orchestrator source/header, Brain source/header, coordinator, orchestration test and CMake blobs.
+3. Re-fetched the current PR #203 orchestrator source. Its blob `efd55281ba7d2edf95c6a9f6537ed2944022617e` matches the frozen candidate source.
+4. Confirmed no `EvolutionOrchestrator` include, construction or `.run(...)` invocation in either frozen candidate or frozen donor Brain source/header. Brain calls the EvolutionController directly; the donor adds replay/evaluation/controller APIs but does not wire the orchestrator into the Brain path.
+5. Downloaded ownership/consumer artifact `14956148301` from workflow `45470173876`; recomputed ZIP SHA-256 `9902957475c76f4840d1d280c7d4f50537941e9445810afb805132374a328f38`, matching the recorded digest. Parsed 1,227 full consumer blob records. Literal `EvolutionOrchestrator` scan returned 31 blobs, all in the orchestrator header/source or orchestration/coordinator tests; no additional production source consumer was identified in that snapshot. Snapshot date and lexical-scan limitations are recorded.
+6. Confirmed candidate/donor CMake each compile `evolution_orchestrator.cpp` into `jarvis_core` and register `jarvis_evolution_opportunity_orchestration_suite` as a CTest target. This is build/test reachability, not Brain integration.
+7. Added report `docs/architecture/reports/DF02_EVOLUTION_ORCHESTRATOR_BRAIN_CONSUMER_AND_BUILD_REACHABILITY_ADJUDICATION_2026-12-04.md`, blob SHA `adc3ebef55d03099b28f39d915e59c5add77b6e6`, commit `f30d93ab98072cb739a2dd3151cd49f8b3554892`.
+8. Updated the two existing evolution-orchestrator rows in `DF02_159_PATH_INVENTORY_2026-11-28.csv` with the new report reference; retained PARTIAL status. Current ledger blob after update: `c73aa713699b53d3fe7c96b6748b184f4c2d2d89`, commit `88d5b4c65723bfe26a0cb2641572470383270e72`. Parsed invariant: 159 data rows, 16 columns; no status promotion.
+
+### Findings and disposition
+- F-ORCH-BRAIN-01: standalone `EvolutionOrchestrator` is compiled and test-registered but not wired into the inspected Brain execution path. Confirmed for frozen candidate and donor Brain source/header, and supported by the artifact-wide consumer scan. This is a material integration gap, not fixed here.
+- Candidate `EvolutionOrchestrator::run` can proceed to adoption after `record_evaluation` fails for the selected winner. Donor adds a `CandidateEvaluated` pre-adoption guard. Donor is not accepted or selected; neither path was executed in this sprint.
+- Existing controller/canary report findings remain: rollback result can be discarded before lifecycle is reported as RolledBack; journal/model/history transitions are not atomic; candidate canary observations are controller-global; donor per-experiment canary improvement does not fix false rollback reporting. See the 2026-12-01 controller transaction report.
+- Native Brain Build #3039 is Configure+Build only. No CTest, sanitizer, static-analysis, fault-injection or behavioral verification was run.
+- EBT-01 exact repository artifact remains unlocated in prior repository search; user-provided EBT-01 directive continues to be applied. Do not claim exact source reread.
+
+### Five bounded Builder review passes
+1. Semantic/API traceability: exact source/header and Brain consumer refs checked; candidate/donor difference retained.
+2. Build/test reachability: both CMake graphs and test registrations inspected; current build workflow step boundary verified.
+3. Trust/persistence/failure: durable-evaluation gate and rollback/canary failure findings preserved; no fault injection.
+4. Cognition/capability realism: standalone testable orchestration is not proof of Brain-owned experience-driven adaptation.
+5. Hostile claims/scope: artifact digest, 1,227-record count and 31 lexical matches checked; artifact age/scan limits stated; no donor promotion or closure claim.
+
+### Current task ledger
+- Orchestrator Brain-consumer audit: IMPLEMENTED as additive report / TESTED by exact-ref fetches, artifact hash and consumer scan / INDEPENDENTLY VERIFIED: pending / ACCEPTED: no / PARTIAL.
+- Two ledger pointers: updated and fetched back; 159 rows / 16 columns; status remains PARTIAL.
+- Runtime wiring/fix: NOT AUTHORIZED under current audit-only boundary.
+- Independent Reviewer #204 and Blind Tester #205: still pending; no verdict.
+- DF-02: OPEN. Phase 2: PARTIAL. Phase 3 and Phase 4: NOT COMPLETE. DF-09: BLOCKED. DF-11: BLOCKED. DF-12: Project Director decision pending.
+- No baseline selection, donor adoption/retirement/deletion, merge/rebase/retarget, Gate A/B clearance, Foundation acceptance or Stage A.
+
+### Next bounded Builder task
+Continue exact production-entry-point and reverse-consumer analysis for evolution scheduling/orchestration and reconcile it with the Brain experience/event loop. Inspect candidate/donor/alternate state transitions and their failure/telemetry contracts. Do not wire or repair runtime code until implementation authority is explicitly granted. Refresh #204/#205 exact target only after Builder-resolvable work is stable; current issue comment targets are historical and must not be presented as current review evidence.
