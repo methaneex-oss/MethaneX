@@ -545,3 +545,16 @@ Re-fetch the current head and continue exact reverse-consumer/API/build-ownershi
 
 ### Next bounded Builder task
 Continue exact production-entry-point and reverse-consumer analysis for evolution scheduling/orchestration and reconcile it with the Brain experience/event loop. Inspect candidate/donor/alternate state transitions and their failure/telemetry contracts. Do not wire or repair runtime code until implementation authority is explicitly granted. Refresh #204/#205 exact target only after Builder-resolvable work is stable; current issue comment targets are historical and must not be presented as current review evidence.
+
+## Addendum — prediction-feedback-to-proposal boundary — 2026-12-04
+
+- Continued the same bounded evolution integration audit; no runtime/source/test/CMake implementation changes.
+- Exact candidate Brain source/header and donor Brain source/header were re-fetched. Candidate prediction resolution updates adaptation and exposes separate manual evolution fitness/options APIs. Donor adds `Brain::learn_from_prediction`, which persists/replays prediction outcome, consolidates experience, persists/replays fitness, then returns `evolution_.propose()` results to its caller.
+- Donor source explicitly says proposal generation is not a candidate-vs-baseline experiment and proposals are returned for explicit caller evaluation; the method does not invoke `EvolutionOrchestrator` or `EvolutionExperimentCoordinator`.
+- Added F-ORCH-BRAIN-02 to report `DF02_EVOLUTION_ORCHESTRATOR_BRAIN_CONSUMER_AND_BUILD_REACHABILITY_ADJUDICATION_2026-12-04.md`; latest report blob SHA `d12d5f90b8319d77adefc5a6614fc3c60aa3696e`. Report file remains indexed in both orchestrator rows of the 159-path CSV.
+- Combined finding: candidate/donor Brain do not wire the standalone orchestrator into the inspected Brain path; donor improves prediction-to-fitness-to-proposal but stops at returning proposals to an external caller. No integrated Brain-owned proposal-to-experiment-to-evaluation-to-adoption/canary path is demonstrated by these exact source refs.
+- Current PR #203 HEAD before this checkpoint update: `36411e8529c798cb5c497246064413051b50228d`; OPEN/DRAFT/UNMERGED; base SHA `a56526ae5896dfd06293ccab64289fd75507dda5`.
+- Compare from build-only commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` to this pre-checkpoint head lists only the report, ledger and checkpoint documentation files. No source/runtime/test/CMake delta. Native Brain Build #3039 remains Configure+Build only; no CTest.
+- Builder self-review repeated for this addendum: exact source/header blob identities checked; proposal generation distinguished from experiment evaluation; external-caller possibility preserved; no automatic-loop or runtime claim overstated; scope/gates unchanged.
+- F-ORCH-BRAIN-01 and F-ORCH-BRAIN-02 remain PARTIAL / NOT CLOSED; runtime wiring is not authorized. DF-02 remains OPEN; all previous gate/authority restrictions remain unchanged.
+- Next: continue tracing production entry points and reverse consumers for evolution scheduling, then close the remaining Builder-resolvable source/API/variant findings. Do not send an independent handoff until the Builder scope is stable; #204/#205 comment targets remain historical.
