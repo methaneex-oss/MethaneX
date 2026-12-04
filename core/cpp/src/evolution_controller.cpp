@@ -1,26 +1,54 @@
 #include "jarvis/core/evolution_controller.hpp"
 #include "jarvis/core/evolution_rollback.hpp"
 
+#include <cmath>
+
+
 namespace jarvis::core {
+namespace {
+bool matches_evaluation(const EvolutionHistoryRecord& record,
+                        const EvolutionExperiment& experiment) noexcept {
+    return record.action == EvolutionRecordAction::Evaluated &&
+           record.experiment_id == experiment.id &&
+           record.parameter_key == experiment.proposal.key &&
+           record.outcome == experiment.outcome &&
+           record.baseline_fitness == experiment.baseline_fitness &&
+           record.candidate_fitness == experiment.candidate_fitness &&
+           record.confidence == experiment.confidence &&
+           record.proposal_current == experiment.proposal.current &&
+           record.proposal_value == experiment.proposal.proposed &&
+           record.expected_gain == experiment.proposal.expected_gain;
+}
+}
 
 EvolutionController::EvolutionController(EvolutionModel& model, EvolutionHistory& history,
                                          EvolutionSafetyPolicy policy)
     : model_(model), history_(history), policy_(policy), canary_{}, adoption_journal_{} {}
 
 bool EvolutionController::record_evaluation(const EvolutionExperiment& experiment) {
-    const bool staged = adoption_journal_.stage(experiment);
+    if (experiment.id.empty() || experiment.proposal.key.empty() || !experiment.candidate_executed ||
+        experiment.outcome == ExperimentOutcome::Pending || experiment.outcome == ExperimentOutcome::Invalid ||
+        !std::isfinite(experiment.baseline_fitness) || !std::isfinite(experiment.candidate_fitness) ||
+        !std::isfinite(experiment.confidence) || experiment.confidence < 0.0 || experiment.confidence > 1.0 ||
+        !std::isfinite(experiment.proposal.current) || !std::isfinite(experiment.proposal.proposed) ||
+        !std::isfinite(experiment.proposal.expected_gain)) return false;
+
+    const auto existing = history_.for_experiment(experiment.id);
+    if (!existing.empty()) return existing.size() == 1 && matches_evaluation(existing.front(), experiment);
+    if (!adoption_journal_.stage(experiment)) return false;
     const bool recorded = history_.append(EvolutionHistoryRecord{
         experiment.id, experiment.proposal.key, EvolutionRecordAction::Evaluated,
         experiment.outcome, experiment.baseline_fitness, experiment.candidate_fitness,
-        experiment.confidence, 0, "evaluation", {}});
-    if (staged && !recorded) {
-        adoption_journal_.reject(experiment.id, "evaluation_history_failed");
-    }
-    return staged && recorded;
+        experiment.confidence, 0, "evaluation", {}, experiment.proposal.current,
+        experiment.proposal.proposed, experiment.proposal.expected_gain});
+    if (!recorded) adoption_journal_.reject(experiment.id, "evaluation_history_failed");
+    return recorded;
 }
 
 bool EvolutionController::adopt(EvolutionExperiment& experiment) {
     if (!experiment.candidate_executed) return false;
+    const auto evaluations = history_.for_experiment(experiment.id);
+    if (evaluations.size() != 1 || !matches_evaluation(evaluations.front(), experiment)) return false;
     if (!adoption_journal_.stage(experiment)) return false;
     if (!EvolutionSafetyGate::approve(experiment, policy_)) {
         adoption_journal_.reject(experiment.id, "safety_gate_rejected");
