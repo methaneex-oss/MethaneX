@@ -354,3 +354,52 @@ The source findings require tests that independently force:
 A boolean return alone is insufficient to represent all partial outcomes. A future transaction API needs explicit committed/compensated/compensation-failed/replay-required results and an authoritative event ordering contract.
 
 No implementation authority is inferred. No source or test file was changed.
+
+## Addendum — test-contract coverage and CI execution boundary — 2026-12-04
+
+### Candidate test contract
+
+Frozen candidate Brain integration suite `3164cbc19bfb056cdccfdd58f0be047226d41a86` (46 lines):
+- registers an evolution parameter and observes fitness;
+- constructs an `Improved`, `candidate_executed=true` experiment;
+- calls `adopt_evolution_experiment` directly without a preceding `record_evaluation` call;
+- asserts adoption succeeds;
+- sends three canary observations and asserts rollback decision;
+- restarts Brain and asserts parameter returns to baseline.
+
+This test contract reproduces the public direct-adoption bypass (F-ORCH-BRAIN-03) at source level. It does not assert experiment-ID/controller-journal restoration or inject Memory append failures.
+
+### Donor test contract
+
+Frozen donor Brain integration suite `59d7dd68c42eea18d488d8e5e6aa9f7a9a327ded` (298 lines) adds:
+- explicit `record_evolution_evaluation` before adoption;
+- missing/equal/subthreshold/mismatched evaluation rejection;
+- fail-closed legacy direct proposal adoption;
+- evaluation/adoption/canary/rollback replay scenarios;
+- restart persistence and experiment identity assertions.
+
+Donor persistence suite `98e6598f60912714234f2dfabfbe52fa5eb77044` (209 lines) verifies experience, prediction, evolution fitness, evaluation/adoption and learning persistence through a fresh Brain instance.
+
+Donor orchestrator suite `24d6dd905cb537cc6c14e329db6a7d52d49c97b8` constructs the orchestrator/controller/history/model directly with simulated evaluators and checks the returned lifecycle and in-memory journal/history. It does not instantiate Brain, assert durable event persistence, or test restart of orchestrated adoption.
+
+Donor adoption-journal suite `fc8ae17bb837831fef7bf69873ec0e5243e2bc22` checks journal transition and compensation helpers, but its controller/model/journal objects are in-process fixtures. It does not inject filesystem Memory event append failure or prove end-to-end Brain/controller/model atomicity.
+
+### Missing failure-injection coverage
+
+No inspected candidate or donor suite injects:
+- Memory event append failure after candidate controller adoption;
+- controller journal/history compensation failure after a Brain event write failure;
+- candidate rollback mutation followed by rollback-event write failure;
+- orchestrator durable-evaluation failure for the selected winner and no-model-mutation assertion;
+- orchestrator restart/replay through Brain's durable event API;
+- replay after a partial model/journal/history transaction.
+
+The donor happy-path restart tests are valuable but do not replace those failure-path contracts.
+
+### CI boundary
+
+- Exact candidate source/build baseline is Native Brain Build run #3039 on `98f22969a7b48e5f3b2aa7bb95a28487a5acc872`, SUCCESS. The verified job steps were setup, checkout, Configure and Build only. No CTest, sanitizer, static analysis or fault-injection step ran.
+- The exact frozen donor commit `c1da222e6c94aeb3f2ad000392c21fe4fc81ab25` returned no associated pull_request workflow runs in the connector query. This does not establish that no CI ever ran elsewhere; no exact-commit execution evidence was available from that query.
+- The current PR #203 changes since #3039 are documentation-only, so the #3039 build is still the latest relevant source-build evidence. It is not behavioral verification.
+
+**Disposition:** test contracts are source-inspected and CMake-registered; no current-head CTest or failure-injection run is claimed. The exact behavior gaps remain PARTIAL / OPEN.
