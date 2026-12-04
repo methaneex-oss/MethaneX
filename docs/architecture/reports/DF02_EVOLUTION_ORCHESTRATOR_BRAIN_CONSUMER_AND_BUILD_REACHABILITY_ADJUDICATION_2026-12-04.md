@@ -109,3 +109,31 @@ Native Brain Build run #3039 on exact PR #203 HEAD `98f22969a7b48e5f3b2aa7bb95a2
 - No baseline selected; no donor adoption/retirement/deletion; no runtime/source changes; no merge/rebase/retarget; no Gate A/B clearance, Foundation acceptance or Stage A.
 
 Next bounded Builder task: trace all production entry points that can schedule or trigger evolution and reconcile them with the Brain's event/experience loop, then inspect candidate/donor/alternate orchestrator variants and reverse consumers for API ownership and lifecycle-state consistency. Any runtime wiring or correction remains outside this audit-only authorization boundary.
+
+## Addendum — prediction-feedback entry point stops at proposal return
+
+A second bounded check traced the Brain-owned prediction-feedback entry point rather than stopping at the orchestrator type search.
+
+### Exact evidence
+
+- Candidate Brain source `core/cpp/src/brain.cpp`: `e9f3758fcc9c0e89b7280ce376db9033d547682d`.
+- Candidate Brain header `core/cpp/include/jarvis/core/brain.hpp`: `8268ef84e0b361ead536724ba7761904b30ee58f`.
+- Donor Brain source `core/cpp/src/brain.cpp`: `dec9e5442b3ca4b81a7879855c6146b2619934cc`.
+- Donor Brain header `core/cpp/include/jarvis/core/brain.hpp`: `671186f4c39879a182f9e511394fc564d86f2988`.
+
+The candidate exposes `resolve_prediction`, `observe_evolution_fitness`, and `evolution_options` as separate operations. Resolving a prediction persists the outcome and updates the adaptation metric; it does not schedule an experiment or invoke `EvolutionOrchestrator`. Evolution fitness is separately supplied through the direct Brain API.
+
+The donor adds `Brain::learn_from_prediction`. Its source:
+1. finds the latest unresolved prediction and validates the observed outcome/fitness;
+2. persists and replays the prediction outcome;
+3. consolidates the experience;
+4. persists and replays an `evolution_fitness` event;
+5. calls `evolution_.propose()` and returns those proposals in `LearningCycle`.
+
+The donor source comment explicitly states that proposal generation is not a candidate-versus-baseline experiment and that proposals are returned to the caller for explicit evaluation; they are not persisted or adopted in this method. The method does not call `EvolutionOrchestrator` or `EvolutionExperimentCoordinator`.
+
+**F-ORCH-BRAIN-02 — prediction feedback can produce proposals, but the inspected Brain path stops before experiment orchestration (HIGH integration gap).**
+
+This narrows the finding: the donor has a better experience-to-fitness-to-proposal path than the candidate, but it still relies on an external caller to evaluate proposals. The existence of proposals does not establish an integrated learning/evolution loop. No inference is made that an external application could not provide such a caller; no such production caller was identified in the scanned consumer corpus.
+
+This remains source inspection only. No proposal-to-experiment runtime execution, trusted evaluator, durable evaluation, adoption, operational canary, rollback or restart test was run. Existing six-suite test-contract adjudication and historical CI boundaries remain unchanged.
