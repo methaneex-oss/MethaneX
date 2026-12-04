@@ -157,3 +157,30 @@ Donor `record_evaluation` performs stronger input validation and recomputes the 
 The candidate/donor correction is therefore a paired source change: controller failure semantics plus orchestrator lifecycle gate. It is not proven by a passing test in this sprint. The existing candidate and donor orchestration test sources do not inject the selected winner's evaluation-history append failure and assert that the model remains unchanged. The six-suite contract report also records the missing dedicated failure-path assertion.
 
 No runtime edit or test execution was performed. The donor implementation remains an unaccepted proposal and must not be copied/adopted without the required authority and full lifecycle/security/persistence review.
+
+## Addendum — ten exact orchestrator source variants
+
+The frozen ownership artifact identifies ten distinct `core/cpp/src/evolution_orchestrator.cpp` blobs. Each was fetched by a representative exact branch-tip commit and checked against the expected blob SHA.
+
+| Source blob | Representative branch / tip | Source-level evaluation gate | Canary behavior |
+|---|---|---|---|
+| `94aeee47e934a1473d802409e8581049fbb45f8b` | `feat/evolution-adoption-journal` / `4bf2f2bf7d4759960c75e77f11d6e0dbe89452e9` | No controller evaluation-record step; evaluates and returns experiments without adoption/canary | No canary path |
+| `efd55281ba7d2edf95c6a9f6537ed2944022617e` | `architecture/brain-foundation-planning20261103` / `030d03cd6460db1ffc563a4009270e0bfaf65d04` | Selects winner before recording; marks failed record rejected but does not re-check selected winner before adoption | Three repeated identical baseline/candidate fitness pairs |
+| `78e0abfdf7afaa5892654a1d48f7742e1e908959` | `feat/evolution-statistical-evaluation` / `502565c0018b05bc3247585d7b42d1422b88e333` | Records first; winner selection filters to `CandidateEvaluated` | Three repeated identical pairs |
+| `73c07694e0f2a0b023113cb1e53ad4a2563f95d0` | `fix/evolution-evaluation-lifecycle-20261029` / `9c6a80a230922f96ada7a4a78af5362d6f9f1cc0` | Selects then records; explicit selected-winner `CandidateEvaluated` guard | Three repeated identical pairs |
+| `937306ae95bfa3584dd60c41847586a6abd2e087` | `feat/prediction-developmental-validation-20261030` / `1488bdd0fdf9cad1c97965bf54582d854afa1ba4` | Two orchestration code paths; both include selected-winner gate | Both paths repeat identical pairs three times |
+| `a6ed61020b2354329bd84492b4dc71a9c20ab066` | `feat/evolution-statistical-gates` / `3723f0cef080ca7f88985c504f76b6f8facb9f25` | Records first; winner selection filters to `CandidateEvaluated` | Controller-provided observation budget, but every iteration still receives the same fitness pair |
+| `b36cd71c75df0616ea2260853e3f54c77d018baa` | `fix/evolution-lifecycle-review-20261029` / `e78a2b28b566bd75af9420c0251cf7ba6297e18c` | Two orchestration code paths; both gate the winner; one also requires valid evaluation evidence | Both paths repeat identical pairs three times |
+| `c0f4a3f7b69bfaf365c6a23b91787b8fa63acd81` | `feat/dlt-002-adaptive-trial` / `06aee3174ba850ed8142ca95f54a840ad565cc93` | Explicit selected-winner gate | Three repeated identical pairs |
+| `cc16288dccf4a42fdea01a7073470ba447a2fdbd` | `fix/evolution-trustworthy-lifecycle-20261029` / `b95203efc771ab3dcffd6db75c922c2eff70de87` | Explicit selected-winner gate | Three repeated identical pairs; adds a `require_isolation` trial-config check |
+| `c913ff0f42fc4647605376579b3f343b5c12c387` | `ci/priority-one-provenance-validation-20261031` / `004e8753d01c9b18bb243b257591657f9b19d7db` | Explicit selected-winner gate | Three repeated identical pairs |
+
+### Variant conclusions
+
+1. The current frozen candidate `efd55281...` is the only one of the nine controller-based variants that records evaluation after selecting a winner without then filtering or re-checking the selected winner's lifecycle. This is a concrete regression relative to multiple historical alternatives; branch frequency does not confer authority.
+2. Eight of the ten source blobs have a source-level durable-evaluation gate (either filter-before-selection or explicit winner guard). The oldest `94aeee47...` version predates that controller-recording flow entirely.
+3. All nine controller/canary variants feed the canary controller repeated copies of the same offline baseline/candidate fitness values. The one dynamic-budget variant changes the number of observations, not the source or independence of the observations. These loops do not establish three independent post-adoption operational measurements.
+4. Across the inspected orchestrator variants, the lifecycle is still set to `RolledBack` from the returned `CanaryDecision.rollback` flag. No variant inspected here captures an explicit successful rollback transaction result. The 2026-12-01 controller transaction report separately establishes that the controller can discard the rollback bool and that model/journal/history compensation can partially fail.
+5. The `require_isolation` flag in one variant is configuration-level gating. It is not, by itself, proof that the evaluator is independently authenticated or that an OS isolation boundary is effective; see the runner trust report and security issue #206.
+
+This is source-variant adjudication, not runtime verification. Historical branches and variants are provenance only. No source was selected, copied, merged, adopted, retired or deleted. No test was executed.
