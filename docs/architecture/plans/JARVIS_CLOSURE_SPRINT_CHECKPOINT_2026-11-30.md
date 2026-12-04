@@ -681,3 +681,13 @@ Continue exact production entry-point and state-transition reconciliation around
 - Compare from build-only commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` still contains only the DF-02 ledger, continuity checkpoint and integration report. No source/runtime/test/CMake delta.
 - Ledger latest blob `7004b209c3108baa53ad45fe50eb73ed0f1bda71`; 159 rows / 16 columns; affected statuses remain PARTIAL. Report latest blob `491d31b6bea0c36e2cd6410167de4e3a32e50827`.
 - No source changes, test execution, fault injection, baseline/donor selection, review handoff, merge/rebase/retarget, gate clearance or Stage A.
+
+## Addendum — artifact-wide Brain mutation-path lineage reconciliation — 2026-12-04
+
+- Re-hash-checked the previously downloaded ownership artifact #14956148301 / workflow #45470173876. SHA-256 remains `9902957475c76f4840d1d280c7d4f50537941e9445810afb805132374a328f38`; 1,227 exact blob records.
+- Bounded lexical scan found 34 `brain.cpp` blobs (211 artifact tip-count), 21 `brain.hpp` blobs (212), 20 `brain_restored_api.cpp` blobs (116), 10 orchestrator source blobs (195), six orchestrator header blobs (195), and one `learning_loop.cpp` blob (212) with relevant evolution mutation symbols.
+- Exact candidate Brain.cpp/header blobs each occur in 100 artifact tips; donor Brain.cpp in 8, donor Brain.hpp in 51, donor restored API in 9. These counts are provenance/variant inventory only, not semantic equivalence, call-edge proof or authority.
+- Added the bounded scan and limitations to report `DF02_EVOLUTION_ORCHESTRATOR_BRAIN_CONSUMER_AND_BUILD_REACHABILITY_ADJUDICATION_2026-12-04.md`; latest report blob SHA `34d82c5a2c13a9e58433d763274b90c83567bc4e`.
+- PR #203 pre-checkpoint HEAD `b53bdaa36afca81b771812d59878b49293b975ae`; OPEN/DRAFT/UNMERGED. Compare from build baseline `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` contains only ledger/checkpoint/report documentation files; no source/runtime/test/CMake delta.
+- Ledger remains 159 rows / 16 columns, latest blob `7004b209c3108baa53ad45fe50eb73ed0f1bda71`; all affected statuses remain PARTIAL.
+- Five review passes: artifact identity, variant counts, direct mutation symbols, candidate/donor exact refs, and lexical-scan limits. No call-edge or all-variant semantic closure inferred.
