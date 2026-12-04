@@ -137,3 +137,23 @@ The donor source comment explicitly states that proposal generation is not a can
 This narrows the finding: the donor has a better experience-to-fitness-to-proposal path than the candidate, but it still relies on an external caller to evaluate proposals. The existence of proposals does not establish an integrated learning/evolution loop. No inference is made that an external application could not provide such a caller; no such production caller was identified in the scanned consumer corpus.
 
 This remains source inspection only. No proposal-to-experiment runtime execution, trusted evaluator, durable evaluation, adoption, operational canary, rollback or restart test was run. Existing six-suite test-contract adjudication and historical CI boundaries remain unchanged.
+
+## Addendum — durable-evaluation failure path root-cause trace
+
+Exact controller implementations were fetched after the Brain call-path review:
+- Candidate `core/cpp/src/evolution_controller.cpp`: `01484ebf12fc3902bce749030a1f54610b26236a`.
+- Donor `core/cpp/src/evolution_controller.cpp`: `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5`.
+
+Candidate `record_evaluation` performs:
+1. `adoption_journal_.stage(experiment)`;
+2. `history_.append(Evaluated)`;
+3. if staging succeeded but history append failed, `adoption_journal_.reject(...)`;
+4. returns `staged && recorded`.
+
+Candidate `EvolutionOrchestrator::run` then changes the selected experiment's lifecycle to `EvaluationRejected` when this returns false, but it does not invalidate/recompute the previously selected winner. After the winner check, it can still call `controller->adopt(selected)`. This confirms the control-flow root cause, not just a missing test assertion.
+
+Donor `record_evaluation` performs stronger input validation and recomputes the experiment outcome before staging. If history append fails, it leaves the staged evaluation Pending for replay and returns false. Donor `EvolutionOrchestrator::run` then explicitly checks that the selected winner lifecycle is still `CandidateEvaluated`; otherwise it returns before adoption.
+
+The candidate/donor correction is therefore a paired source change: controller failure semantics plus orchestrator lifecycle gate. It is not proven by a passing test in this sprint. The existing candidate and donor orchestration test sources do not inject the selected winner's evaluation-history append failure and assert that the model remains unchanged. The six-suite contract report also records the missing dedicated failure-path assertion.
+
+No runtime edit or test execution was performed. The donor implementation remains an unaccepted proposal and must not be copied/adopted without the required authority and full lifecycle/security/persistence review.
