@@ -507,3 +507,25 @@ F-ORCH-BRAIN-08 identifies a parallel candidate mutation path, but it does not a
 The concrete unresolved issue is that the candidate path mutates the same `EvolutionModel` parameters and emits the same `evolution_adopt` event family used by experiment adoption, while bypassing the orchestrator, controller journal, experiment identity and experiment-specific durable evaluation. No separate lifecycle/event type or documented authority contract was found in the inspected source slice. The donor changes this behavior to proposal-only, but that change is not itself accepted architecture.
 
 Therefore F-ORCH-BRAIN-08 is classified as a **HIGH-impact parallel mutation-authority and persistence-contract gap**, not a conclusion that direct learning updates are categorically forbidden. The Director/accepted architecture must decide whether this is a separate learning-update path or whether all such mutations must enter the experiment lifecycle. Builder must not silently choose either contract.
+
+## Addendum — artifact-wide Brain mutation-entry-point lineage scan — 2026-12-04
+
+The previously downloaded ownership artifact was re-hash-checked locally:
+- Artifact #14956148301, workflow #45470173876.
+- ZIP SHA-256: `9902957475c76f4840d1d280c7d4f50537941e9445810afb805132374a328f38` (matches the recorded digest).
+- `consumer_blob_sources.jsonl`: 1,227 exact blob records.
+
+A bounded lexical scan across those blob contents found the following source-path variant counts. These are blob/tip inventory statistics and literal symbol matches, not compiler call edges or a semantic verdict for every historical variant.
+
+| Path | Distinct blobs | Artifact tip-count total | Relevant literal matches |
+|---|---:|---:|---|
+| `core/cpp/src/brain.cpp` | 34 | 211 | 48 `evolution_model_adopt` matches; 8 each `adopt_evolution` and `rollback_evolution` matches; 4 `adopt_evolution_experiment` matches |
+| `core/cpp/include/jarvis/core/brain.hpp` | 21 | 212 | 21 `adopt_evolution`; 15 `adopt_evolution_experiment`; 21 `rollback_evolution`; 10 `record_evolution_evaluation` |
+| `core/cpp/src/brain_restored_api.cpp` | 20 | 116 | 20 `adopt_evolution`; 38 `adopt_evolution_experiment`; 37 `record_evolution_evaluation`; 20 `rollback_evolution` |
+| `core/cpp/src/evolution_orchestrator.cpp` | 10 | 195 | 32 orchestrator/run-related matches; 11 controller-adopt lexical matches |
+| `core/cpp/include/jarvis/core/evolution_orchestrator.hpp` | 6 | 195 | 12 orchestrator/type/run-related matches |
+| `core/cpp/src/learning_loop.cpp` | 1 | 212 | 1 direct `evolution.adopt` match |
+
+Exact candidate source blobs `e9f3758...` (Brain.cpp) and `8268ef84...` (Brain.hpp) each appear in 100 artifact tips. Frozen donor Brain.cpp `dec9e544...` appears in 8 tips; donor Brain.hpp `671186f4...` in 51; donor restored API `7155d4d9...` in 9. This supports the exact candidate/donor distinction already recorded; tip frequency is not authority or acceptance.
+
+The lexical scan reinforces that evolution mutation behavior is distributed across multiple Brain source/header lineages and a separate LearningLoop implementation. It does not prove all 48 source matches are executed call edges, nor that each historical variant has identical semantics. The exact candidate and donor source paths above were separately fetched and semantically inspected. No additional production consumer or new authority was inferred from raw match counts.
