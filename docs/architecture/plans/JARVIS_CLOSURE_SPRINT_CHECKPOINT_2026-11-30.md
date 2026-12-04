@@ -624,3 +624,16 @@ Five passes completed for this bounded source slice:
 
 ### Next bounded task
 Continue exact production entry-point and state-transition reconciliation around Brain/controller/orchestrator, focusing on candidate and donor event ordering, replay idempotency, rollback compensation, and the public API paths that can mutate evolution state without an experiment-bound durable record. Then inspect whether any existing test/CI contract covers these exact gaps. Runtime changes remain outside the current audit-only authorization boundary.
+
+## Addendum — candidate event-ordering and compensation audit — 2026-12-04
+
+- Re-fetched current candidate Brain `e9f3758fcc9c0e89b7280ce376db9033d547682d` and controller `01484ebf12fc3902bce749030a1f54610b26236a`, plus frozen donor Brain persistence API `7155d4d9c8eef527836fb79bf901aa32ddbae38b` and donor controller `4e77ec2e5daa09a964132ca486b8c5ee1cebf2f5`.
+- Confirmed candidate `adopt_evolution_experiment` mutates via controller adoption before writing the Memory event; on event append failure it rolls back only the model directly, not controller journal/history.
+- Confirmed candidate `rollback_evolution` mutates the model before appending its rollback event; a failed event append returns false after the mutation with no compensation.
+- Confirmed candidate `observe_evolution_canary` invokes controller canary handling first; candidate controller may mutate model/journal/history rollback before Brain persists the rollback event and discards the rollback bool. Failed event append can therefore leave rollback unrecorded.
+- Candidate replay applies adoption/rollback events directly to the model and appends history; it does not reconstruct controller adoption journal state. Candidate adoption event omits experiment ID and evaluation provenance (F-ORCH-BRAIN-04).
+- Donor Brain persistence API improves rollback ordering by appending rollback events before controller rollback and reports explicit persistence/rollback failure reasons. Donor adoption still mutates before event append and ignores the result of controller compensation; atomicity remains unproven.
+- Added F-ORCH-BRAIN-05 to the report `DF02_EVOLUTION_ORCHESTRATOR_BRAIN_CONSUMER_AND_BUILD_REACHABILITY_ADJUDICATION_2026-12-04.md`; latest report blob SHA `5380eff3710131665f218da68620ea79f6e976a7`. No new ledger paths required; report pointers remain on all affected Brain/controller/journal/history/Memory/orchestrator/CMake/test rows.
+- Current PR #203 HEAD before this checkpoint update: `1a642476ab3a7f1f3e2113b0aec4bd68f137e846`; OPEN/DRAFT/UNMERGED. Compare from Native Brain Build #3039 commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` contains only the ledger, checkpoint and report documentation files. No source/runtime/test/CMake delta.
+- Required future tests include event append failure, model compensation failure, journal restoration failure, rollback write failure, and restart after each partial transaction. No fault injection or runtime test was run.
+- Five-pass review repeated: exact source identity, mutation/event ordering, compensation completeness, replay convergence, and candidate/donor/authority separation. Findings remain PARTIAL/OPEN and not independently verified.
