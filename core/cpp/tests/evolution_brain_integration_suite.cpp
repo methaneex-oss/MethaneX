@@ -15,6 +15,13 @@ int main() {
         brain.register_evolution_parameter("planner.weight", 0.4);
         brain.observe_evolution_fitness("planner.weight", 0.9);
         brain.observe_evolution_fitness("planner.weight", 0.9);
+        brain.observe(Event{0, 0, "test", "evolution_adopt",
+                            {{"experiment_id", std::string("orphan-experiment")},
+                             {"key", std::string("planner.weight")}, {"current", 0.4},
+                             {"proposed", 0.95}, {"expected_gain", 0.55},
+                             {"baseline", 0.70}, {"candidate", 0.95}, {"confidence", 0.99}}});
+        const auto* unchanged = brain.evolution_parameter("planner.weight");
+        assert(unchanged != nullptr && unchanged->value == unchanged->baseline);
         const auto proposals = brain.evolution_options();
         assert(!proposals.empty());
 
