@@ -672,3 +672,12 @@ Continue exact production entry-point and state-transition reconciliation around
 - Distinguished this frozen donor Boolean-reconstruction behavior from alternate-branch issue #207, which concerns a different evidence-digest lineage that fails to reconstruct private attestation. Do not conflate their source variants.
 - Required direction: persist a verifiable evaluator receipt bound to experiment/proposal/measurements/procedure/executable/arguments/trial/policy/event sequence; verify it against a provisioned trust root with rotation/revocation on replay; fail closed if unverifiable. A Boolean cannot recreate trust.
 - No source/test/CMake changes; no runtime test; no independent verdict. Current PR #203 remains documentation-only since the build baseline.
+
+## Addendum — direct learning-update classification and final source-slice reconciliation — 2026-12-04
+
+- Added a classification note to report `DF02_EVOLUTION_ORCHESTRATOR_BRAIN_CONSUMER_AND_BUILD_REACHABILITY_ADJUDICATION_2026-12-04.md` (latest blob `491d31b6bea0c36e2cd6410167de4e3a32e50827`): F-ORCH-BRAIN-08 does not assume every experience-driven parameter update must be a candidate-vs-baseline experiment. A direct online learning update may be legitimate if separately specified and governed. The current issue is that it shares the EvolutionModel and `evolution_adopt` event semantics while bypassing the experiment/controller lifecycle, with no distinct documented authority/persistence contract. The Builder does not select that architecture; it remains a Director/accepted-architecture decision.
+- Final source-slice finding set in the report: F-ORCH-BRAIN-01/02/03/04/05/06/07/08; F-ORCH-PERSIST-01; F-ORCH-LIFECYCLE-01; F-ORCH-REPLAY-02; candidate durable-evaluation winner defect; canary repeated-measurement and rollback-result defects; ten orchestrator variant reconciliation.
+- Latest PR #203 HEAD before this checkpoint update: `37220cd70ebcc69e745eb6cd5036e94d5e6d330d`, OPEN/DRAFT/UNMERGED; base `a56526ae5896dfd06293ccab64289fd75507dda5`.
+- Compare from build-only commit `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` still contains only the DF-02 ledger, continuity checkpoint and integration report. No source/runtime/test/CMake delta.
+- Ledger latest blob `7004b209c3108baa53ad45fe50eb73ed0f1bda71`; 159 rows / 16 columns; affected statuses remain PARTIAL. Report latest blob `491d31b6bea0c36e2cd6410167de4e3a32e50827`.
+- No source changes, test execution, fault injection, baseline/donor selection, review handoff, merge/rebase/retarget, gate clearance or Stage A.
