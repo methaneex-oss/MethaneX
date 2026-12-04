@@ -691,3 +691,16 @@ Continue exact production entry-point and state-transition reconciliation around
 - PR #203 pre-checkpoint HEAD `b53bdaa36afca81b771812d59878b49293b975ae`; OPEN/DRAFT/UNMERGED. Compare from build baseline `98f22969a7b48e5f3b2aa7bb95a28487a5acc872` contains only ledger/checkpoint/report documentation files; no source/runtime/test/CMake delta.
 - Ledger remains 159 rows / 16 columns, latest blob `7004b209c3108baa53ad45fe50eb73ed0f1bda71`; all affected statuses remain PARTIAL.
 - Five review passes: artifact identity, variant counts, direct mutation symbols, candidate/donor exact refs, and lexical-scan limits. No call-edge or all-variant semantic closure inferred.
+
+## Independent handoff requests refreshed — 2026-12-04
+
+Builder self-review of the bounded evolution integration source slice is stable within the current audit-only authorization. No remaining source/test implementation change is authorized by the checkpoint; unresolved code-level findings are documented for independent scrutiny and Director authority.
+
+- Independent Reviewer request refreshed in issue #204, comment ID `7413690415`.
+- Blind Fresh Tester request refreshed in issue #205, comment ID `7413691172`.
+- Both comments identify exact PR #203 revision `01aa3be8b1b828e52440200a6560ebcdddb2f111` at the time of posting, request fresh exact-revision work, specify the evidence boundary and prohibit unsupported PASS/approval claims.
+- Reviewer scope: complete PR #203, all additive findings, exact source/blob checks, candidate/donor separation, ledger integrity, required verdict.
+- Tester scope: exact test/CI boundary, CTest availability, independent execution if possible, explicit BLOCKED if not, and failure-path coverage for persistence/replay/rollback.
+- These are requests only. No independent verdict or test result has been received. Existing issues remain OPEN.
+- If the PR HEAD changes after these comments, the handoff target must be refreshed to the new exact HEAD before assessment begins.
+- At this point PR #203 remains OPEN / DRAFT / UNMERGED. No merge, baseline/donor selection, Gate A/B clearance, Foundation acceptance, or Stage A.
