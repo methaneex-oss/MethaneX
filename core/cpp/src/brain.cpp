@@ -36,16 +36,22 @@ void Brain::replay(const Event& event) {
         const auto* id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
         const auto outcome = integer_value(event.data, "outcome");
-        if (id != nullptr && key != nullptr && outcome <= static_cast<std::uint64_t>(ExperimentOutcome::Invalid)) {
-            evolution_history_.append(EvolutionHistoryRecord{
-                *id, *key, EvolutionRecordAction::Evaluated,
-                static_cast<ExperimentOutcome>(outcome),
-                double_value(event.data, "baseline"), double_value(event.data, "candidate"),
-                double_value(event.data, "confidence"), 0, "replayed", {},
-                double_value(event.data, "proposal_current"),
-                double_value(event.data, "proposal_value"),
-                double_value(event.data, "expected_gain")});
-        }
+        if (id == nullptr || id->empty() || key == nullptr || key->empty() ||
+            outcome > static_cast<std::uint64_t>(ExperimentOutcome::Invalid)) return;
+        EvolutionExperiment experiment{
+            *id,
+            EvolutionProposal{*key, double_value(event.data, "proposal_current"),
+                              double_value(event.data, "proposal_value"),
+                              double_value(event.data, "expected_gain"),
+                              double_value(event.data, "proposal_confidence",
+                                           double_value(event.data, "confidence"))},
+            double_value(event.data, "baseline"),
+            double_value(event.data, "candidate"),
+            double_value(event.data, "minimum_improvement"),
+            double_value(event.data, "confidence"),
+            static_cast<ExperimentOutcome>(outcome),
+            true};
+        evolution_controller_.record_evaluation(experiment);
         return;
     }
     if (event.kind == "evolution_register") { if (const auto* key = string_value(event.data, "key")) evolution_.register_parameter(*key, double_value(event.data, "initial")); return; }
@@ -72,26 +78,22 @@ void Brain::replay(const Event& event) {
             }
             return;
         }
-        const auto evaluations = evolution_history_.for_experiment(*experiment_id);
-        if (evaluations.size() != 1) return;
-        const EvolutionProposal proposal{*key, double_value(event.data, "current"),
-                                         double_value(event.data, "proposed"),
-                                         double_value(event.data, "expected_gain"),
-                                         double_value(event.data, "confidence")};
-        const auto& evaluation = evaluations.front();
-        if (evaluation.action != EvolutionRecordAction::Evaluated ||
-            evaluation.outcome != ExperimentOutcome::Improved || evaluation.parameter_key != *key ||
-            evaluation.baseline_fitness != double_value(event.data, "baseline") ||
-            evaluation.candidate_fitness != double_value(event.data, "candidate") ||
-            evaluation.confidence != proposal.confidence ||
-            evaluation.proposal_current != proposal.current ||
-            evaluation.proposal_value != proposal.proposed ||
-            evaluation.expected_gain != proposal.expected_gain) return;
-        if (!evolution_.adopt(proposal)) return;
-        evolution_history_.append(EvolutionHistoryRecord{
-            *experiment_id, *key, EvolutionRecordAction::Adopted, ExperimentOutcome::Improved,
-            evaluation.baseline_fitness, evaluation.candidate_fitness, proposal.confidence,
-            0, "replayed", {}, proposal.current, proposal.proposed, proposal.expected_gain});
+        const auto outcome = integer_value(event.data, "outcome");
+        if (outcome > static_cast<std::uint64_t>(ExperimentOutcome::Invalid)) return;
+        EvolutionExperiment experiment{
+            *experiment_id,
+            EvolutionProposal{*key, double_value(event.data, "current"),
+                              double_value(event.data, "proposed"),
+                              double_value(event.data, "expected_gain"),
+                              double_value(event.data, "proposal_confidence",
+                                           double_value(event.data, "confidence"))},
+            double_value(event.data, "baseline"),
+            double_value(event.data, "candidate"),
+            double_value(event.data, "minimum_improvement"),
+            double_value(event.data, "confidence"),
+            static_cast<ExperimentOutcome>(outcome),
+            true};
+        evolution_controller_.adopt(experiment);
         return;
     }
     if (event.kind == "evolution_rollback") {
@@ -230,7 +232,9 @@ bool Brain::adopt_evolution_experiment(EvolutionExperiment& experiment) {
                           {"confidence", experiment.confidence},
                           {"proposal_current", experiment.proposal.current},
                           {"proposal_value", experiment.proposal.proposed},
-                          {"expected_gain", experiment.proposal.expected_gain}}};
+                          {"expected_gain", experiment.proposal.expected_gain},
+                          {"minimum_improvement", experiment.minimum_improvement},
+                          {"proposal_confidence", experiment.proposal.confidence}}};
         evaluation.sequence = memory_.append(evaluation);
         if (evaluation.sequence == 0) return false;
         ++state_.events_seen;
@@ -246,7 +250,10 @@ bool Brain::adopt_evolution_experiment(EvolutionExperiment& experiment) {
                  {"current", experiment.proposal.current}, {"proposed", experiment.proposal.proposed},
                  {"expected_gain", experiment.proposal.expected_gain},
                  {"baseline", experiment.baseline_fitness}, {"candidate", experiment.candidate_fitness},
-                 {"confidence", experiment.confidence}}};
+                 {"confidence", experiment.confidence},
+                 {"outcome", static_cast<std::int64_t>(experiment.outcome)},
+                 {"minimum_improvement", experiment.minimum_improvement},
+                 {"proposal_confidence", experiment.proposal.confidence}}};
     event.sequence = memory_.append(event);
     if (event.sequence == 0) {
         evolution_controller_.rollback(experiment.proposal.key, experiment.id,
