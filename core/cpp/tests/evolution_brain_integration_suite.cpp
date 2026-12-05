@@ -37,6 +37,14 @@ int main() {
         }
         assert(!forged_evaluation_recorded);
 
+        const auto event_count_before_invalid = brain.memory().all().size();
+        EvolutionExperiment invalid_experiment{
+            "brain-evolution-invalid",
+            EvolutionProposal{"planner.weight", 0.4, 0.95, 0.55, 0.90},
+            0.70, 0.71, 0.05, 0.95, ExperimentOutcome::Improved, true};
+        assert(!brain.adopt_evolution_experiment(invalid_experiment));
+        assert(brain.memory().all().size() == event_count_before_invalid);
+
         const auto proposals = brain.evolution_options();
         assert(!proposals.empty());
 
