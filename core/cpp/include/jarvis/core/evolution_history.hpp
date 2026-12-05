@@ -22,6 +22,11 @@ struct EvolutionHistoryRecord {
     std::uint64_t sequence{0};
     std::string reason;
     std::string parent_experiment_id;
+    double proposal_current{0.0};
+    double proposal_value{0.0};
+    double expected_gain{0.0};
+    double minimum_improvement{0.0};
+    double proposal_confidence{0.0};
 };
 
 class EvolutionHistory {

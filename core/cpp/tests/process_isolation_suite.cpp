@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <chrono>
+#include <iostream>
 
 #if defined(__unix__) || defined(__APPLE__)
 int main() {
@@ -10,6 +11,11 @@ int main() {
         SandboxLimits{std::chrono::milliseconds{500}, 1024}, false, false, false, true, false,
         64 * 1024 * 1024, 2, 1024 * 1024});
     const auto ok = backend.run({"/bin/sh", {"-c", "printf isolated"}, ""});
+    if (!(ok.started && ok.isolated && ok.completed && ok.exit_code == 0)) {
+        std::cerr << "process isolation baseline failed: started=" << ok.started
+                  << " isolated=" << ok.isolated << " completed=" << ok.completed
+                  << " exit_code=" << ok.exit_code << " error=" << ok.error << '\n';
+    }
     assert(ok.started && ok.isolated && ok.completed && ok.exit_code == 0);
     assert(ok.output == "isolated");
     const auto limited = backend.run({"/bin/sh", {"-c", "head -c 2048 /dev/zero"}, ""});
