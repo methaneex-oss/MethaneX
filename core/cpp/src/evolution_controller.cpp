@@ -17,7 +17,9 @@ bool matches_evaluation(const EvolutionHistoryRecord& record,
            record.confidence == experiment.confidence &&
            record.proposal_current == experiment.proposal.current &&
            record.proposal_value == experiment.proposal.proposed &&
-           record.expected_gain == experiment.proposal.expected_gain;
+           record.expected_gain == experiment.proposal.expected_gain &&
+           record.minimum_improvement == experiment.minimum_improvement &&
+           record.proposal_confidence == experiment.proposal.confidence;
 }
 }
 
@@ -31,7 +33,13 @@ bool EvolutionController::record_evaluation(const EvolutionExperiment& experimen
         !std::isfinite(experiment.baseline_fitness) || !std::isfinite(experiment.candidate_fitness) ||
         !std::isfinite(experiment.confidence) || experiment.confidence < 0.0 || experiment.confidence > 1.0 ||
         !std::isfinite(experiment.proposal.current) || !std::isfinite(experiment.proposal.proposed) ||
-        !std::isfinite(experiment.proposal.expected_gain)) return false;
+        !std::isfinite(experiment.proposal.expected_gain) ||
+        !std::isfinite(experiment.proposal.confidence) || experiment.proposal.confidence < 0.0 ||
+        experiment.proposal.confidence > 1.0 ||
+        !std::isfinite(experiment.minimum_improvement) || experiment.minimum_improvement < 0.0) return false;
+
+    EvolutionExperiment verified = experiment;
+    if (EvolutionExperimentEngine::evaluate(verified) != experiment.outcome) return false;
 
     const auto existing = history_.for_experiment(experiment.id);
     if (!existing.empty()) return existing.size() == 1 && matches_evaluation(existing.front(), experiment);
@@ -40,13 +48,16 @@ bool EvolutionController::record_evaluation(const EvolutionExperiment& experimen
         experiment.id, experiment.proposal.key, EvolutionRecordAction::Evaluated,
         experiment.outcome, experiment.baseline_fitness, experiment.candidate_fitness,
         experiment.confidence, 0, "evaluation", {}, experiment.proposal.current,
-        experiment.proposal.proposed, experiment.proposal.expected_gain});
+        experiment.proposal.proposed, experiment.proposal.expected_gain,
+        experiment.minimum_improvement, experiment.proposal.confidence});
     if (!recorded) adoption_journal_.reject(experiment.id, "evaluation_history_failed");
     return recorded;
 }
 
 bool EvolutionController::adopt(EvolutionExperiment& experiment) {
     if (!experiment.candidate_executed) return false;
+    EvolutionExperiment verified = experiment;
+    if (EvolutionExperimentEngine::evaluate(verified) != experiment.outcome) return false;
     const auto evaluations = history_.for_experiment(experiment.id);
     if (evaluations.size() != 1 || !matches_evaluation(evaluations.front(), experiment)) return false;
     if (!adoption_journal_.stage(experiment)) return false;
