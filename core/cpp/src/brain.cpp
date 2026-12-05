@@ -98,13 +98,22 @@ void Brain::replay(const Event& event) {
     }
     if (event.kind == "evolution_rollback") {
         const auto* key = string_value(event.data, "key");
-        if (key != nullptr) {
-            evolution_.rollback(*key);
+        if (key == nullptr) return;
+        const auto* experiment_id = string_value(event.data, "experiment_id");
+        const auto* reason = string_value(event.data, "reason");
+        if (experiment_id != nullptr && !experiment_id->empty()) {
+            evolution_controller_.rollback(
+                *key, *experiment_id, reason != nullptr ? *reason : "replayed",
+                double_value(event.data, "observed_delta"));
+        } else {
+            // Preserve the legacy unbound rollback event path. It is not used
+            // for experiment-bound canary rollback.
+            if (!evolution_.rollback(*key)) return;
             evolution_history_.append(EvolutionHistoryRecord{
-                string_value(event.data, "experiment_id") ? *string_value(event.data, "experiment_id") : "replayed",
-                *key, EvolutionRecordAction::RolledBack, ExperimentOutcome::Degraded,
-                double_value(event.data, "baseline", 0.0), double_value(event.data, "candidate", double_value(event.data, "observed_delta", 0.0)),
-                0.0, 0, string_value(event.data, "reason") ? *string_value(event.data, "reason") : "replayed", {}});
+                "replayed", *key, EvolutionRecordAction::RolledBack,
+                ExperimentOutcome::Degraded, 0.0,
+                double_value(event.data, "observed_delta"), 0.0, 0,
+                reason != nullptr ? *reason : "replayed", {}});
         }
         return;
     }
