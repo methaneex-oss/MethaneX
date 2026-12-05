@@ -17,6 +17,11 @@ int main() {
         EvolutionProposal{"reasoning.weight", 0.4, 0.5, 0.1, 0.95},
         0.70, 0.84, 0.05, 0.95, ExperimentOutcome::Improved, true};
 
+    EvolutionExperiment forged_outcome = experiment;
+    forged_outcome.id = "exp-forged-outcome";
+    forged_outcome.candidate_fitness = 0.72; // Below the required 0.05 improvement.
+    assert(!controller.record_evaluation(forged_outcome));
+
     assert(!controller.adopt(experiment)); // adoption without a recorded evaluation must fail closed
     assert(controller.record_evaluation(experiment));
     assert(controller.record_evaluation(experiment)); // exact duplicate evaluation is idempotent
