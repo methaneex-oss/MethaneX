@@ -32,7 +32,7 @@ int main() {
         assert(!brain.adopt_evolution(proposals.front()));
         const auto* unchanged = brain.evolution_parameter("strategy.rate");
         assert(unchanged != nullptr && unchanged->value == unchanged->baseline);
-        assert(brain.rollback_evolution("strategy.rate"));
+        assert(!brain.rollback_evolution("strategy.rate"));
 
         const auto reflection = brain.reflect();
         assert(reflection.prediction_accuracy >= 0.0 && reflection.prediction_accuracy <= 1.0);
