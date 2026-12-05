@@ -262,6 +262,8 @@ bool Brain::adopt_evolution_experiment(EvolutionExperiment& experiment) {
             !std::isfinite(experiment.confidence) || experiment.confidence < 0.0 || experiment.confidence > 1.0 ||
             !std::isfinite(experiment.proposal.current) || !std::isfinite(experiment.proposal.proposed) ||
             !std::isfinite(experiment.proposal.expected_gain)) return false;
+        EvolutionExperiment verified = experiment;
+        if (EvolutionExperimentEngine::evaluate(verified) != experiment.outcome) return false;
         Event evaluation{0, now_ns(), "brain", "evolution_evaluated",
                          {{"experiment_id", experiment.id}, {"key", experiment.proposal.key},
                           {"outcome", static_cast<std::int64_t>(experiment.outcome)},
