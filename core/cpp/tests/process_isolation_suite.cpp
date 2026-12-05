@@ -14,7 +14,8 @@ int main() {
     if (!(ok.started && ok.isolated && ok.completed && ok.exit_code == 0)) {
         std::cerr << "process isolation baseline failed: started=" << ok.started
                   << " isolated=" << ok.isolated << " completed=" << ok.completed
-                  << " exit_code=" << ok.exit_code << " error=" << ok.error\n                  << " output=[" << ok.output << "]\\n";
+                  << " exit_code=" << ok.exit_code << " error=" << ok.error << '\n'
+                  << " output=[" << ok.output << "]\n";
     }
     assert(ok.started && ok.isolated && ok.completed && ok.exit_code == 0);
     assert(ok.output == "isolated");
