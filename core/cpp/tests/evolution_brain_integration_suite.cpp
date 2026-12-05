@@ -22,6 +22,21 @@ int main() {
                              {"baseline", 0.70}, {"candidate", 0.95}, {"confidence", 0.99}}});
         const auto* unchanged = brain.evolution_parameter("planner.weight");
         assert(unchanged != nullptr && unchanged->value == unchanged->baseline);
+
+        brain.observe(Event{0, 0, "test", "evolution_evaluated",
+                            {{"experiment_id", std::string("forged-outcome")},
+                             {"key", std::string("planner.weight")},
+                             {"outcome", static_cast<std::int64_t>(ExperimentOutcome::Improved)},
+                             {"baseline", 0.70}, {"candidate", 0.71}, {"confidence", 0.95},
+                             {"proposal_current", 0.4}, {"proposal_value", 0.95},
+                             {"expected_gain", 0.55}, {"minimum_improvement", 0.05},
+                             {"proposal_confidence", 0.90}}});
+        bool forged_evaluation_recorded = false;
+        for (const auto& record : brain.evolution_history()) {
+            if (record.experiment_id == "forged-outcome") forged_evaluation_recorded = true;
+        }
+        assert(!forged_evaluation_recorded);
+
         const auto proposals = brain.evolution_options();
         assert(!proposals.empty());
 
