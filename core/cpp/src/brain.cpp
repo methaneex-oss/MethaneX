@@ -35,9 +35,23 @@ void Brain::replay(const Event& event) {
     if (event.kind == "evolution_evaluated") {
         const auto* id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
-        const auto outcome = integer_value(event.data, "outcome");
+        const auto outcome_it = event.data.find("outcome");
+        const auto* outcome_value = outcome_it == event.data.end()
+            ? nullptr : std::get_if<std::int64_t>(&outcome_it->second);
+        const auto finite_number = [&](const char* name) {
+            const auto it = event.data.find(name);
+            if (it == event.data.end()) return false;
+            if (const auto* value = std::get_if<double>(&it->second)) return std::isfinite(*value);
+            return std::get_if<std::int64_t>(&it->second) != nullptr;
+        };
         if (id == nullptr || id->empty() || key == nullptr || key->empty() ||
-            outcome > static_cast<std::uint64_t>(ExperimentOutcome::Invalid)) return;
+            outcome_value == nullptr ||
+            *outcome_value < static_cast<std::int64_t>(ExperimentOutcome::Pending) ||
+            *outcome_value > static_cast<std::int64_t>(ExperimentOutcome::Invalid) ||
+            !finite_number("proposal_current") || !finite_number("proposal_value") ||
+            !finite_number("expected_gain") || !finite_number("proposal_confidence") ||
+            !finite_number("baseline") || !finite_number("candidate") ||
+            !finite_number("minimum_improvement") || !finite_number("confidence")) return;
         EvolutionExperiment experiment{
             *id,
             EvolutionProposal{*key, double_value(event.data, "proposal_current"),
@@ -49,7 +63,7 @@ void Brain::replay(const Event& event) {
             double_value(event.data, "candidate"),
             double_value(event.data, "minimum_improvement"),
             double_value(event.data, "confidence"),
-            static_cast<ExperimentOutcome>(outcome),
+            static_cast<ExperimentOutcome>(*outcome_value),
             true};
         evolution_controller_.record_evaluation(experiment);
         return;
@@ -78,8 +92,22 @@ void Brain::replay(const Event& event) {
             }
             return;
         }
-        const auto outcome = integer_value(event.data, "outcome");
-        if (outcome > static_cast<std::uint64_t>(ExperimentOutcome::Invalid)) return;
+        const auto outcome_it = event.data.find("outcome");
+        const auto* outcome_value = outcome_it == event.data.end()
+            ? nullptr : std::get_if<std::int64_t>(&outcome_it->second);
+        const auto finite_number = [&](const char* name) {
+            const auto it = event.data.find(name);
+            if (it == event.data.end()) return false;
+            if (const auto* value = std::get_if<double>(&it->second)) return std::isfinite(*value);
+            return std::get_if<std::int64_t>(&it->second) != nullptr;
+        };
+        if (outcome_value == nullptr ||
+            *outcome_value < static_cast<std::int64_t>(ExperimentOutcome::Pending) ||
+            *outcome_value > static_cast<std::int64_t>(ExperimentOutcome::Invalid) ||
+            !finite_number("current") || !finite_number("proposed") ||
+            !finite_number("expected_gain") || !finite_number("proposal_confidence") ||
+            !finite_number("baseline") || !finite_number("candidate") ||
+            !finite_number("minimum_improvement") || !finite_number("confidence")) return;
         EvolutionExperiment experiment{
             *experiment_id,
             EvolutionProposal{*key, double_value(event.data, "current"),
@@ -91,7 +119,7 @@ void Brain::replay(const Event& event) {
             double_value(event.data, "candidate"),
             double_value(event.data, "minimum_improvement"),
             double_value(event.data, "confidence"),
-            static_cast<ExperimentOutcome>(outcome),
+            static_cast<ExperimentOutcome>(*outcome_value),
             true};
         evolution_controller_.adopt(experiment);
         return;
