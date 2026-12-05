@@ -41,12 +41,14 @@ int main() {
 
     {
         Brain restored(path);
-        assert(restored.state().events_seen == 7);
-        assert(restored.state().cycle == 7);
+        // Proposal-only adoption is intentionally fail-closed and therefore
+        // must not append an adoption event to the durable journal.
+        assert(restored.state().events_seen == 6);
+        assert(restored.state().cycle == 6);
         assert(restored.beliefs().size() == 2);
-        assert(restored.memory().size() == 7);
+        assert(restored.memory().size() == 6);
         const auto snapshot = restored.snapshot();
-        assert(snapshot.state.events_seen == 7);
+        assert(snapshot.state.events_seen == 6);
         assert(snapshot.predictions.size() == 1);
         assert(snapshot.predictions.front().resolved);
         assert(!restored.evolution_options().empty());
