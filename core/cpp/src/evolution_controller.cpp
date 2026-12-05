@@ -108,6 +108,10 @@ bool EvolutionController::rollback(const std::string& parameter_key,
                                     const std::string& experiment_id,
                                     const std::string& reason,
                                     double observed_delta) {
+    if (parameter_key.empty() || experiment_id.empty()) return false;
+    const auto adoption = adoption_journal_.get(experiment_id);
+    if (!adoption.has_value() || adoption->state != AdoptionState::Adopted ||
+        adoption->parameter_key != parameter_key) return false;
     if (!model_.rollback(parameter_key)) return false;
     const bool journaled = adoption_journal_.rollback(experiment_id, reason);
     const bool recorded = history_.append(EvolutionHistoryRecord{
