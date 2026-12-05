@@ -47,6 +47,9 @@ int main() {
         const auto* parameter = restarted.evolution_parameter("planner.weight");
         assert(parameter != nullptr);
         assert(parameter->value == parameter->baseline);
+        const auto replayed_history = restarted.evolution_history();
+        assert(!replayed_history.empty());
+        assert(replayed_history.back().action == EvolutionRecordAction::RolledBack);
     }
 
     std::filesystem::remove(path, ec);
