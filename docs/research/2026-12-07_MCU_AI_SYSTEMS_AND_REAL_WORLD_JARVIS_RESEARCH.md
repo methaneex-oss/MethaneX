@@ -100,7 +100,7 @@ Disney's D23 MCU overview explicitly describes J.A.R.V.I.S. securing Stark's man
 
 ### 3.2 F.R.I.D.A.Y. — successor assistant and tactical operator
 
-**Name:** commonly expanded as “Female Replacement Intelligent Digital Assistant Youth” in secondary MCU references. The expansion is a fictional acronym, not an engineering concept.  
+**Name:** commonly expanded in secondary MCU references as “Female Replacement Intelligent Digital Assistant Youth.” The expansion is a fictional acronym, not an engineering concept; it is not presented here as an official technical specification. [Nerdist — MCU AIs in VisionQuest](https://nerdist.com/article/visionquest-who-are-mcu-ai-characters-marvel-jarvis-dum-e-friday/)  
 **Introduced:** *Avengers: Age of Ultron* (2015).  
 **Voice in the films:** Kerry Condon.  
 **2026 portrayal:** Orla Brady appears as F.R.I.D.A.Y. in *VisionQuest*.
@@ -657,16 +657,16 @@ The following remain open and require further targeted investigation before arch
 2. [The Walt Disney Company — Marvel Television's VisionQuest: Paul Bettany and James Spader on Vision's Journey of Self-Discovery (13 October 2026)](https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/) — official current production commentary on J.A.R.V.I.S., F.R.I.D.A.Y., E.D.I.T.H., Vision, and Ultron.
 3. [Disney+ — Marvel Television's VisionQuest](https://www.disneyplus.com/explore/articles/marvel-visionquest) — official series overview and legacy-AI context.
 4. [D23 — Wanda Maximoff and Vision's MCU Origins Explained](https://d23.com/wanda-maximoff-and-visions-mcu-origins-explained/) — official background on Ultron, Vision, and the Mind Stone.
-5. [PERCEPTION — Griot Movement Concept Tests](https://www.youtube.com/watch?v=alnbF-IYvW8) — production-design studio account of Griot's fictional role and interface design.
+5. [PERCEPTION — Griot Movement Concept Tests](https://www.youtube.com/watch?v=alnbF-IYvW8) — production-design studio account of Griot's fictional role and interface design.\n6. [Nerdist — Who Are All the MCU AIs in Vision's Mind in VisionQuest?](https://nerdist.com/article/visionquest-who-are-mcu-ai-characters-marvel-jarvis-dum-e-friday/) — secondary reference for fictional acronym expansions and selected AI background; not primary canon.
 
 ### Cognitive architectures and agent research
-6. [Chong, Tan & Ng — Integrated Cognitive Architectures: A Survey](https://doi.org/10.1007/S10462-009-9094-9).
-7. [Soar — The Soar Architecture](https://soar.eecs.umich.edu/soar_manual/02_TheSoarArchitecture/).
-8. [Soar — Introduction](https://soar.eecs.umich.edu/soar_manual/01_Introduction/).
-9. [Salvucci — ACT-R and Beyond](https://doi.org/10.1093/oxfordhb/9780199842193.013.7).
-10. [Learning in LIDA](https://doi.org/10.1016/j.cogsys.2020.11.001).
-11. [Abou Ali et al. — Agentic AI: A Comprehensive Survey](https://link.springer.com/article/10.1007/s10462-025-11422-4).
-12. [Yehudai et al. — Survey on Evaluation of LLM-Based Agents](https://arxiv.org/abs/2503.16416).
+7. [Chong, Tan & Ng — Integrated Cognitive Architectures: A Survey](https://doi.org/10.1007/S10462-009-9094-9).
+8. [Soar — The Soar Architecture](https://soar.eecs.umich.edu/soar_manual/02_TheSoarArchitecture/).
+9. [Soar — Introduction](https://soar.eecs.umich.edu/soar_manual/01_Introduction/).
+10. [Salvucci — ACT-R and Beyond](https://doi.org/10.1093/oxfordhb/9780199842193.013.7).
+11. [Learning in LIDA](https://doi.org/10.1016/j.cogsys.2020.11.001).
+12. [Abou Ali et al. — Agentic AI: A Comprehensive Survey](https://link.springer.com/article/10.1007/s10462-025-11422-4).
+13. [Yehudai et al. — Survey on Evaluation of LLM-Based Agents](https://arxiv.org/abs/2503.16416).
 
 ### Memory and continual learning
 13. [Zhang et al. — A Survey on the Memory Mechanism of LLM-Based Agents](https://doi.org/10.1145/3748302).
