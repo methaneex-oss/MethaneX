@@ -74,7 +74,8 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
                 // value among observations of this cause/effect-key pair.
                 link.strength = std::clamp(
                     (1.0 + static_cast<double>(link.observations)) /
-                    (2.0 + static_cast<double>(link.observations + link.contradictions)),
+                    (2.0 + static_cast<double>(link.observations) +
+                     static_cast<double>(link.contradictions)),
                     0.0, 1.0);
             }
             if (!matched) {
