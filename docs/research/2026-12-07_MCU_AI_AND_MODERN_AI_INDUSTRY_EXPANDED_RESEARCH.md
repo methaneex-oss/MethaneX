@@ -874,3 +874,191 @@ The final catalogue should use at least four separate continuity labels:
 109. 9to5Marvel, *VisionQuest* episode guide and recaps (20–28 October 2026; secondary discovery/episode guide): https://www.9to5marvel.com/visionquest/
 110. Vulture, *VisionQuest* episode 4 recap and Jocasta/J.I.M. details (2026): https://www.vulture.com/article/visionquest-recap-episode-4-malware-disney-mcu.html
 
+
+
+---
+
+# Research Addendum C — Compute, inference infrastructure, economics and environmental cost
+
+**Addendum date:** 7 December 2026  
+**Purpose:** Connect model training and assistant design to the real hardware, data-centre, serving, cost and energy constraints that determine whether a JARVIS-class system is operationally viable.
+
+## C1. The AI compute stack
+
+A modern foundation-model stack spans multiple tightly coupled layers:
+
+1. **Silicon:** GPU, TPU, NPU, custom ASIC and inference accelerators.
+2. **Memory:** HBM, GDDR, DDR, SRAM/cache and device-local flash.
+3. **Interconnect:** NVLink-class scale-up fabrics, PCIe/CXL, Ethernet/RoCE, InfiniBand and optical networking.
+4. **Compute nodes:** multi-accelerator servers, CPU host, NICs, local storage and power delivery.
+5. **Cluster fabric:** high-radix switches, topology-aware placement, collective communication and fault isolation.
+6. **Storage/data:** object storage, high-throughput checkpoint storage, training shards, datasets and cache layers.
+7. **Facility:** power, cooling, water, backup power, physical security and data-centre operations.
+8. **Training runtime:** distributed parallelism, compiler, kernels, checkpoint/restart and orchestration.
+9. **Inference runtime:** batching, KV-cache management, quantization, scheduling, decoding and model routing.
+10. **Product layer:** API, identity, authorization, retrieval, tools, memory, observability and user experience.
+
+A model may be mathematically efficient but operationally unusable if its weight layout, active experts, KV cache, memory bandwidth, interconnect requirements or runtime kernels do not match available hardware.
+
+## C2. Training hardware versus inference hardware
+
+Training and inference have different optimisation targets.
+
+| Dimension | Training | Inference |
+|---|---|---|
+| Primary objective | Minimise time/cost to reach target model quality | Minimise cost and latency per useful request |
+| Dominant operations | Forward + backward passes, optimizer updates, distributed gradient synchronization | Forward passes, attention/KV cache, sampling/decoding, tool turns |
+| Memory needs | Weights, gradients, optimizer states, activations, data buffers | Weights, KV cache, activations, batching buffers |
+| Parallelism | Data, tensor, pipeline, expert, sequence/context parallelism | Tensor/expert parallelism, continuous batching, disaggregated prefill/decode |
+| Workload shape | Large, sustained, highly synchronized jobs | Bursty, heterogeneous, latency-sensitive requests |
+| Failure modes | Training divergence, node failures, checkpoint loss, data/optimizer bugs | Tail latency, queueing, cache exhaustion, overload, model/tool timeout |
+| Efficiency metrics | Time to target quality, tokens/sec, joules per training token, scaling efficiency | Time-to-first-token, inter-token latency, throughput, joules per request, cost per successful task |
+
+For a JARVIS-like system, inference is the dominant recurring cost after the base model is selected. Training a frontier model from scratch is a separate capital-intensive programme and is not the same as operating a personal assistant.
+
+## C3. Training and inference parallelism
+
+- **Data parallelism:** replicate model weights across devices; each device processes a different batch shard and gradients are synchronized.
+- **Tensor parallelism:** split matrix operations and model layers across devices; requires fast device-to-device communication.
+- **Pipeline parallelism:** assign groups of layers to different devices and pipeline microbatches through them.
+- **Expert parallelism:** distribute MoE experts across devices; routing and all-to-all traffic can become bottlenecks.
+- **Sequence/context parallelism:** distribute long input sequences or attention work across devices.
+- **Disaggregated serving:** separate prefill (processing the prompt) from decode (generating output), often because they have different compute/memory profiles.
+- **Heterogeneous serving:** route requests among different accelerators or models based on latency, cost, modality, privacy and task requirements.
+
+No single parallelism scheme is universally best. A large MoE model may be constrained by expert communication, while a dense model may be limited by memory bandwidth or KV-cache capacity.
+
+## C4. Inference runtime engineering
+
+Open-source serving stacks such as vLLM and SGLang illustrate the current serving frontier.
+
+**vLLM** documents PagedAttention for efficient KV memory management; continuous batching; chunked prefill; prefix caching; CUDA/HIP graphs; quantization support across FP8, INT8, INT4 and newer formats; speculative decoding; optimized attention/MoE kernels; and tensor, pipeline, data, expert and context parallelism.
+
+**SGLang** uses RadixAttention to reuse KV-cache entries across structured generation programs, and combines a Python interface, control flow, continuous batching and a memory pool. This is particularly relevant to agentic workloads that repeat system prompts, tool schemas, long histories and branching multi-step plans.
+
+These techniques change real-world economics:
+- Prefix/prompt caching reduces repeated prefill cost.
+- KV-cache reuse reduces memory pressure across turns.
+- Continuous batching improves accelerator utilisation but may affect tail latency.
+- Speculative decoding can reduce generation latency when the draft/target pair is well matched.
+- Quantization can reduce memory and cost, but must be evaluated for accuracy, safety and tool-call reliability.
+- Disaggregated prefill/decode can improve throughput and scheduling, but adds network and orchestration complexity.
+
+## C5. Hardware ecosystem and vendor concentration
+
+The hardware market is broader than GPUs:
+
+| Layer | Major participants / technologies | JARVIS relevance |
+|---|---|---|
+| GPU accelerators | NVIDIA Blackwell/Rubin generations; AMD Instinct; Intel Gaudi/Arc Pro; regional accelerator suppliers | General-purpose model training and inference |
+| TPU/NPU | Google TPU, Apple Neural Engine, Qualcomm Hexagon, mobile/PC NPUs, AWS Inferentia | Efficient on-device or cloud inference |
+| Custom cloud ASIC | AWS Trainium/Inferentia, Google TPU, Microsoft Maia and other internal accelerators | Cost/performance at provider scale |
+| Inference ASIC / alternative compute | Groq, Cerebras, Tenstorrent, SambaNova, d-Matrix, Etched and other specialist platforms | Low-latency or high-throughput inference alternatives |
+| Memory | HBM, GDDR, DDR, CXL memory and flash | Often a decisive constraint for large models and long contexts |
+| Networking | NVLink, InfiniBand, RoCE Ethernet, optical interconnect | Distributed training and multi-GPU inference |
+| Systems and cooling | OEM servers, liquid cooling, power delivery, rack-scale integration | Reliability, energy and total cost of ownership |
+| Cloud / neocloud | AWS, Azure, Google Cloud, CoreWeave, Nebius, Lambda, Crusoe and regional providers | Hosted model training and inference |
+
+The Stanford AI Index 2026 estimates that U.S. AI data-centre power capacity reached approximately 29.6 GW by Q4 2025. It estimates AI-chip thermal design power at roughly 11.8 GW, with the remaining capacity needed for cooling, networking and other infrastructure. The same report identifies a highly concentrated chip fabrication supply chain, with TSMC manufacturing almost all leading-edge AI chips. These are structural risks for availability, geopolitical resilience and price.
+
+## C6. Benchmarks and procurement evidence
+
+MLCommons’ MLPerf Inference v6.1 (September 2026) recorded 30 submitters and 120 systems, and introduced new tests for agentic inference and multi-turn workloads. This is important because earlier inference benchmarks focused heavily on single-turn model execution, whereas JARVIS-like assistants repeatedly reason, call tools, observe results and continue.
+
+MLPerf Training v6.1 included pretraining and agentic reinforcement-learning workloads. Google Cloud reported 8,192 Ironwood TPUs reaching a specified DeepSeek-V3 training target in 1.70 minutes and 4,096 chips scaling at 96% efficiency; Google also reported an agentic-RL workload on 640 TPUs. These are MLPerf-reported vendor results and should be read with the exact reference checkpoint, quality target, division and system configuration. They are not direct estimates of training a frontier model from scratch.
+
+Procurement should compare:
+- throughput at the intended model and context size;
+- p50/p95/p99 latency under concurrent requests;
+- time-to-first-token and inter-token latency;
+- long-context KV-cache capacity;
+- model loading and failover time;
+- quantization impact;
+- tool-call and multimodal performance;
+- power at idle and under sustained load;
+- cooling and rack/power requirements;
+- cost per completed task;
+- software support and model compatibility;
+- data residency, service terms and support lifecycle.
+
+## C7. Cost model for a JARVIS-class assistant
+
+A useful cost model is not just input tokens × output tokens.
+
+**Total cost of a completed task** should include:
+
+- model input tokens, output tokens and hidden/reasoning tokens where billable;
+- cached input versus uncached input;
+- number of model turns and tool loops;
+- specialist speech, vision, OCR, embedding, reranking and video-model calls;
+- retrieval and storage costs;
+- browser/computer-use or API execution costs;
+- accelerator reservation or local hardware amortisation;
+- power, cooling and network;
+- observability, tracing and data retention;
+- retries, fallback calls and failed tasks;
+- human review and operational support.
+
+A long-horizon task may be expensive because it requires many reasoning/tool cycles, even if each individual model call is cheap. A small model with a low success rate can cost more per successful task than a larger model that finishes correctly in fewer turns.
+
+Recommended measurement:
+`CostPerSuccess = TotalOperatingCost / VerifiedSuccessfulTasks`
+
+Measure this separately for:
+- voice-only interactions;
+- document and research tasks;
+- coding and computer-use tasks;
+- home/building automation;
+- proactive event handling;
+- robotics and physical actions.
+
+## C8. Latency model
+
+For voice interaction, user-perceived response latency is the sum of:
+- audio capture and voice activity detection;
+- streaming ASR or native speech encoding;
+- network transport;
+- context assembly and retrieval;
+- model queueing and prefill;
+- first generated audio/text token;
+- TTS/audio decoding;
+- tool execution and any subsequent model turns.
+
+A single model’s “tokens per second” does not capture conversational latency. For an agent, tool execution, browser navigation, external APIs, retrieval and multi-step verification may dominate. Track both **time to first useful response** and **time to verified task completion**.
+
+## C9. Energy and environmental constraints
+
+The 2026 AI Index estimates:
+- approximately 29.6 GW of AI data-centre power capacity by Q4 2025;
+- around 11.8 GW of AI-chip rated power within that capacity;
+- substantial additional power for cooling, networking and supporting systems;
+- large growth in training emissions for frontier models, with model-specific estimates carrying uncertainty;
+- material water use from data-centre cooling and electricity generation.
+
+The report gives an estimated 2025 training-emissions figure of 72,816 tonnes CO2e for Grok 4. Such estimates depend on assumptions about accelerator utilisation, power mix, facility efficiency and training duration; they are not direct meter readings of every training run. The report also discusses the potential water footprint of inference at large scale.
+
+For a real assistant, local inference is not automatically greener: local hardware may be inefficient at low utilisation. Cloud inference is not automatically greener: it may run on more efficient hardware but creates network, data-centre and workload-allocation costs. Measure energy per successful task and consider utilisation, hardware lifetime, power source, cooling and embodied carbon.
+
+## C10. Infrastructure implications
+
+1. A local JARVIS host should be sized against concurrent modality workloads, not model parameter count alone.
+2. A 1M-token context window is not a reason to keep 1M tokens in every prompt. Retrieval and selective context assembly are still necessary.
+3. Large MoE models may be economical in active compute but still require substantial memory to store all experts.
+4. On-device inference should prioritise wake-word, privacy-sensitive perception, local fallback and deterministic control—not necessarily the most capable reasoning model.
+5. Use local controllers and hard safety interlocks for physical devices even if the reasoning model runs in the cloud.
+6. Benchmark a hybrid local/cloud configuration against all-local and all-cloud alternatives before choosing.
+7. The key procurement metric is cost and energy per verified successful workflow at required latency and safety, not peak FLOPS.
+
+### Additional sources for Addendum C
+
+111. Stanford HAI, “The 2026 AI Index Report” (full report and chapter index): https://hai.stanford.edu/ai-index/2026-ai-index-report
+112. Stanford HAI, AI Index 2026 report PDF (compute, infrastructure and energy chapters): https://hai.stanford.edu/assets/files/ai_index_report_2026.pdf
+113. Stanford HAI, “Technical Performance” chapter (AI agents, robotics and video): https://hai.stanford.edu/assets/files/ai_index_report_2026_chapter_2_technical.pdf
+114. MLCommons, “MLPerf Inference v6.1 Results” (16 September 2026): https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/
+115. MLCommons, “Where the Industry Is Investing: MLPerf Inference v6.1” (17 September 2026): https://mlcommons.org/2026/09/chairs-mlperf-inference-v6-1/
+116. Google Cloud, MLPerf Training v6.1 TPU and NVIDIA GPU results (16 November 2026; updated 18 November): https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/training-performance-benchmarks-tpus/
+117. vLLM, current documentation (PagedAttention, continuous batching, KV cache, quantization, speculative decoding): https://docs.vllm.ai/en/latest/
+118. SGLang, current runtime overview (RadixAttention, KV cache, structured generation): https://docs.nvidia.com/deeplearning/frameworks/sglang-release-notes/overview.html
+119. NVIDIA, MLPerf Training v6.0 Blackwell results (16 June 2026; vendor interpretation): https://developer.nvidia.com/blog/nvidia-blackwell-tops-mlperf-training-6-0-with-industry-leading-scale-and-performance/
+120. Stanford HAI, “Research and Development” chapter of the 2026 AI Index (data-centre power, emissions and ecosystem): https://hai.stanford.edu/ai-index/2026-ai-index-report/research-and-development
+121. Epoch AI / Stanford One Hundred Year Study, “The Scaling Era” (frontier training compute and concentration): https://ai100.stanford.edu/reports/2026-report/deep-dives/deep-dive-two-scaling-era
