@@ -115,15 +115,21 @@ SimulationResult CausalModel::simulate(const std::vector<Belief>& assumptions,
                 if (candidates.empty() || confidence > candidates.front().confidence + 1e-12) {
                     candidates.clear();
                     candidates.push_back(CausalPrediction{key, value, confidence, depth});
-                    next.push_back(link.effect);
                 } else if (std::abs(confidence - candidates.front().confidence) <= 1e-12) {
                     const bool duplicate = std::any_of(candidates.begin(), candidates.end(),
                         [&](const CausalPrediction& candidate) { return candidate.value == value; });
                     if (!duplicate) {
                         candidates.push_back(CausalPrediction{key, value, confidence, depth});
                     }
-                    next.push_back(link.effect);
                 }
+            }
+        }
+        // Only a uniquely supported outcome may become an assumption at the
+        // next depth. Ambiguous alternatives must not leak into downstream
+        // predictions as if either one had been established.
+        for (const auto& [_, candidates] : predicted) {
+            if (candidates.size() == 1 && candidates.front().depth == depth) {
+                next.push_back(encode(candidates.front().key, candidates.front().value));
             }
         }
         frontier = std::move(next);
