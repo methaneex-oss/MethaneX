@@ -52,6 +52,7 @@ int main() {
     double initial_prediction_confidence = 0.0;
     std::string initial_action;
     std::uint64_t initial_prediction_sequence = 0;
+    std::string learned_prediction_key;
 
     {
         Brain brain(journal);
@@ -88,6 +89,7 @@ int main() {
             });
         assert(temperature_prediction != first.context.predictions.end());
         initial_prediction_sequence = temperature_prediction->created_sequence;
+        learned_prediction_key = temperature_prediction->key;
 
         const auto feedback = cycle.process_outcome(
             temperature_prediction->key, Scalar{0.35}, std::nullopt, 0.7);
@@ -138,9 +140,10 @@ int main() {
         assert(std::any_of(history.begin(), history.end(), [](const Event& event) {
             return event.kind == "learning";
         }));
+        assert(brain.memory().by_kind("learning").size() >= 2);
         assert(std::any_of(history.begin(), history.end(), [](const Event& event) {
-            return event.kind == "action_execution";
-        }) || brain.memory().by_kind("learning").size() > 0);
+            return event.kind == "learning" && event.data.contains("action.efficient");
+        }));
     }
 
     // A fresh Brain must reconstruct the learned causal model and make the same
@@ -150,6 +153,11 @@ int main() {
         assert(restored.memory().size() > 20);
         assert(restored.memory().by_kind("prediction_outcome").size() >= 1);
         assert(restored.memory().by_kind("observation").size() >= 30);
+        assert(restored.memory().by_kind("learning").size() >= 2);
+        const auto* restored_metric = restored.learning_metric(learned_prediction_key);
+        assert(restored_metric != nullptr);
+        assert(restored_metric->observations == 1);
+        assert(restored_metric->mean_error > 0.0);
 
         CognitiveCycle cycle(restored);
         const auto after_restart = cycle.run(input_for(state(30.0, false), goal_id));
