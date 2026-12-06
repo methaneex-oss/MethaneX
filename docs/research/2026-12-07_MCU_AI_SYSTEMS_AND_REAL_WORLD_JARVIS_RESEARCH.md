@@ -657,7 +657,8 @@ The following remain open and require further targeted investigation before arch
 2. [The Walt Disney Company — Marvel Television's VisionQuest: Paul Bettany and James Spader on Vision's Journey of Self-Discovery (13 October 2026)](https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/) — official current production commentary on J.A.R.V.I.S., F.R.I.D.A.Y., E.D.I.T.H., Vision, and Ultron.
 3. [Disney+ — Marvel Television's VisionQuest](https://www.disneyplus.com/explore/articles/marvel-visionquest) — official series overview and legacy-AI context.
 4. [D23 — Wanda Maximoff and Vision's MCU Origins Explained](https://d23.com/wanda-maximoff-and-visions-mcu-origins-explained/) — official background on Ultron, Vision, and the Mind Stone.
-5. [PERCEPTION — Griot Movement Concept Tests](https://www.youtube.com/watch?v=alnbF-IYvW8) — production-design studio account of Griot's fictional role and interface design.\n6. [Nerdist — Who Are All the MCU AIs in Vision's Mind in VisionQuest?](https://nerdist.com/article/visionquest-who-are-mcu-ai-characters-marvel-jarvis-dum-e-friday/) — secondary reference for fictional acronym expansions and selected AI background; not primary canon.
+5. [PERCEPTION — Griot Movement Concept Tests](https://www.youtube.com/watch?v=alnbF-IYvW8) — production-design studio account of Griot's fictional role and interface design.
+6. [Nerdist — Who Are All the MCU AIs in Vision's Mind in VisionQuest?](https://nerdist.com/article/visionquest-who-are-mcu-ai-characters-marvel-jarvis-dum-e-friday/) — secondary reference for fictional acronym expansions and selected AI background; not primary canon.
 
 ### Cognitive architectures and agent research
 7. [Chong, Tan & Ng — Integrated Cognitive Architectures: A Survey](https://doi.org/10.1007/S10462-009-9094-9).
@@ -669,28 +670,28 @@ The following remain open and require further targeted investigation before arch
 13. [Yehudai et al. — Survey on Evaluation of LLM-Based Agents](https://arxiv.org/abs/2503.16416).
 
 ### Memory and continual learning
-13. [Zhang et al. — A Survey on the Memory Mechanism of LLM-Based Agents](https://doi.org/10.1145/3748302).
-14. [Zheng et al. — Towards Lifelong Learning of Large Language Models](https://doi.org/10.1145/3716629).
-15. [Yang et al. — Continual Learning: A Systematic Literature Review](https://pubmed.ncbi.nlm.nih.gov/41183437/).
-16. [A Comprehensive Survey of Continual Learning](https://doi.org/10.1109/TPAMI.2024.3367329).
-17. [Microsoft Azure Architecture Center — Event Sourcing Pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing).
+14. [Zhang et al. — A Survey on the Memory Mechanism of LLM-Based Agents](https://doi.org/10.1145/3748302).
+15. [Zheng et al. — Towards Lifelong Learning of Large Language Models](https://doi.org/10.1145/3716629).
+16. [Yang et al. — Continual Learning: A Systematic Literature Review](https://pubmed.ncbi.nlm.nih.gov/41183437/).
+17. [A Comprehensive Survey of Continual Learning](https://doi.org/10.1109/TPAMI.2024.3367329).
+18. [Microsoft Azure Architecture Center — Event Sourcing Pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing).
 
 ### Multimodal perception, robotics, and edge systems
-18. [Duncan, Alambeigi & Pryor — Multimodal Perception for Human–Robot Interaction](https://doi.org/10.1145/3657030).
-19. [Vision-Based Multimodal Interfaces](https://doi.org/10.1145/3706598.3714161).
-20. [Multimodal Perception-Driven Decision-Making for HRI](https://pmc.ncbi.nlm.nih.gov/articles/PMC12411148/).
-21. [World Models for Robotic Manipulation: A Survey](https://onlinelibrary.wiley.com/doi/10.1002/smb2.70053).
-22. [ROS 2 — Topics, Services, and Actions](https://github.com/ros2/ros2_documentation/blob/rolling/source/ROS-Framework/Interfaces-Topics-Services-Actions.rst).
-23. [ISO 10218-1:2025 — Industrial Robot Safety](https://www.iso.org/standard/73933.html).
-24. [ISO 10218-2:2025 — Robot Applications and Robot Cells](https://www.iso.org/standard/73934.html).
-25. [Wang et al. — Empowering Edge Intelligence: A Survey on On-Device AI Models](https://doi.org/10.1145/3724420).
-26. [Lu et al. — Demystifying Small Language Models for Edge Deployment](https://aclanthology.org/2025.acl-long.718/).
+19. [Duncan, Alambeigi & Pryor — Multimodal Perception for Human–Robot Interaction](https://doi.org/10.1145/3657030).
+20. [Vision-Based Multimodal Interfaces](https://doi.org/10.1145/3706598.3714161).
+21. [Multimodal Perception-Driven Decision-Making for HRI](https://pmc.ncbi.nlm.nih.gov/articles/PMC12411148/).
+22. [World Models for Robotic Manipulation: A Survey](https://onlinelibrary.wiley.com/doi/10.1002/smb2.70053).
+23. [ROS 2 — Topics, Services, and Actions](https://github.com/ros2/ros2_documentation/blob/rolling/source/ROS-Framework/Interfaces-Topics-Services-Actions.rst).
+24. [ISO 10218-1:2025 — Industrial Robot Safety](https://www.iso.org/standard/73933.html).
+25. [ISO 10218-2:2025 — Robot Applications and Robot Cells](https://www.iso.org/standard/73934.html).
+26. [Wang et al. — Empowering Edge Intelligence: A Survey on On-Device AI Models](https://doi.org/10.1145/3724420).
+27. [Lu et al. — Demystifying Small Language Models for Edge Deployment](https://aclanthology.org/2025.acl-long.718/).
 
 ### Security and assurance
-27. [OWASP — Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/).
-28. [NIST — AI Risk Management Framework: Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence).
-29. [NIST — Autonomous Systems Assurance](https://www.nist.gov/programs-projects/autonomous-systems-assurance).
-30. [Securing Tool-Using AI Agents Against Injection and Authority Misuse](https://www.mdpi.com/2079-3197/14/5/98).
+28. [OWASP — Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/).
+29. [NIST — AI Risk Management Framework: Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence).
+30. [NIST — Autonomous Systems Assurance](https://www.nist.gov/programs-projects/autonomous-systems-assurance).
+31. [Securing Tool-Using AI Agents Against Injection and Authority Misuse](https://www.mdpi.com/2079-3197/14/5/98).
 
 ---
 
