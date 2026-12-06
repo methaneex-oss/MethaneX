@@ -167,6 +167,30 @@ int main() {
         assert(restored.memory().next_sequence() > initial_prediction_sequence);
     }
 
+    // Categorical feedback has no numeric adaptation metric, but its fitness
+    // must still be applied consistently before and after journal replay.
+    const auto categorical_journal = root / "categorical.bin";
+    {
+        Brain brain(categorical_journal);
+        brain.register_evolution_parameter("categorical.prediction", 0.25);
+        brain.predict("categorical.prediction", Scalar{std::string("open")}, 0.9);
+        brain.learn_from_prediction("categorical.prediction",
+                                    Scalar{std::string("closed")}, 0.6);
+        const auto* parameter = brain.evolution_parameter("categorical.prediction");
+        assert(parameter != nullptr);
+        assert(parameter->observations == 1);
+        assert(std::abs(parameter->fitness - 0.6) < 1e-9);
+        assert(brain.learning_metric("categorical.prediction") == nullptr);
+    }
+    {
+        Brain restored(categorical_journal);
+        const auto* parameter = restored.evolution_parameter("categorical.prediction");
+        assert(parameter != nullptr);
+        assert(parameter->observations == 1);
+        assert(std::abs(parameter->fitness - 0.6) < 1e-9);
+        assert(restored.learning_metric("categorical.prediction") == nullptr);
+    }
+
     std::filesystem::remove_all(root, ec);
     return 0;
 }
