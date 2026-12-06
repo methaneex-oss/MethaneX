@@ -64,8 +64,6 @@ int main() {
     // Balanced evidence for two outcomes must not produce an arbitrary
     // prediction based on link insertion or unordered-container iteration.
     CausalModel ambiguous;
-    const std::vector<Belief> cause_before{
-        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
     const std::vector<Belief> cause_true{
         {"temperature", 30.0, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
     const std::vector<Belief> cause_false{
