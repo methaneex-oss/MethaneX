@@ -196,15 +196,37 @@ int main() {
     const auto integer_journal = root / "integer.bin";
     {
         Brain brain(integer_journal);
+        CognitiveCycle cycle(brain);
         brain.predict("integer.prediction", Scalar{std::int64_t{0}}, 0.9);
-        const auto feedback = brain.learn_from_prediction(
-            "integer.prediction", Scalar{std::int64_t{1}}, 0.4);
-        assert(feedback.adaptation.observations == 1);
-        assert(std::abs(feedback.adaptation.mean_error - 1.0) < 1e-9);
+        const auto feedback = cycle.process_outcome(
+            std::string{"integer.prediction"}, Scalar{1.0}, std::nullopt, 0.4);
+        assert(feedback.prediction_resolved);
+        assert(!feedback.prediction_correct);
+        assert(feedback.learning.adaptation.observations == 1);
+        assert(std::abs(feedback.learning.adaptation.mean_error - 1.0) < 1e-9);
+
+        brain.predict("mixed.equal", Scalar{std::int64_t{1}}, 0.9);
+        const auto equal_feedback = cycle.process_outcome(
+            std::string{"mixed.equal"}, Scalar{1.0}, std::nullopt, 0.4);
+        assert(equal_feedback.prediction_resolved);
+        assert(equal_feedback.prediction_correct);
+        assert(equal_feedback.learning.adaptation.observations == 1);
+        assert(std::abs(equal_feedback.learning.adaptation.mean_error) < 1e-9);
+
+        brain.predict("direct.resolve", Scalar{std::int64_t{7}}, 0.9);
+        assert(brain.resolve_prediction("direct.resolve", Scalar{7.0}));
         const auto* metric = brain.learning_metric("integer.prediction");
         assert(metric != nullptr);
         assert(metric->observations == 1);
         assert(std::abs(metric->estimate - 1.0) < 1e-9);
+        const auto* mixed_metric = brain.learning_metric("mixed.equal");
+        assert(mixed_metric != nullptr);
+        assert(mixed_metric->observations == 1);
+        assert(std::abs(mixed_metric->mean_error) < 1e-9);
+        const auto* direct_metric = brain.learning_metric("direct.resolve");
+        assert(direct_metric != nullptr);
+        assert(direct_metric->observations == 1);
+        assert(std::abs(direct_metric->mean_error) < 1e-9);
     }
     {
         Brain restored(integer_journal);
@@ -213,6 +235,14 @@ int main() {
         assert(metric->observations == 1);
         assert(std::abs(metric->mean_error - 1.0) < 1e-9);
         assert(std::abs(metric->estimate - 1.0) < 1e-9);
+        const auto* mixed_metric = restored.learning_metric("mixed.equal");
+        assert(mixed_metric != nullptr);
+        assert(mixed_metric->observations == 1);
+        assert(std::abs(mixed_metric->mean_error) < 1e-9);
+        const auto* direct_metric = restored.learning_metric("direct.resolve");
+        assert(direct_metric != nullptr);
+        assert(direct_metric->observations == 1);
+        assert(std::abs(direct_metric->mean_error) < 1e-9);
     }
 
     std::filesystem::remove_all(root, ec);
