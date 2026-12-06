@@ -15,23 +15,46 @@ namespace {
 std::string encode(const std::string& key, const Scalar& value) {
     return key + "=" + std::visit([](const auto& item) -> std::string {
         using T = std::decay_t<decltype(item)>;
-        if constexpr (std::is_same_v<T, std::monostate>) return "null";
-        else if constexpr (std::is_same_v<T, bool>) return item ? "true" : "false";
-        else if constexpr (std::is_same_v<T, std::string>) return item;
+        if constexpr (std::is_same_v<T, std::monostate>) return "n:";
+        else if constexpr (std::is_same_v<T, bool>) return item ? "b:true" : "b:false";
+        else if constexpr (std::is_same_v<T, std::string>) return "s:" + item;
         else if constexpr (std::is_same_v<T, double>) {
+            if (item == 0.0) return "d:0";
             char buffer[64]{};
             const auto converted = std::to_chars(
                 buffer, buffer + sizeof(buffer), item, std::chars_format::general,
                 std::numeric_limits<double>::max_digits10);
-            if (converted.ec == std::errc{}) return std::string(buffer, converted.ptr);
-            return std::to_string(item);
+            if (converted.ec == std::errc{}) return "d:" + std::string(buffer, converted.ptr);
+            return "d:" + std::to_string(item);
         } else {
-            return std::to_string(item);
+            return "i:" + std::to_string(item);
         }
     }, value);
 }
 
 Scalar decode(const std::string& text) {
+    if (text == "n:") return std::monostate{};
+    if (text == "b:true") return true;
+    if (text == "b:false") return false;
+    if (text.starts_with("s:")) return text.substr(2);
+    if (text.starts_with("i:")) {
+        try {
+            std::size_t consumed = 0;
+            const auto integer = std::stoll(text.substr(2), &consumed);
+            if (consumed == text.size() - 2) return static_cast<std::int64_t>(integer);
+        } catch (...) {}
+        return std::monostate{};
+    }
+    if (text.starts_with("d:")) {
+        try {
+            std::size_t consumed = 0;
+            const auto number = std::stod(text.substr(2), &consumed);
+            if (consumed == text.size() - 2) return number;
+        } catch (...) {}
+        return std::monostate{};
+    }
+
+    // Backward compatibility for links created before typed scalar encoding.
     if (text == "null") return std::monostate{};
     if (text == "true") return true;
     if (text == "false") return false;
