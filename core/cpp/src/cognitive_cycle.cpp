@@ -169,7 +169,7 @@ CognitiveFeedbackResult CognitiveCycle::process_outcome(
             return prediction.key == *prediction_key && !prediction.resolved;
         });
         if (found != before.end()) {
-            result.prediction_correct = found->predicted == actual;
+            result.prediction_correct = scalar_equivalent(found->predicted, actual);
             result.learning = brain_.learn_from_prediction(*prediction_key, actual, fitness);
             const auto after = brain_.snapshot().predictions;
             result.prediction_resolved = std::any_of(
