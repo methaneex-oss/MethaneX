@@ -109,23 +109,6 @@ public:
                               std::clamp(*observed, 0.0, 1.0), bounded_fitness},
             adaptation_, evolution_);
 
-        for (const auto& proposal : cycle.proposals) {
-            if (proposal.key != key || proposal.current == proposal.proposed) continue;
-            const auto* parameter = evolution_.parameter(key);
-            if (parameter == nullptr || parameter->value != proposal.proposed) continue;
-            Event adoption{0, now_ns(), "learning_loop", "evolution_adopt",
-                           {{"key", key},
-                            {"current", proposal.current},
-                            {"proposed", proposal.proposed},
-                            {"expected_gain", proposal.expected_gain},
-                            {"confidence", proposal.confidence}}};
-            adoption.sequence = memory_.append(adoption);
-            if (adoption.sequence != 0) {
-                ++state_.events_seen;
-                state_.cycle = adoption.sequence;
-            }
-            break;
-        }
         sync_self_state();
         return cycle;
     }
