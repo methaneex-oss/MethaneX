@@ -88,6 +88,17 @@ int main() {
     assert(std::any_of(unresolved.predictions.begin(), unresolved.predictions.end(),
         [](const CausalPrediction& prediction) { return prediction.key == "humidity"; }));
     assert(unresolved.confidence < 0.5);
+    CausalModel reversed_order;
+    reversed_order.observe_transition(prior_false, cause_false);
+    reversed_order.observe_transition(prior_true, cause_true);
+    reversed_order.observe_transition(prior_false, cause_false);
+    reversed_order.observe_transition(prior_true, cause_true);
+    const auto reversed_unresolved = reversed_order.simulate(
+        {Belief{"temperature", 30.0, 0.9, 4, 4}}, 1);
+    assert(std::none_of(reversed_unresolved.predictions.begin(),
+        reversed_unresolved.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+    assert(std::abs(reversed_unresolved.confidence - unresolved.confidence) < 1e-9);
 
     // An ambiguous first-step result must not be used as a premise for a
     // seemingly certain second-step conclusion.
