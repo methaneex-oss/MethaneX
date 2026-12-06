@@ -91,7 +91,8 @@ int main() {
 
         const auto feedback = cycle.process_outcome(
             temperature_prediction->key, Scalar{0.35}, std::nullopt, 0.7);
-        assert(!feedback.prediction_resolved); // prediction was wrong, but was resolved
+        assert(feedback.prediction_resolved);
+        assert(!feedback.prediction_correct);
         assert(feedback.learning.adaptation.observations == 1);
         assert(feedback.learning.adaptation.mean_error > 0.0);
         assert(brain.learning_metric(temperature_prediction->key) != nullptr);
@@ -121,6 +122,14 @@ int main() {
         assert(selected(learned).action.name == "efficient");
         assert(selected(learned).action.name != initial_action);
         assert(learned.context.prediction_confidence > 0.80);
+        const auto learned_assessment = learned.context.action_assessments.front();
+        assert(learned_assessment.action.name == "efficient");
+        assert(learned_assessment.permitted);
+        const auto learned_execution = brain.execute_action(
+            learned_assessment,
+            [](const CandidateAction&) { return true; },
+            [](const CandidateAction&) { return true; });
+        assert(learned_execution.status == ActionExecutionStatus::verified);
 
         const auto history = brain.memory().all();
         assert(std::any_of(history.begin(), history.end(), [](const Event& event) {
