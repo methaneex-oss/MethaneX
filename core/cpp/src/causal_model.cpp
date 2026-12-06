@@ -1,6 +1,9 @@
 #include "jarvis/core/causal_model.hpp"
 
 #include <algorithm>
+#include <charconv>
+#include <system_error>
+#include <limits>
 #include <cmath>
 #include <string>
 #include <type_traits>
@@ -15,7 +18,16 @@ std::string encode(const std::string& key, const Scalar& value) {
         if constexpr (std::is_same_v<T, std::monostate>) return "null";
         else if constexpr (std::is_same_v<T, bool>) return item ? "true" : "false";
         else if constexpr (std::is_same_v<T, std::string>) return item;
-        else return std::to_string(item);
+        else if constexpr (std::is_same_v<T, double>) {
+            char buffer[64]{};
+            const auto converted = std::to_chars(
+                buffer, buffer + sizeof(buffer), item, std::chars_format::general,
+                std::numeric_limits<double>::max_digits10);
+            if (converted.ec == std::errc{}) return std::string(buffer, converted.ptr);
+            return std::to_string(item);
+        } else {
+            return std::to_string(item);
+        }
     }, value);
 }
 
