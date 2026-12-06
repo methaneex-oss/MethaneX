@@ -92,12 +92,18 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
             const auto cause = encode(current.key, current.value);
             const auto consequence = encode(effect.key, effect.value);
             bool matched = false;
+            std::uint64_t prior_exposures = 0;
             for (auto& link : links_) {
                 if (link.cause != cause) continue;
                 const auto separator = link.effect.find('=');
                 const auto linked_effect_key = link.effect.substr(0, separator);
                 if (linked_effect_key != effect.key) continue;
 
+                const auto total = link.observations >
+                    std::numeric_limits<std::uint64_t>::max() - link.contradictions
+                    ? std::numeric_limits<std::uint64_t>::max()
+                    : link.observations + link.contradictions;
+                prior_exposures = std::max(prior_exposures, total);
                 if (link.effect == consequence) {
                     ++link.observations;
                     matched = true;
@@ -114,7 +120,10 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
                     0.0, 1.0);
             }
             if (!matched) {
-                links_.push_back(CausalLink{cause, consequence, 2.0 / 3.0, 1, 0});
+                const auto contradictions = prior_exposures;
+                const double strength = 2.0 /
+                    (3.0 + static_cast<double>(contradictions));
+                links_.push_back(CausalLink{cause, consequence, strength, 1, contradictions});
             }
         }
     }
