@@ -89,6 +89,32 @@ int main() {
         [](const CausalPrediction& prediction) { return prediction.key == "humidity"; }));
     assert(unresolved.confidence < 0.5);
 
+    // An ambiguous first-step result must not be used as a premise for a
+    // seemingly certain second-step conclusion.
+    CausalModel no_ambiguous_propagation;
+    const std::vector<Belief> no_status_true{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> no_status_false{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", false, 0.9, 2, 2}};
+    const std::vector<Belief> no_status_prior_true{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> no_status_prior_false{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", true, 0.9, 1, 1}};
+    no_ambiguous_propagation.observe_transition(no_status_prior_true, no_status_true);
+    no_ambiguous_propagation.observe_transition(no_status_prior_false, no_status_false);
+    no_ambiguous_propagation.observe_transition(no_status_prior_true, no_status_true);
+    no_ambiguous_propagation.observe_transition(no_status_prior_false, no_status_false);
+    const std::vector<Belief> fan_before{
+        {"temperature", 30.0, 0.9, 4, 4}, {"fan", false, 0.9, 4, 4}};
+    const std::vector<Belief> fan_after{
+        {"temperature", 30.0, 0.9, 5, 5}, {"fan", true, 0.9, 5, 5},
+        {"status", std::string{"ready"}, 0.9, 1, 5}};
+    no_ambiguous_propagation.observe_transition(fan_before, fan_after);
+    const auto no_cascade = no_ambiguous_propagation.simulate(
+        {Belief{"temperature", 30.0, 0.9, 4, 4}}, 2);
+    assert(std::none_of(no_cascade.predictions.begin(), no_cascade.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "status"; }));
+
     const auto path = std::filesystem::temp_directory_path() / "jarvis_phase5_association.bin";
     std::error_code ec;
     std::filesystem::remove(path, ec);
