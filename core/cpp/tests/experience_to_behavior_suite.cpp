@@ -245,6 +245,40 @@ int main() {
         assert(std::abs(direct_metric->mean_error) < 1e-9);
     }
 
+    // Ambiguous causal outcomes must lower the confidence actually passed
+    // into planning; averaging only the surviving predictions would erase that
+    // uncertainty penalty.
+    const auto ambiguous_journal = root / "ambiguous.bin";
+    {
+        Brain brain(ambiguous_journal);
+        Goal goal;
+        goal.id = goal_id;
+        goal.description = "Choose actions under uncertain environmental dynamics";
+        goal.priority = 0.2;
+        assert(brain.create_goal(goal));
+        assert(brain.activate_goal(goal_id));
+        const auto observe_state = [&](double temperature, bool fan) {
+            return brain.observe(Event{0, 0, "environment", "observation",
+                {{"temperature", temperature}, {"fan", fan}, {"urgency", 1.0}}});
+        };
+        assert(observe_state(20.0, false).event.sequence != 0);
+        assert(observe_state(30.0, true).event.sequence != 0);
+        assert(observe_state(20.0, true).event.sequence != 0);
+        assert(observe_state(30.0, false).event.sequence != 0);
+        assert(observe_state(20.0, false).event.sequence != 0);
+        assert(observe_state(30.0, true).event.sequence != 0);
+        assert(observe_state(20.0, true).event.sequence != 0);
+        assert(observe_state(30.0, false).event.sequence != 0);
+
+        CognitiveCycle cycle(brain);
+        const auto result = cycle.run(input_for(state(30.0, false), goal_id));
+        assert(result.status == CognitiveCycleStatus::completed);
+        const auto model_confidence = brain.simulate(brain.beliefs(), 2).confidence;
+        assert(std::abs(result.context.prediction_confidence - model_confidence) < 1e-9);
+        assert(std::none_of(result.context.predictions.begin(), result.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.key.ends_with(".fan"); }));
+    }
+
     std::filesystem::remove_all(root, ec);
     return 0;
 }
