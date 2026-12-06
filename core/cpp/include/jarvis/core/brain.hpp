@@ -106,6 +106,11 @@ public:
                 LearningFeedback{key, std::clamp(*predicted_number, 0.0, 1.0),
                                   std::clamp(*observed_number, 0.0, 1.0), bounded_fitness},
                 adaptation_, evolution_);
+        } else {
+            // Categorical predictions cannot update the numeric adaptive estimator,
+            // but their explicitly supplied fitness still belongs to the evolution
+            // model. The same value is journaled above and replayed on restart.
+            evolution_.observe_fitness(key, bounded_fitness);
         }
 
         sync_self_state();
