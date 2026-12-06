@@ -191,6 +191,30 @@ int main() {
         assert(restored.learning_metric("categorical.prediction") == nullptr);
     }
 
+    // Integer Scalars are numeric feedback too. Their adaptive metric must
+    // update live and reconstruct identically from the journal.
+    const auto integer_journal = root / "integer.bin";
+    {
+        Brain brain(integer_journal);
+        brain.predict("integer.prediction", Scalar{std::int64_t{0}}, 0.9);
+        const auto feedback = brain.learn_from_prediction(
+            "integer.prediction", Scalar{std::int64_t{1}}, 0.4);
+        assert(feedback.adaptation.observations == 1);
+        assert(std::abs(feedback.adaptation.mean_error - 1.0) < 1e-9);
+        const auto* metric = brain.learning_metric("integer.prediction");
+        assert(metric != nullptr);
+        assert(metric->observations == 1);
+        assert(std::abs(metric->estimate - 1.0) < 1e-9);
+    }
+    {
+        Brain restored(integer_journal);
+        const auto* metric = restored.learning_metric("integer.prediction");
+        assert(metric != nullptr);
+        assert(metric->observations == 1);
+        assert(std::abs(metric->mean_error - 1.0) < 1e-9);
+        assert(std::abs(metric->estimate - 1.0) < 1e-9);
+    }
+
     std::filesystem::remove_all(root, ec);
     return 0;
 }
