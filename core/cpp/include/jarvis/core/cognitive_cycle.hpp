@@ -57,6 +57,7 @@ struct CognitiveCycleResult {
 
 struct CognitiveFeedbackResult {
     bool prediction_resolved{false};
+    bool prediction_correct{false};
     LearningCycle learning;
     double learned_reliability{0.0};
     Reflection reflection;
