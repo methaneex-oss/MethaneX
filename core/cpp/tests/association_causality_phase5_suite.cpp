@@ -61,6 +61,28 @@ int main() {
     assert(old_link->contradictions == 2);
     assert(old_link->strength < 0.5);
 
+    // Balanced evidence for two outcomes must not produce an arbitrary
+    // prediction based on link insertion or unordered-container iteration.
+    CausalModel ambiguous;
+    const std::vector<Belief> cause_before{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> cause_true{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> cause_false{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", false, 0.9, 2, 2}};
+    const std::vector<Belief> prior_true{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> prior_false{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", true, 0.9, 1, 1}};
+    ambiguous.observe_transition(prior_true, cause_true);
+    ambiguous.observe_transition(prior_false, cause_false);
+    ambiguous.observe_transition(prior_true, cause_true);
+    ambiguous.observe_transition(prior_false, cause_false);
+    const auto unresolved = ambiguous.simulate(
+        {Belief{"temperature", 30.0, 0.9, 4, 4}}, 1);
+    assert(std::none_of(unresolved.predictions.begin(), unresolved.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
     const auto path = std::filesystem::temp_directory_path() / "jarvis_phase5_association.bin";
     std::error_code ec;
     std::filesystem::remove(path, ec);
