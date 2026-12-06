@@ -1,6 +1,7 @@
 #include "jarvis/core/association_model.hpp"
 #include "jarvis/core/brain.hpp"
 #include "jarvis/core/causal_model.hpp"
+#include "jarvis/core/reasoning.hpp"
 
 #include <cassert>
 #include <algorithm>
