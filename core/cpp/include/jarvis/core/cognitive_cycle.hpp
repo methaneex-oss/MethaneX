@@ -38,6 +38,7 @@ struct CognitiveCycleContext {
     std::vector<Belief> beliefs;
     std::vector<CausalLink> causal_links;
     std::vector<Prediction> predictions;
+    double prediction_confidence{0.0};
     ReasoningResult reasoning;
     std::vector<Goal> eligible_goals;
     Goal selected_goal;
@@ -56,6 +57,8 @@ struct CognitiveCycleResult {
 
 struct CognitiveFeedbackResult {
     bool prediction_resolved{false};
+    bool prediction_correct{false};
+    LearningCycle learning;
     double learned_reliability{0.0};
     Reflection reflection;
 };
@@ -71,7 +74,8 @@ public:
     CognitiveFeedbackResult process_outcome(
         const std::optional<std::string>& prediction_key,
         const Scalar& actual,
-        const std::optional<Evidence>& evidence = std::nullopt) const;
+        const std::optional<Evidence>& evidence = std::nullopt,
+        double fitness = 0.0) const;
 
 private:
     std::optional<Goal> select_goal(const CognitiveCycleInput& input,

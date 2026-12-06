@@ -72,23 +72,28 @@ public:
         if (key.empty() || !std::isfinite(fitness)) return cycle;
         const auto prediction_it = predictions_.find(key);
         if (prediction_it == predictions_.end() || prediction_it->second.resolved) return cycle;
-        const auto predicted = std::get_if<double>(&prediction_it->second.predicted);
-        const auto observed = std::get_if<double>(&actual);
-        if (predicted == nullptr || observed == nullptr || !std::isfinite(*predicted) ||
-            !std::isfinite(*observed)) return cycle;
 
+        const auto predicted_number = std::get_if<double>(&prediction_it->second.predicted);
+        const auto observed_number = std::get_if<double>(&actual);
+        if ((predicted_number != nullptr && !std::isfinite(*predicted_number)) ||
+            (observed_number != nullptr && !std::isfinite(*observed_number))) return cycle;
+
+        // Every Scalar prediction can be resolved and journaled. Numeric feedback
+        // additionally updates the adaptive estimator; categorical feedback still
+        // contributes a correct/incorrect prediction outcome without being coerced.
         double error = prediction_it->second.predicted == actual ? 0.0 : 1.0;
-        if (const auto predicted_value = std::get_if<double>(&prediction_it->second.predicted)) {
-            if (const auto actual_value = std::get_if<double>(&actual)) {
-                error = std::clamp(std::abs(*actual_value - *predicted_value), 0.0, 1.0);
-            }
+        if (predicted_number != nullptr && observed_number != nullptr) {
+            error = std::clamp(std::abs(*observed_number - *predicted_number), 0.0, 1.0);
         }
+
         const auto now_ns = []() noexcept {
             return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count());
         };
+        const double bounded_fitness = std::clamp(fitness, -1.0, 1.0);
         Event outcome{0, now_ns(), "brain", "prediction_outcome",
-                      {{"key", key}, {"actual", actual}, {"error", error}}};
+                      {{"key", key}, {"actual", actual}, {"error", error},
+                       {"fitness", bounded_fitness}}};
         outcome.sequence = memory_.append(outcome);
         if (outcome.sequence == 0) return cycle;
         prediction_it->second.resolved = true;
@@ -96,18 +101,12 @@ public:
         ++state_.events_seen;
         state_.cycle = outcome.sequence;
 
-        const double bounded_fitness = std::clamp(fitness, -1.0, 1.0);
-        Event fitness_event{0, now_ns(), "learning_loop", "evolution_fitness",
-                            {{"key", key}, {"fitness", bounded_fitness}}};
-        fitness_event.sequence = memory_.append(fitness_event);
-        if (fitness_event.sequence == 0) return cycle;
-        ++state_.events_seen;
-        state_.cycle = fitness_event.sequence;
-
-        cycle = learning_loop_.process(
-            LearningFeedback{key, std::clamp(*predicted, 0.0, 1.0),
-                              std::clamp(*observed, 0.0, 1.0), bounded_fitness},
-            adaptation_, evolution_);
+        if (predicted_number != nullptr && observed_number != nullptr) {
+            cycle = learning_loop_.process(
+                LearningFeedback{key, std::clamp(*predicted_number, 0.0, 1.0),
+                                  std::clamp(*observed_number, 0.0, 1.0), bounded_fitness},
+                adaptation_, evolution_);
+        }
 
         sync_self_state();
         return cycle;

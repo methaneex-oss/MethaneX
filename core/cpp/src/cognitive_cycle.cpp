@@ -60,6 +60,15 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         }
     }
 
+    if (!result.context.predictions.empty()) {
+        double confidence_sum = 0.0;
+        for (const auto& prediction : result.context.predictions) {
+            confidence_sum += std::clamp(prediction.confidence, 0.0, 1.0);
+        }
+        result.context.prediction_confidence =
+            confidence_sum / static_cast<double>(result.context.predictions.size());
+    }
+
     result.context.eligible_goals = brain_.eligible_goals();
     const auto selected = select_goal(input, result.context.eligible_goals);
     if (!selected.has_value()) {
@@ -80,7 +89,10 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     const double goal_priority = std::clamp(selected->priority, 0.0, 1.0);
     const double goal_progress = std::clamp(selected->progress, 0.0, 1.0);
     const double threat = std::clamp(brain_.threat().score, 0.0, 1.0);
-    const double uncertainty = std::clamp(self_state.uncertainty, 0.0, 1.0);
+    // Do not let the planner treat expected values as fully trustworthy when the
+    // current causal model has weak predictive support.
+    const double uncertainty = std::clamp(
+        self_state.uncertainty * (1.0 - result.context.prediction_confidence), 0.0, 1.0);
     const double deadline_pressure = std::clamp(input.deadline_pressure, 0.0, 1.0);
 
     const PlanningContext planning_context{
@@ -90,6 +102,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         uncertainty,
         input.resource_budget,
         deadline_pressure,
+        result.context.prediction_confidence,
     };
     result.context.plan = brain_.plan(input.candidate_actions, input.planning_horizon,
                                       planning_context);
@@ -114,6 +127,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         uncertainty,
         threat,
         deadline_pressure,
+        result.context.prediction_confidence,
     };
 
     result.context.decisions = brain_.decision_engine().decide(
@@ -146,10 +160,23 @@ bool CognitiveCycle::resolve_prediction(const std::string& key, const Scalar& ac
 CognitiveFeedbackResult CognitiveCycle::process_outcome(
     const std::optional<std::string>& prediction_key,
     const Scalar& actual,
-    const std::optional<Evidence>& evidence) const {
+    const std::optional<Evidence>& evidence,
+    double fitness) const {
     CognitiveFeedbackResult result;
     if (prediction_key.has_value() && !prediction_key->empty()) {
-        result.prediction_resolved = resolve_prediction(*prediction_key, actual);
+        const auto before = brain_.snapshot().predictions;
+        const auto found = std::find_if(before.begin(), before.end(), [&](const Prediction& prediction) {
+            return prediction.key == *prediction_key && !prediction.resolved;
+        });
+        if (found != before.end()) {
+            result.prediction_correct = found->predicted == actual;
+            result.learning = brain_.learn_from_prediction(*prediction_key, actual, fitness);
+            const auto after = brain_.snapshot().predictions;
+            result.prediction_resolved = std::any_of(
+                after.begin(), after.end(), [&](const Prediction& prediction) {
+                    return prediction.key == *prediction_key && prediction.resolved;
+                });
+        }
     }
     if (evidence.has_value()) {
         result.learned_reliability = learn_from_outcome(*evidence);

@@ -30,10 +30,12 @@ double score_action(const CandidateAction& action, const PlanningContext& contex
     const double threat = unit(context.threat);
     const double uncertainty = unit(context.uncertainty);
     const double deadline = unit(context.deadline_pressure);
+    const double prediction_confidence = unit(context.prediction_confidence);
     const double remaining_goal = 1.0 - goal_progress;
 
     return policy.utility_weight * finite_or_zero(action.utility)
         + policy.expected_value_weight * finite_or_zero(action.expected_value)
+            * prediction_confidence
             * (1.0 + policy.goal_weight * goal_priority * remaining_goal)
         + policy.urgency_weight * deadline * unit(action.urgency)
         + policy.reversibility_weight * uncertainty * reversibility
@@ -66,7 +68,7 @@ Plan Planner::build(const std::vector<CandidateAction>& actions, std::size_t hor
         const double reversibility = unit(action.reversibility);
 
         plan.steps.push_back(PlanStep{action, score_action(action, context, policy_)});
-        plan.expected_value += nonnegative(action.expected_value);
+        plan.expected_value += nonnegative(action.expected_value) * unit(context.prediction_confidence);
         plan.risk = std::clamp(plan.risk + risk * (1.0 - reversibility), 0.0, 1.0);
     }
     return plan;
