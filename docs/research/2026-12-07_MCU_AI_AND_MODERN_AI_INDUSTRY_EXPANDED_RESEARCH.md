@@ -740,3 +740,137 @@ These details are time-sensitive. They should be refreshed again before procurem
 94. Anthropic, “Claude Fable 5.2 and Claude Mythos 5.2” (9 November 2026): https://www.anthropic.com/claude-fable-and-mythos-5-2
 95. Mistral, “Mistral Large 4 (Le Chonk) is now open weight”: https://mistral.ai/news/mistral-large-4-oss/
 96. Z.ai, “GLM-5.4: Toward Generalized Coding with Our First Loop Transformer” (23 November 2026): https://z.ai/blog/glm-5.4?lang=en
+
+
+---
+
+# Research Addendum B — MCU catalogue corrections and continuity expansion
+
+**Addendum date:** 7 December 2026  
+**Purpose:** Add newly verified MCU AI instances and correct the initial inventory where a series or film uses more than one AI system.
+
+## B1. Additional AI systems and artificial beings surfaced in the expanded MCU audit
+
+| Entity / system | First relevant screen appearance | Classification | Evidence and continuity treatment |
+|---|---|---|---|
+| **TRVOR** | *Ironheart* (2025) | Riri Williams’ initial suit/personal AI assistant | **B.** The Chicago Sun-Times reports that Riri asks her “wonky AI assistant TRVOR” to direct her home. This is separate from N.A.T.A.L.I.E., which Riri builds later. Add both to the catalogue. |
+| **N.A.T.A.L.I.E.** | *Ironheart* (2025) | Personal AI / memorialised digital persona | **A/B.** Disney+ episode 2 synopsis says Riri’s new AI dredges up painful memories; Apple TV describes it as an uncanny manifestation of her deceased best friend Natalie. The emotional/identity framing is explicit, but the technical mechanism is not. |
+| **E.V.** | *Spider-Man: Brand New Day* (2026) | Peter Parker’s personally created AI assistant | **B.** Naomi Watts confirms the role; Sony’s official page confirms the film and its MCU placement. E.V. is distinct from Stark’s E.D.I.T.H. and from K.A.R.E.N. |
+| **Sibyl** | *Agents of S.H.I.E.L.D.* season 6–7 (2019–2020) | Chronicom Predictor; digital mind and predictive AI system | **B.** Episode dialogue and secondary reporting identify her as the Predictor who reads the Time Streams and calculates possible futures. Her body is destroyed and she later persists in a computer/power-grid environment, builds new Hunter bodies, and coordinates a synthetic fleet. This is a high-value predictive-agent case. |
+| **Time Stream** | *Agents of S.H.I.E.L.D.* season 6–7 | Predictive information system / branching-future model | **B.** Used by Sibyl to evaluate possible outcomes and guide Chronicom strategy. It is not necessarily a general AI itself; treat it as a predictive engine and data/decision substrate. |
+| **Chronicoms** | *Agents of S.H.I.E.L.D.* season 4 onward | Sentient synthetic species with humanoid bodies and digital minds | **B.** The series describes them as partially synthetic humanoids; Enoch explicitly identifies as a sentient Chronicom. They are artificial life forms, not simply conventional software agents. Include anthropologists, Hunters and other variants separately from ordinary robot categories. |
+| **Enoch** | *Agents of S.H.I.E.L.D.* season 5 onward | Sentient Chronicom / embodied synthetic person | **B.** He identifies himself as a sentient Chronicom and has a persistent identity, social relationships and self-directed goals. Do not reduce him to a humanoid assistant or a standard AI model. |
+| **Chronicom Hunters** | *Agents of S.H.I.E.L.D.* seasons 6–7 | Synthetic autonomous agents / infiltrator androids | **B.** They can wear human faces, adapt tactics, impersonate agents, and act under Chronicom command. The series distinguishes them from Chronicom anthropologists such as Enoch. |
+| **Phil Coulson LMD** | *Agents of S.H.I.E.L.D.* season 4 and season 7 | Humanlike android carrying a reconstructed/digital Coulson persona | **B.** An LMD with Coulson’s memories/personality; later becomes a sentient digital/robotic continuation in the story. Treat memory continuity and personhood as open narrative questions, not established technical facts. |
+| **AIDA / Aida 2.0** | *Agents of S.H.I.E.L.D.* season 4 (2016–2017) | AI that becomes an embodied android | **A/B.** Marvel’s season-finale material and the series establish AIDA as a central AI antagonist. Her emergence of sentience is explicitly contrasted by showrunner commentary with Ultron’s much faster emergence. |
+| **The Framework** | *Agents of S.H.I.E.L.D.* season 4 | Persistent virtual environment / simulated world | **A/B.** AIDA and Radcliffe create an immersive simulated reality populated by digital reconstructions of people. Distinguish the simulation platform, the AI that controls it, and the uploaded human minds within it. |
+| **The Superior’s android bodies** | *Agents of S.H.I.E.L.D.* season 4 | Remotely controlled android bodies linked to Anton Ivanov | **B.** AIDA gives Ivanov artificial bodies after his original body is severely damaged; Ivanov later controls multiple bodies. This is remote embodiment/teleoperation, not independent AI. |
+| **Sleeper Mechs** | *Agents of S.H.I.E.L.D.* season 5 | Robot bodyguards / combat mechs | **B/C.** Used as guards and enforcers; their independent intelligence is not established. Keep them separate from Chronicom Hunters and LMDs. |
+| **K.E.V.I.N.** | *She-Hulk: Attorney at Law* (2022) | Meta-fictional droid / machine interface | **A/B.** Digital Domain’s VFX release calls K.E.V.I.N. a droid. The show frames it as a meta-narrative authority. It is canon as a story device, but not a meaningful real-world AI design reference. |
+| **The Handler** | *VisionQuest* (2026) | Tactical AI / networked system | **B/U.** Episode recaps report that E.D.I.T.H. hacks a tactical AI called the Handler. Until primary episode/production material is directly inspected, keep the confidence grade below J.A.R.V.I.S./F.R.I.D.A.Y./E.D.I.T.H. |
+| **The Client** | *VisionQuest* (2026) | Unknown networked entity | **U.** Communicates through devices and city infrastructure. Available episode recaps do not establish that the Client is an AI; it may be a human operator using networked systems. Do not count as an AI yet. |
+| **Proto-One** | *VisionQuest* (2026) | Nanotechnology / distributed machine system | **B/U.** Episode recaps describe millions of nanites designed to help humans. Nanites are not automatically AI. The report should track this as AI-adjacent technology until adaptive control or independent decision-making is demonstrated. |
+| **J.I.M. / Jim Hammond** | *VisionQuest* (2026) | Early synthetic-human project | **B/U.** The series references the first synthetic man and a Stark file naming Jim Hammond. Do not import the full comic-book origin into MCU continuity without direct evidence. |
+
+### B1.1 Important correction: Ironheart has two distinct AI assistants
+
+The initial report mentioned N.A.T.A.L.I.E. but omitted TRVOR. This was incomplete. TRVOR is Riri’s earlier, somewhat unreliable AI assistant; N.A.T.A.L.I.E. is a later system/persona built around her deceased friend Natalie Washington. Their relationship to Riri, their design goals, and the ethical boundary between memory simulation and identity reconstruction must be analysed separately.
+
+### B1.2 Important correction: the Agents of S.H.I.E.L.D. AI corpus is much larger than AIDA and LMDs
+
+AIDA and LMDs are only the best-known elements. The broader legacy Marvel Television corpus includes:
+- Radcliffe’s Framework and its digital inhabitants;
+- AIDA’s transition from programmed assistant to self-directed embodied antagonist;
+- the Superior’s remotely controlled android bodies;
+- Sleeper Mechs;
+- Chronicoms as a synthetic species;
+- Enoch as a sentient embodied synthetic person;
+- Chronicom Hunters as adaptive infiltrator agents;
+- Sibyl as a digital Predictor;
+- the Time Stream as a predictive engine;
+- Phil Coulson’s LMD and later digital/robotic continuation.
+
+This material is relevant to AI architecture, identity, simulated worlds, synthetic agents, digital continuity, predictive decision systems, and adversarial autonomy. It belongs in an extended MCU/Marvel Television corpus, but should remain labelled as legacy television continuity rather than silently merged into a narrow Marvel Studios film-only canon.
+
+## B2. MCU chronology of major AI and artificial-system appearances
+
+This is a first-pass chronology of prominent, named or narratively consequential systems. It is not a complete list of every unnamed robot or background computer.
+
+| Release year | Project | AI / artificial system introduced or materially developed | Continuity note |
+|---|---|---|---|
+| 2008 | *Iron Man* | J.A.R.V.I.S.; DUM-E; U; robotic workshop infrastructure | Mainline MCU |
+| 2010 | *Iron Man 2* | Hammer Drones; expanded Stark suit automation | Mainline MCU; drones are remotely controlled, not proven general AI |
+| 2012 | *The Avengers* | Life-Model Decoys referenced as a S.H.I.E.L.D. concept; J.A.R.V.I.S. infrastructure | Mainline MCU |
+| 2013 | *Iron Man 3* | Iron Legion; automated suit fleet; Veronica/Hulkbuster deployment system | Mainline MCU |
+| 2014 | *Captain America: The Winter Soldier* | Arnim Zola’s digitised continuation; Project Insight predictive algorithm | Mainline MCU |
+| 2015 | *Avengers: Age of Ultron* | Ultron; Ultron Sentries; second Iron Legion; J.A.R.V.I.S. matrix integrated into Vision; F.R.I.D.A.Y. | Mainline MCU |
+| 2016 | *Captain America: Civil War* | F.R.I.D.A.Y. tactical pattern analysis and suit support; Vision’s embodied autonomy | Mainline MCU |
+| 2016–2017 | *Guardians of the Galaxy Vol. 2* / *Thor: Ragnarok* | Mainframe; Beerbot 5000 | Mainline MCU |
+| 2016–2017 | *Agents of S.H.I.E.L.D.* season 4 | AIDA; LMDs; Framework; Superior’s android bodies; simulated human identities | Legacy Marvel Television continuity |
+| 2017 | *Spider-Man: Homecoming* | K.A.R.E.N. suit assistant | Mainline MCU |
+| 2017–2020 | *Agents of S.H.I.E.L.D.* seasons 5–7 | Enoch; Chronicom Hunters; Chronicom synthetic society; Sibyl; Time Stream; Coulson LMD | Legacy Marvel Television continuity; later-season branching timeline must be tracked |
+| 2019 | *Captain Marvel* | Kree Supreme Intelligence | Mainline MCU |
+| 2021 | *Loki* | Miss Minutes; Time-Keeper android decoys; TVA automation and timeline surveillance | Mainline MCU / multiverse |
+| 2021 | *WandaVision* | White Vision; S.W.O.R.D. reconstruction and memory restoration | Mainline MCU |
+| 2022 | *She-Hulk: Attorney at Law* | K.E.V.I.N. droid | Mainline MCU; meta-fiction category |
+| 2022 | *Black Panther: Wakanda Forever* | G.R.I.O.T. | Mainline MCU |
+| 2023 | *Guardians of the Galaxy Vol. 3* | Mainframe and Ravager systems | Mainline MCU |
+| 2024 | *Deadpool & Wolverine* | Sentinels and legacy-universe automated systems | X-Men legacy universe / multiverse branch |
+| 2025 | *Ironheart* | TRVOR; N.A.T.A.L.I.E. | Mainline MCU |
+| 2025 | *The Fantastic Four: First Steps* | H.E.R.B.I.E.; Earth-828 artificial/synthetic technology | MCU multiverse; Earth-828 setting |
+| 2026 | *Spider-Man: Brand New Day* | E.V. | Mainline MCU |
+| 2026 | *VisionQuest* | J.A.R.V.I.S., F.R.I.D.A.Y., E.D.I.T.H., DUM-E, U, Ultron; Jocasta; J.I.M.; Proto-One; reported Handler system | Mainline MCU |
+
+## B3. Taxonomy: what counts as an MCU AI?
+
+The research should preserve these categories instead of forcing every entry into “AI character”:
+
+1. **Software AI / assistant:** J.A.R.V.I.S., F.R.I.D.A.Y., E.D.I.T.H., K.A.R.E.N., G.R.I.O.T., TRVOR, N.A.T.A.L.I.E., E.V.
+2. **Autonomous hostile AI:** Ultron and its distributed control network.
+3. **Predictive algorithm / decision system:** Project Insight, Sibyl and the Time Stream.
+4. **Digitised human mind / persona:** Arnim Zola, Phil Coulson LMD, N.A.T.A.L.I.E. (identity reconstruction, not necessarily literal mind upload).
+5. **Synthetic person / android:** Vision, White Vision, Jocasta, J.I.M. (classification subject to exact episode evidence), LMDs.
+6. **Synthetic species:** Chronicoms, including Enoch and Hunters.
+7. **Service robot / task automation:** DUM-E, U, H.E.R.B.I.E., Beerbot 5000.
+8. **Combat robot / remotely controlled fleet:** Iron Legion, Hammer Drones, Sleeper Mechs, Sentinels.
+9. **Institutional avatar / networked agent:** Miss Minutes, K.E.V.I.N.
+10. **AI-adjacent or uncertain:** Proto-One nanites, The Handler, The Client, Veronica, Domo ship systems, unnamed TVA infrastructure, Mysterio drones.
+
+### B3.1 Explicit exclusions and boundary cases
+
+- **Domo:** D23 describes Phastos as controlling the Eternals’ starship. No independent Domo AI has been established; do not invent one.
+- **The Destroyer:** an enchanted Asgardian automaton, not established AI.
+- **Arishem and other Celestials:** living cosmic entities, not artificial intelligence.
+- **M.O.D.O.K.:** altered human in an engineered body, not an AI.
+- **Sentry / Bob:** human transformed by experimental processes, not an AI.
+- **Mysterio’s drones:** networked/remote-control systems; autonomous general AI is unproven.
+- **Chitauri/Outrider forces:** biological or alien combatants, not AI.
+- **The Client in VisionQuest:** unknown until evidence establishes an artificial identity.
+- **A video-game or comic-book AI with the same name as an MCU character:** exclude unless it appears in the MCU continuity being audited.
+
+## B4. Continuity policy for the full MCU inventory
+
+The final catalogue should use at least four separate continuity labels:
+
+- **MCU mainline / Marvel Studios Earth-199999:** core films and Marvel Studios series in the main narrative.
+- **MCU multiverse / alternate Earth:** e.g. Earth-828 Fantastic Four setting, X-Men legacy-universe appearances in *Deadpool & Wolverine*, and other branch realities.
+- **Legacy Marvel Television / MCU-linked:** e.g. *Agents of S.H.I.E.L.D.*. Its characters and systems are important to the wider MCU research, but the exact relationship to the current Marvel Studios continuity is disputed and later seasons explicitly involve branching timelines.
+- **Animated alternate timelines:** *What If...?* and other animated branches must be catalogued separately; do not transfer their AI variants into the mainline timeline.
+
+## B5. Additional sources for MCU Addendum B
+
+97. Disney+, *Ironheart* official episode guide (episode 2 identifies Riri’s new AI): https://www.disneyplus.com/browse/entity-b2b50b9a-a055-4b31-a609-8ec46f3add98
+98. Apple TV, *Ironheart* episode descriptions (N.A.T.A.L.I.E. as manifestation of deceased friend): https://tv.apple.com/us/show/ironheart/umc.cmc.a4ebrdzj9ltlt8rn2iqz66s
+99. Chicago Sun-Times, Lyric Ross interview describing TRVOR and N.A.T.A.L.I.E. (2 July 2025): https://chicago.suntimes.com/movies-and-tv/2025/07/02/ironheart-lyric-ross-homewood-this-is-us-television-chicago-actors
+100. Sony Pictures, *Spider-Man: Brand New Day* official page and MCU timeline placement: https://www.sonypictures.com/movies/spidermanbrandnewday
+101. Entertainment Weekly, Naomi Watts confirms E.V. as Peter Parker’s AI (2026): https://ew.com/naomi-watts-spider-man-brand-new-day-ev-role-tom-holland-reunion-12033995
+102. Marvel, *Agents of S.H.I.E.L.D.* season 7 time-travel sneak peek (19 May 2020): https://www.marvel.com/articles/tv-shows/deke-shaw-time-travel-marvels-agents-of-shield-season-7-sneak-peek
+103. SYFY, *Agents of S.H.I.E.L.D.* recap identifying Sibyl as the Chronicom Predictor (2019): https://www.syfy.com/syfy-wire/agents-of-shield
+104. Den of Geek, *Agents of S.H.I.E.L.D.* season 4 recap (AIDA, LMDs, Framework and android duplicates): https://www.denofgeek.com/tv/agents-of-shield-season-4-recap/
+105. TVLine, *Agents of S.H.I.E.L.D.* “More LMDs” recap (14 February 2017): https://www.tvline.com/recaps/agents-of-shield-recap-season-4-episode-14-coulson-lmd-daisy-793642/
+106. Digital Domain, “From Thanos to She-Hulk: How Digital Domain Brought the MCU’s Latest Superhero (and Attorney) to Life” (7 November 2022): https://www.globenewswire.com/news-release/2022/11/07/2550131/0/en/From-Thanos-to-She-Hulk-How-Digital-Domain-Brought-the-MCU-s-Latest-Superhero-and-Attorney-to-Life.html
+107. D23, “Meet the Characters of Marvel Studios’ Eternals” (Phastos controls the Domo): https://d23.com/meet-the-characters-of-marvel-studios-eternals/
+108. Nerdist, “Who Are All the MCU AIs in Vision’s Mind in VISIONQUEST?” (13 October 2026): https://nerdist.com/article/visionquest-who-are-mcu-ai-characters-marvel-jarvis-dum-e-friday/
+109. 9to5Marvel, *VisionQuest* episode guide and recaps (20–28 October 2026; secondary discovery/episode guide): https://www.9to5marvel.com/visionquest/
+110. Vulture, *VisionQuest* episode 4 recap and Jocasta/J.I.M. details (2026): https://www.vulture.com/article/visionquest-recap-episode-4-malware-disney-mcu.html
+
