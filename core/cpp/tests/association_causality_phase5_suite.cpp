@@ -54,8 +54,8 @@ int main() {
     const auto revised_links = causal.links();
     const auto old_link = std::find_if(revised_links.begin(), revised_links.end(),
         [](const CausalLink& link) {
-            return link.cause == "temperature=30" &&
-                   link.effect == "fan=true";
+            return link.cause == "temperature=d:30" &&
+                   link.effect == "fan=b:true";
         });
     assert(old_link != revised_links.end());
     assert(old_link->contradictions == 2);
@@ -174,8 +174,8 @@ int main() {
         const auto links = observed.causal_links();
         const auto contradicted = std::find_if(links.begin(), links.end(),
             [](const CausalLink& link) {
-                return link.cause == "temperature=30" &&
-                       link.effect == "fan=true";
+                return link.cause == "temperature=d:30" &&
+                       link.effect == "fan=b:true";
             });
         assert(contradicted != links.end());
         assert(contradicted->contradictions == 2);
@@ -185,8 +185,8 @@ int main() {
         const auto links = restored.causal_links();
         const auto contradicted = std::find_if(links.begin(), links.end(),
             [](const CausalLink& link) {
-                return link.cause == "temperature=30" &&
-                       link.effect == "fan=true";
+                return link.cause == "temperature=d:30" &&
+                       link.effect == "fan=b:true";
             });
         assert(contradicted != links.end());
         assert(contradicted->contradictions == 2);
