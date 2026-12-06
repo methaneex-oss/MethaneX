@@ -90,22 +90,16 @@ public:
             return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count());
         };
+        const double bounded_fitness = std::clamp(fitness, -1.0, 1.0);
         Event outcome{0, now_ns(), "brain", "prediction_outcome",
-                      {{"key", key}, {"actual", actual}, {"error", error}}};
+                      {{"key", key}, {"actual", actual}, {"error", error},
+                       {"fitness", bounded_fitness}}};
         outcome.sequence = memory_.append(outcome);
         if (outcome.sequence == 0) return cycle;
         prediction_it->second.resolved = true;
         prediction_it->second.error = error;
         ++state_.events_seen;
         state_.cycle = outcome.sequence;
-
-        const double bounded_fitness = std::clamp(fitness, -1.0, 1.0);
-        Event fitness_event{0, now_ns(), "learning_loop", "evolution_fitness",
-                            {{"key", key}, {"fitness", bounded_fitness}}};
-        fitness_event.sequence = memory_.append(fitness_event);
-        if (fitness_event.sequence == 0) return cycle;
-        ++state_.events_seen;
-        state_.cycle = fitness_event.sequence;
 
         if (predicted_number != nullptr && observed_number != nullptr) {
             cycle = learning_loop_.process(
