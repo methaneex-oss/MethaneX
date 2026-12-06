@@ -46,8 +46,8 @@ This dossier expands the earlier, narrower research baseline. It is not a final 
 | System | MCU evidence / role | Type classification | Research assessment |
 |---|---|---|---|
 | **J.A.R.V.I.S.** | Tony Stark’s assistant and infrastructure operator; manages Stark facilities, company systems, armour, analysis and coordination. Its surviving operational matrix is integrated into the body that becomes Vision. | Software AI; voice/UI; infrastructure and suit control | **A.** The foundational whole-system assistant reference. Canon establishes broad functionality, not a reproducible architecture, training method, hardware design, or safety model. |
-| **F.R.I.D.A.Y.** | Replaces J.A.R.V.I.S. as Stark’s assistant after J.A.R.V.I.S. is integrated into Vision; supports armour and tactical operations. *VisionQuest* later depicts her as a persona embedded in Vision’s programming. | Software AI; tactical and conversational interface | **A.** Strong tactical-assistant reference. The 2026 production material distinguishes her from J.A.R.V.I.S. and E.D.I.T.H.; the showrunner/actor descriptions should not be mistaken for a full technical specification. |
-| **E.D.I.T.H.** | Stark-created augmented-reality/security system inherited by Peter Parker; connects to Stark satellite infrastructure and weaponised drone resources. *VisionQuest* reuses the AI persona. | Software AI plus distributed surveillance/defence infrastructure | **A.** The strongest cautionary example of broad delegated authority, identity/ownership transfer, surveillance, and weapons access without adequate safeguards. |
+| **F.R.I.D.A.Y.** | Replaces J.A.R.V.I.S. as Stark’s assistant after J.A.R.V.I.S. is integrated into Vision; supports armour and tactical operations. *VisionQuest* later depicts her as a persona embedded in Vision’s programming. | Software AI; conversational, tactical and socialisation interface | **A.** Strong replacement-assistant reference. Disney’s *VisionQuest* production interview specifically describes F.R.I.D.A.Y. as the socialisation function, while D23 documents her earlier tactical suit support. Neither description reveals the underlying architecture. |
+| **E.D.I.T.H.** | Stark-created augmented-reality/security system inherited by Peter Parker; connects to Stark satellite infrastructure and weaponised drone resources. *VisionQuest* reuses the AI persona and depicts her handling recreation, game therapy and weapons. | Software AI plus distributed surveillance/defence infrastructure | **A.** The strongest cautionary example of broad delegated authority, identity/ownership transfer, surveillance and weapons access without adequate safeguards. Her later *VisionQuest* recreational role is a narrative repurposing, not evidence that the earlier defence system lacked those capabilities. |
 | **K.A.R.E.N.** | Natural-language interface embedded in Peter Parker’s Spider-Man suit; helps with suit features and training. | Embedded assistant/UI | **B/C.** Commonly catalogued as a Stark AI; primary scene evidence exists, but deeper model or autonomy claims are unsupported. |
 | **W.E.R.N.E.R.** | Listed in secondary MCU catalogues as a Tony Stark natural-language interface. | Software UI / assistant | **C/U.** Needs exact appearance and continuity confirmation before being treated as a core MCU system. |
 | **Veronica** | Hulkbuster deployment/support system associated with Stark and the Avengers. | Automated logistics/weapon-support platform | **U/I.** Its automation is evident; independent general AI is not established. Treat as a system to investigate, not a confirmed conversational AI. |
@@ -1062,3 +1062,17 @@ For a real assistant, local inference is not automatically greener: local hardwa
 119. NVIDIA, MLPerf Training v6.0 Blackwell results (16 June 2026; vendor interpretation): https://developer.nvidia.com/blog/nvidia-blackwell-tops-mlperf-training-6-0-with-industry-leading-scale-and-performance/
 120. Stanford HAI, “Research and Development” chapter of the 2026 AI Index (data-centre power, emissions and ecosystem): https://hai.stanford.edu/ai-index/2026-ai-index-report/research-and-development
 121. Epoch AI / Stanford One Hundred Year Study, “The Scaling Era” (frontier training compute and concentration): https://ai100.stanford.edu/reports/2026-report/deep-dives/deep-dive-two-scaling-era
+
+
+## B6. Official VisionQuest role clarification
+
+The Disney/Marvel production interview provides a more precise distinction than the earlier shorthand:
+- **J.A.R.V.I.S. = security** (and his earlier Stark-wide infrastructure role);
+- **F.R.I.D.A.Y. = socialisation** (while D23 separately documents her tactical suit assistance and combat-pattern analysis);
+- **E.D.I.T.H. = recreation / game therapy / weapons** within Vision’s MindSpace, while her earlier *Far From Home* role involved Stark’s global network and weaponised drone resources;
+- **DUM-E and U = workshop robots** represented as personas in Vision’s programming;
+- **Ultron = a separate, superintelligent hostile AI persona** with a backup retained by Vision.
+
+This is evidence about the fictional roles in the series, not a technical breakdown of how the programmes work. It also shows why the comparison must be temporal: the same AI persona can be repurposed in a new host environment.
+
+122. The Walt Disney Company, “Marvel Television’s VisionQuest: Paul Bettany and James Spader on Vision’s Journey of Self-Discovery” (13 October 2026): https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/
