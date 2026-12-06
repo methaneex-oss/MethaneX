@@ -30,7 +30,10 @@ struct CausalLink {
     std::string cause;
     std::string effect;
     double strength{0.5};
+    // Number of observed transitions supporting this exact effect value.
     std::uint64_t observations{0};
+    // Number of transitions with the same cause/effect key but another value.
+    std::uint64_t contradictions{0};
 };
 
 enum class DecisionOutcome : std::uint8_t {
