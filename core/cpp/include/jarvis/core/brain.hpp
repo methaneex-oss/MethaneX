@@ -111,6 +111,7 @@ public:
             // but their explicitly supplied fitness still belongs to the evolution
             // model. The same value is journaled above and replayed on restart.
             evolution_.observe_fitness(key, bounded_fitness);
+            cycle.proposals = evolution_.propose();
         }
 
         sync_self_state();
