@@ -36,6 +36,7 @@
 #include <filesystem>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
@@ -73,16 +74,22 @@ public:
         const auto prediction_it = predictions_.find(key);
         if (prediction_it == predictions_.end() || prediction_it->second.resolved) return cycle;
 
-        const auto predicted_number = std::get_if<double>(&prediction_it->second.predicted);
-        const auto observed_number = std::get_if<double>(&actual);
-        if ((predicted_number != nullptr && !std::isfinite(*predicted_number)) ||
-            (observed_number != nullptr && !std::isfinite(*observed_number))) return cycle;
+        const auto numeric_value = [](const Scalar& value) -> std::optional<double> {
+            if (const auto* number = std::get_if<double>(&value)) return *number;
+            if (const auto* integer = std::get_if<std::int64_t>(&value)) {
+                return static_cast<double>(*integer);
+            }
+            return std::nullopt;
+        };
+        const auto predicted_number = numeric_value(prediction_it->second.predicted);
+        const auto observed_number = numeric_value(actual);
+        if ((predicted_number.has_value() && !std::isfinite(*predicted_number)) ||
+            (observed_number.has_value() && !std::isfinite(*observed_number))) return cycle;
 
-        // Every Scalar prediction can be resolved and journaled. Numeric feedback
-        // additionally updates the adaptive estimator; categorical feedback still
-        // contributes a correct/incorrect prediction outcome without being coerced.
+        // Integer and floating-point Scalars are both numeric evidence. Other
+        // variants remain categorical and are never silently coerced.
         double error = prediction_it->second.predicted == actual ? 0.0 : 1.0;
-        if (predicted_number != nullptr && observed_number != nullptr) {
+        if (predicted_number.has_value() && observed_number.has_value()) {
             error = std::clamp(std::abs(*observed_number - *predicted_number), 0.0, 1.0);
         }
 
@@ -101,7 +108,7 @@ public:
         ++state_.events_seen;
         state_.cycle = outcome.sequence;
 
-        if (predicted_number != nullptr && observed_number != nullptr) {
+        if (predicted_number.has_value() && observed_number.has_value()) {
             cycle = learning_loop_.process(
                 LearningFeedback{key, std::clamp(*predicted_number, 0.0, 1.0),
                                   std::clamp(*observed_number, 0.0, 1.0), bounded_fitness},
