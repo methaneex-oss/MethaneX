@@ -92,7 +92,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // Do not let the planner treat expected values as fully trustworthy when the
     // current causal model has weak predictive support.
     const double uncertainty = std::clamp(
-        std::max(self_state.uncertainty, 1.0 - result.context.prediction_confidence), 0.0, 1.0);
+        self_state.uncertainty * (1.0 - result.context.prediction_confidence), 0.0, 1.0);
     const double deadline_pressure = std::clamp(input.deadline_pressure, 0.0, 1.0);
 
     const PlanningContext planning_context{
