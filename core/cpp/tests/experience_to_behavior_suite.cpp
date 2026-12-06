@@ -63,8 +63,8 @@ int main() {
         assert(brain.activate_goal(goal_id));
 
         // Initial experience: at temperature 30, the fan was on.
-        assert(brain.observe(state(20.0, false)).event.sequence != 0);
-        assert(brain.observe(state(30.0, true)).event.sequence != 0);
+        assert(brain.observe(state(0.2, false)).event.sequence != 0);
+        assert(brain.observe(state(0.3, true)).event.sequence != 0);
 
         CognitiveCycle cycle(brain);
         const auto first = cycle.run(input_for(state(30.0, true), goal_id));
@@ -90,7 +90,7 @@ int main() {
         initial_prediction_sequence = temperature_prediction->created_sequence;
 
         const auto feedback = cycle.process_outcome(
-            temperature_prediction->key, Scalar{35.0}, std::nullopt, 0.7);
+            temperature_prediction->key, Scalar{0.35}, std::nullopt, 0.7);
         assert(!feedback.prediction_resolved); // prediction was wrong, but was resolved
         assert(feedback.learning.adaptation.observations == 1);
         assert(feedback.learning.adaptation.mean_error > 0.0);
@@ -112,8 +112,8 @@ int main() {
         // association. Causal confidence must strengthen from the observed
         // transitions rather than from a hard-coded outcome mapping.
         for (int i = 0; i < 16; ++i) {
-            assert(brain.observe(state(40.0, true)).event.sequence != 0);
-            assert(brain.observe(state(30.0, false)).event.sequence != 0);
+            assert(brain.observe(state(0.4, true)).event.sequence != 0);
+            assert(brain.observe(state(0.3, false)).event.sequence != 0);
         }
 
         const auto learned = cycle.run(input_for(state(30.0, false), goal_id));
