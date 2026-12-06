@@ -3,6 +3,7 @@
 #include "jarvis/core/causal_model.hpp"
 
 #include <cassert>
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 
@@ -33,6 +34,32 @@ int main() {
 
     const auto bounded = causal.simulate({Belief{"temperature", 30.0, 0.95, 2, 2}}, 100);
     assert(bounded.depth == 8);
+
+    // Repeated counterevidence for the same cause/effect key must reduce
+    // confidence in the old outcome and allow the alternative to dominate.
+    const std::vector<Belief> contradictory_before{
+        {"temperature", 20.0, 0.9, 2, 3},
+        {"fan", true, 0.9, 2, 3},
+    };
+    const std::vector<Belief> contradictory_after{
+        {"temperature", 30.0, 0.95, 3, 4},
+        {"fan", false, 0.9, 3, 4},
+    };
+    causal.observe_transition(contradictory_before, contradictory_after);
+    causal.observe_transition(contradictory_before, contradictory_after);
+    const auto revised = causal.simulate({Belief{"temperature", 30.0, 0.95, 3, 4}}, 1);
+    assert(!revised.predictions.empty());
+    assert(revised.predictions.front().key == "fan");
+    assert(std::get<bool>(revised.predictions.front().value) == false);
+    const auto revised_links = causal.links();
+    const auto old_link = std::find_if(revised_links.begin(), revised_links.end(),
+        [](const CausalLink& link) {
+            return link.cause == "temperature=30.000000" &&
+                   link.effect == "fan=true";
+        });
+    assert(old_link != revised_links.end());
+    assert(old_link->contradictions == 2);
+    assert(old_link->strength < 0.5);
 
     const auto path = std::filesystem::temp_directory_path() / "jarvis_phase5_association.bin";
     std::error_code ec;
