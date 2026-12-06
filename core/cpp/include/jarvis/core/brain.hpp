@@ -74,21 +74,14 @@ public:
         const auto prediction_it = predictions_.find(key);
         if (prediction_it == predictions_.end() || prediction_it->second.resolved) return cycle;
 
-        const auto numeric_value = [](const Scalar& value) -> std::optional<double> {
-            if (const auto* number = std::get_if<double>(&value)) return *number;
-            if (const auto* integer = std::get_if<std::int64_t>(&value)) {
-                return static_cast<double>(*integer);
-            }
-            return std::nullopt;
-        };
-        const auto predicted_number = numeric_value(prediction_it->second.predicted);
-        const auto observed_number = numeric_value(actual);
+        const auto predicted_number = scalar_numeric_value(prediction_it->second.predicted);
+        const auto observed_number = scalar_numeric_value(actual);
         if ((predicted_number.has_value() && !std::isfinite(*predicted_number)) ||
             (observed_number.has_value() && !std::isfinite(*observed_number))) return cycle;
 
         // Integer and floating-point Scalars are both numeric evidence. Other
         // variants remain categorical and are never silently coerced.
-        double error = prediction_it->second.predicted == actual ? 0.0 : 1.0;
+        double error = scalar_equivalent(prediction_it->second.predicted, actual) ? 0.0 : 1.0;
         if (predicted_number.has_value() && observed_number.has_value()) {
             error = std::clamp(std::abs(*observed_number - *predicted_number), 0.0, 1.0);
         }
