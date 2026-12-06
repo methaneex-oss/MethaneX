@@ -115,6 +115,25 @@ int main() {
     assert(std::none_of(no_cascade.predictions.begin(), no_cascade.predictions.end(),
         [](const CausalPrediction& prediction) { return prediction.key == "status"; }));
 
+    // Distinct doubles that share six decimal places must remain distinct
+    // cause values; lossy decimal formatting would merge these links.
+    CausalModel precise_values;
+    const std::vector<Belief> numeric_before{
+        {"temperature", 0.2, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> numeric_true{
+        {"temperature", 0.3000001, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> numeric_false{
+        {"temperature", 0.3000004, 0.9, 2, 3}, {"fan", false, 0.9, 2, 3}};
+    precise_values.observe_transition(numeric_before, numeric_true);
+    precise_values.observe_transition(numeric_before, numeric_false);
+    const auto precise_prediction = precise_values.simulate(
+        {Belief{"temperature", 0.3000004, 0.9, 2, 3}}, 1);
+    const auto precise_fan = std::find_if(
+        precise_prediction.predictions.begin(), precise_prediction.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+    assert(precise_fan != precise_prediction.predictions.end());
+    assert(std::get<bool>(precise_fan->value) == false);
+
     const auto path = std::filesystem::temp_directory_path() / "jarvis_phase5_association.bin";
     std::error_code ec;
     std::filesystem::remove(path, ec);
