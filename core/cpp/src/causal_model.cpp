@@ -98,17 +98,29 @@ SimulationResult CausalModel::simulate(const std::vector<Belief>& assumptions,
     frontier.reserve(assumptions.size());
     for (const auto& assumption : assumptions) frontier.push_back(encode(assumption.key, assumption.value));
 
-    std::unordered_map<std::string, CausalPrediction> predicted;
+    // Keep every distinct outcome tied at the strongest confidence for a key.
+    // Equal-strength conflicts are ambiguous evidence, not a license to choose
+    // whichever link happened to appear first in container iteration order.
+    std::unordered_map<std::string, std::vector<CausalPrediction>> predicted;
     for (std::size_t depth = 1; depth <= result.depth && !frontier.empty(); ++depth) {
         std::vector<std::string> next;
         for (const auto& cause : frontier) {
             for (const auto& link : links_) {
                 if (link.cause != cause || link.strength < 0.5) continue;
                 const auto [key, value] = decode_effect(link.effect);
-                const double confidence = std::clamp(link.strength * std::pow(0.92, static_cast<double>(depth - 1)), 0.0, 1.0);
-                auto it = predicted.find(key);
-                if (it == predicted.end() || confidence > it->second.confidence) {
-                    predicted[key] = CausalPrediction{key, value, confidence, depth};
+                const double confidence = std::clamp(
+                    link.strength * std::pow(0.92, static_cast<double>(depth - 1)), 0.0, 1.0);
+                auto& candidates = predicted[key];
+                if (candidates.empty() || confidence > candidates.front().confidence + 1e-12) {
+                    candidates.clear();
+                    candidates.push_back(CausalPrediction{key, value, confidence, depth});
+                    next.push_back(link.effect);
+                } else if (std::abs(confidence - candidates.front().confidence) <= 1e-12) {
+                    const bool duplicate = std::any_of(candidates.begin(), candidates.end(),
+                        [&](const CausalPrediction& candidate) { return candidate.value == value; });
+                    if (!duplicate) {
+                        candidates.push_back(CausalPrediction{key, value, confidence, depth});
+                    }
                     next.push_back(link.effect);
                 }
             }
@@ -118,9 +130,10 @@ SimulationResult CausalModel::simulate(const std::vector<Belief>& assumptions,
 
     result.predictions.reserve(predicted.size());
     double total_confidence = 0.0;
-    for (const auto& [_, prediction] : predicted) {
-        total_confidence += prediction.confidence;
-        result.predictions.push_back(prediction);
+    for (const auto& [_, candidates] : predicted) {
+        if (candidates.size() != 1) continue;
+        total_confidence += candidates.front().confidence;
+        result.predictions.push_back(candidates.front());
     }
     std::sort(result.predictions.begin(), result.predictions.end(), [](const CausalPrediction& lhs, const CausalPrediction& rhs) {
         if (lhs.confidence != rhs.confidence) return lhs.confidence > rhs.confidence;
