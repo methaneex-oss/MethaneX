@@ -711,3 +711,32 @@ Open-source/open-weight infrastructure is essential because it permits reproduci
 84. Tencent, “Tencent Releases and Open-Sources Tencent Hy4 preview” (28 August 2026): https://www.tencent.com/tencent-releases-and-open-sources-tencent-hy4-preview/
 85. OpenAI, computer-use API guide: https://developers.openai.com/api/docs/guides/tools-computer-use
 86. OWASP, Top 10 for Agentic Applications 2026: https://genai.owasp.org/top-10-for-agentic-applications-2026/
+
+
+## A9. Model catalogue corrections from the live documentation check (7 December 2026)
+
+The following corrections supersede any older “latest surfaced” labels above:
+
+- **xAI:** Grok 4.7 is now listed as the current frontier model in xAI’s developer pricing/model documentation and AWS’s Bedrock model catalogue. Grok 4.6 and 4.3 remain listed, but Grok 4.3 should not be described as the latest xAI model.
+- **Alibaba / Qwen:** Alibaba Cloud’s live model catalogue now lists both **Qwen4-Max** (hosted flagship) and **Qwen4-35B-A3B** (open-source/sparse-MoE release), alongside Qwen3.8, Qwen3.7 and related series. Qwen4-35B-A3B is currently shown as deployed in China (Beijing) for the open-source model, while other hosted variants have different regional support. The exact region, licence and checkpoint matter.
+- **Amazon:** The current voice model should be called **Nova 2.5 Sonic** (GA announcement 5 October 2026), not merely Nova 2 Sonic. It is a speech-to-speech model supporting real-time turn-taking, speech/text within a session, asynchronous tool calls, seven languages and a 256K context window according to AWS.
+- **Cohere:** The Command A+ model card explicitly lists a sparse MoE architecture, 218B total / 25B active parameters, text and image inputs, and Apache 2.0 availability for open-source deployment.
+- **Anthropic:** The November 9, 2026 announcement identifies Claude Fable 5.2 and Claude Mythos 5.2 as the same underlying model with different cybersecurity/biology safeguards. This is a useful reminder that safety policy and deployment configuration can create distinct product variants from the same underlying weights.
+- **Mistral:** Large 4 weights have been released under the Mistral Ecosystem Open-Weight licence; it is not merely an announced future weight release. Mistral’s own page says the licence permits use, modification, fine-tuning and commercialisation, while requiring a separate licence for Model-as-a-Service offerings.
+- **Z.ai:** GLM-5.4’s November 23 research announcement describes a Loop Transformer and states that open weights are planned after safety hardening. Do not list it as open-weight today unless a later release is verified.
+- **DeepSeek:** V4.1 Flash is live through the DeepSeek API and has a Hugging Face technical report/checkpoint link; the public announcement says open-source inference support and deployment options are being expanded. Check the exact checkpoint licence rather than assuming API availability equals open weights.
+
+These details are time-sensitive. They should be refreshed again before procurement or architecture selection.
+
+### Additional primary documentation
+
+87. xAI developer pricing/model documentation (Grok 4.7, 4.6 and 4.3): https://docs.x.ai/developers/pricing
+88. AWS Bedrock xAI model catalogue: https://docs.aws.amazon.com/en_en/bedrock/latest/userguide/model-cards-xai.html
+89. AWS, “Grok 4.6 is now available in Amazon Bedrock” (21 September 2026): https://aws.amazon.com/blogs/machine-learning/xais-grok-4-6-is-now-available-in-amazon-bedrock/
+90. Alibaba Cloud, current recommended text-generation and visual-understanding models: https://www.alibabacloud.com/help/en/model-studio/text-generation-model/
+91. Alibaba Cloud, Qwen4-35B-A3B model information: https://www.alibabacloud.com/help/en/model-studio/qwen4-35b-a3b
+92. AWS, “Announcing Amazon Nova 2.5 Sonic with improved reasoning for voice agents” (5 October 2026): https://aws.amazon.com/about-aws/whats-new/2026/10/amazon-nova-2.5-Sonic/
+93. Cohere, Command A+ model card: https://docs.cohere.com/docs/command-a-plus
+94. Anthropic, “Claude Fable 5.2 and Claude Mythos 5.2” (9 November 2026): https://www.anthropic.com/claude-fable-and-mythos-5-2
+95. Mistral, “Mistral Large 4 (Le Chonk) is now open weight”: https://mistral.ai/news/mistral-large-4-oss/
+96. Z.ai, “GLM-5.4: Toward Generalized Coding with Our First Loop Transformer” (23 November 2026): https://z.ai/blog/glm-5.4?lang=en
