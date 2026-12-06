@@ -141,7 +141,7 @@ SimulationResult CausalModel::simulate(const std::vector<Belief>& assumptions,
         if (lhs.depth != rhs.depth) return lhs.depth < rhs.depth;
         return lhs.key < rhs.key;
     });
-    result.confidence = result.predictions.empty() ? 0.0 : total_confidence / static_cast<double>(result.predictions.size());
+    result.confidence = predicted.empty() ? 0.0 : total_confidence / static_cast<double>(predicted.size());
     return result;
 }
 
