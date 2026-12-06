@@ -153,6 +153,12 @@ int main() {
     assert(!bool_prediction.predictions.empty());
     assert(std::get<bool>(string_prediction.predictions.front().value));
     assert(!std::get<bool>(bool_prediction.predictions.front().value));
+    const auto typed_inference = ReasoningEngine{}.infer(
+        {Belief{"mode", std::string{"true"}, 0.9, 2, 2}}, typed_values.links(), 1);
+    const auto inferred_signal = std::find_if(typed_inference.begin(), typed_inference.end(),
+        [](const Belief& belief) { return belief.key == "signal"; });
+    assert(inferred_signal != typed_inference.end());
+    assert(std::get<bool>(inferred_signal->value));
 
     const auto path = std::filesystem::temp_directory_path() / "jarvis_phase5_association.bin";
     std::error_code ec;
