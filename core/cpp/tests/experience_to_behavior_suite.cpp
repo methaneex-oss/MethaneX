@@ -116,7 +116,7 @@ int main() {
         // transitions rather than from a hard-coded outcome mapping.
         for (int i = 0; i < 16; ++i) {
             assert(brain.observe(state(0.4, true)).event.sequence != 0);
-            assert(brain.observe(state(0.3, false)).event.sequence != 0);
+            assert(brain.observe(state(30.0, false)).event.sequence != 0);
         }
 
         const auto learned = cycle.run(input_for(state(30.0, false), goal_id));
