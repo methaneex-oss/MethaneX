@@ -174,11 +174,16 @@ int main() {
         Brain brain(categorical_journal);
         brain.register_evolution_parameter("categorical.prediction", 0.25);
         brain.predict("categorical.prediction", Scalar{std::string("open")}, 0.9);
-        brain.learn_from_prediction("categorical.prediction",
-                                    Scalar{std::string("closed")}, 0.6);
+        const auto first_feedback = brain.learn_from_prediction(
+            "categorical.prediction", Scalar{std::string("closed")}, 0.6);
+        assert(first_feedback.proposals.empty());
+        brain.predict("categorical.prediction", Scalar{std::string("open")}, 0.9);
+        const auto second_feedback = brain.learn_from_prediction(
+            "categorical.prediction", Scalar{std::string("closed")}, 0.6);
+        assert(!second_feedback.proposals.empty());
         const auto* parameter = brain.evolution_parameter("categorical.prediction");
         assert(parameter != nullptr);
-        assert(parameter->observations == 1);
+        assert(parameter->observations == 2);
         assert(std::abs(parameter->fitness - 0.6) < 1e-9);
         assert(brain.learning_metric("categorical.prediction") == nullptr);
     }
@@ -186,8 +191,9 @@ int main() {
         Brain restored(categorical_journal);
         const auto* parameter = restored.evolution_parameter("categorical.prediction");
         assert(parameter != nullptr);
-        assert(parameter->observations == 1);
+        assert(parameter->observations == 2);
         assert(std::abs(parameter->fitness - 0.6) < 1e-9);
+        assert(!restored.evolution_options().empty());
         assert(restored.learning_metric("categorical.prediction") == nullptr);
     }
 
