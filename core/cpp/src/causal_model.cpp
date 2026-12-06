@@ -56,14 +56,29 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
             if (effect.key == current.key) continue;
             const auto cause = encode(current.key, current.value);
             const auto consequence = encode(effect.key, effect.value);
-            auto it = std::find_if(links_.begin(), links_.end(), [&](const CausalLink& link) {
-                return link.cause == cause && link.effect == consequence;
-            });
-            if (it == links_.end()) {
-                links_.push_back(CausalLink{cause, consequence, 0.55, 1});
-            } else {
-                it->strength = std::clamp(it->strength + (1.0 - it->strength) * 0.08, 0.0, 1.0);
-                ++it->observations;
+            bool matched = false;
+            for (auto& link : links_) {
+                if (link.cause != cause) continue;
+                const auto separator = link.effect.find('=');
+                const auto linked_effect_key = link.effect.substr(0, separator);
+                if (linked_effect_key != effect.key) continue;
+
+                if (link.effect == consequence) {
+                    ++link.observations;
+                    matched = true;
+                } else {
+                    ++link.contradictions;
+                }
+                // A uniform Beta(1,1) prior prevents one observation from
+                // producing certainty. Confidence is empirical support for this
+                // value among observations of this cause/effect-key pair.
+                link.strength = std::clamp(
+                    (1.0 + static_cast<double>(link.observations)) /
+                    (2.0 + static_cast<double>(link.observations + link.contradictions)),
+                    0.0, 1.0);
+            }
+            if (!matched) {
+                links_.push_back(CausalLink{cause, consequence, 2.0 / 3.0, 1, 0});
             }
         }
     }
