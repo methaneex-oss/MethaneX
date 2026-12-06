@@ -134,6 +134,26 @@ int main() {
     assert(precise_fan != precise_prediction.predictions.end());
     assert(std::get<bool>(precise_fan->value) == false);
 
+    // Scalar type tags prevent categorical strings such as "true" from
+    // colliding with boolean values in the causal representation.
+    CausalModel typed_values;
+    const std::vector<Belief> typed_before{
+        {"mode", std::string{"off"}, 0.9, 1, 1}, {"signal", false, 0.9, 1, 1}};
+    const std::vector<Belief> typed_string_after{
+        {"mode", std::string{"true"}, 0.9, 2, 2}, {"signal", true, 0.9, 2, 2}};
+    const std::vector<Belief> typed_bool_after{
+        {"mode", true, 0.9, 2, 3}, {"signal", false, 0.9, 2, 3}};
+    typed_values.observe_transition(typed_before, typed_string_after);
+    typed_values.observe_transition(typed_before, typed_bool_after);
+    const auto string_prediction = typed_values.simulate(
+        {Belief{"mode", std::string{"true"}, 0.9, 2, 2}}, 1);
+    const auto bool_prediction = typed_values.simulate(
+        {Belief{"mode", true, 0.9, 2, 3}}, 1);
+    assert(!string_prediction.predictions.empty());
+    assert(!bool_prediction.predictions.empty());
+    assert(std::get<bool>(string_prediction.predictions.front().value));
+    assert(!std::get<bool>(bool_prediction.predictions.front().value));
+
     const auto path = std::filesystem::temp_directory_path() / "jarvis_phase5_association.bin";
     std::error_code ec;
     std::filesystem::remove(path, ec);
