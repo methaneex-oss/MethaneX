@@ -31,7 +31,36 @@ void Brain::replay(const Event& event) {
     if (event.kind == "goal_abandon") { if (const auto* id = string_value(event.data, "id")) goals_model_.abandon(*id); return; }
     if (event.kind == "goal_priority") { if (const auto* id = string_value(event.data, "id")) goals_model_.set_priority(*id, double_value(event.data, "priority")); return; }
     if (event.kind == "prediction") { const auto* key = string_value(event.data, "key"); const auto value = event.data.find("value"); if (key == nullptr || value == event.data.end()) return; predictions_[*key] = Prediction{*key, value->second, std::clamp(double_value(event.data, "confidence"), 0.0, 1.0), event.sequence, false, 0.0}; return; }
-    if (event.kind == "prediction_outcome") { const auto* key = string_value(event.data, "key"); if (key == nullptr) return; const auto prediction = predictions_.find(*key); if (prediction == predictions_.end()) return; prediction->second.resolved = true; prediction->second.error = std::clamp(double_value(event.data, "error", 1.0), 0.0, 1.0); const auto actual = event.data.find("actual"); if (actual != event.data.end()) if (const auto predicted = std::get_if<double>(&prediction->second.predicted)) if (const auto observed = std::get_if<double>(&actual->second)) adaptation_.observe(*key, *predicted, *observed); const auto fitness = event.data.find("fitness"); if (fitness != event.data.end()) { const double value = double_value(event.data, "fitness"); if (std::isfinite(value)) evolution_.observe_fitness(*key, std::clamp(value, -1.0, 1.0)); } return; }
+    if (event.kind == "prediction_outcome") {
+        const auto* key = string_value(event.data, "key");
+        if (key == nullptr) return;
+        const auto prediction = predictions_.find(*key);
+        if (prediction == predictions_.end()) return;
+        prediction->second.resolved = true;
+        prediction->second.error = std::clamp(double_value(event.data, "error", 1.0), 0.0, 1.0);
+        const auto numeric_value = [](const Scalar& value) -> std::optional<double> {
+            if (const auto* number = std::get_if<double>(&value)) return *number;
+            if (const auto* integer = std::get_if<std::int64_t>(&value)) {
+                return static_cast<double>(*integer);
+            }
+            return std::nullopt;
+        };
+        const auto actual = event.data.find("actual");
+        if (actual != event.data.end()) {
+            const auto predicted_number = numeric_value(prediction->second.predicted);
+            const auto observed_number = numeric_value(actual->second);
+            if (predicted_number.has_value() && observed_number.has_value() &&
+                std::isfinite(*predicted_number) && std::isfinite(*observed_number)) {
+                adaptation_.observe(*key, *predicted_number, *observed_number);
+            }
+        }
+        const auto fitness = event.data.find("fitness");
+        if (fitness != event.data.end()) {
+            const double value = double_value(event.data, "fitness");
+            if (std::isfinite(value)) evolution_.observe_fitness(*key, std::clamp(value, -1.0, 1.0));
+        }
+        return;
+    }
     if (event.kind == "evolution_evaluated") {
         const auto* id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
