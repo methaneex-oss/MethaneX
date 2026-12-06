@@ -48,6 +48,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // independently resolvable by the outcome/learning layer.
     if (!result.context.causal_links.empty()) {
         const auto simulation = brain_.simulate(result.context.beliefs, input.planning_horizon);
+        result.context.prediction_confidence =
+            std::clamp(simulation.confidence, 0.0, 1.0);
         const std::string prefix = "cycle." + std::to_string(result.context.observation.event.sequence) + ".";
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
@@ -58,15 +60,6 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
                 std::clamp(projected.confidence, 0.0, 1.0));
             if (!prediction.key.empty()) result.context.predictions.push_back(prediction);
         }
-    }
-
-    if (!result.context.predictions.empty()) {
-        double confidence_sum = 0.0;
-        for (const auto& prediction : result.context.predictions) {
-            confidence_sum += std::clamp(prediction.confidence, 0.0, 1.0);
-        }
-        result.context.prediction_confidence =
-            confidence_sum / static_cast<double>(result.context.predictions.size());
     }
 
     result.context.eligible_goals = brain_.eligible_goals();
