@@ -1076,3 +1076,124 @@ The Disney/Marvel production interview provides a more precise distinction than 
 This is evidence about the fictional roles in the series, not a technical breakdown of how the programmes work. It also shows why the comparison must be temporal: the same AI persona can be repurposed in a new host environment.
 
 122. The Walt Disney Company, “Marvel Television’s VisionQuest: Paul Bettany and James Spader on Vision’s Journey of Self-Discovery” (13 October 2026): https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/
+
+
+---
+
+# Research Addendum D — MethaneX repository capability and gap audit
+
+**Audit date:** 7 December 2026  
+**Audited base:** `main` at `4f07d772beae03c99a8dd58b174201a3aa3074b2`  
+**Scope:** Static repository inventory and source inspection. This is not a fresh local build, penetration test, independent architecture review, or runtime acceptance test.
+
+## D1. Repository inventory
+
+At the audited main commit, the recursive Git tree contains **211 tracked files**:
+- 167 under `core/` (the C++ cognitive core, implementation and tests);
+- 12 under `.github/` (workflows);
+- 12 under `docs/`;
+- 12 under `engineering/` (agent/coordinator subsystem);
+- 4 under `runtime/` (Rust crate);
+- 3 under `interfaces/` (TypeScript contracts);
+- 1 root README.
+
+The tree contains 48 C++ core test source files and one engineering test source file. There are no Python files, model weight files (GGUF, safetensors, ONNX, PyTorch checkpoints), training datasets, ML training scripts, or model-serving deployment manifests in the audited tree. The Rust crate has a Cargo manifest but no external dependencies. The TypeScript interface folder has no package manifest or application UI.
+
+The core C++ project is a C++20 static library with CMake and CTest. The repository is a software-first cognitive substrate, not yet a full end-user multimodal assistant or embodied robotics platform.
+
+## D2. What is implemented in the audited main source
+
+| Subsystem | Repository evidence | Current interpretation |
+|---|---|---|
+| Event continuity / memory | `core/cpp/src/memory.cpp`; binary event journal and metadata sidecar; working, episodic, semantic and procedural tiers; recall and salience/confidence metadata | A real persistent event-memory foundation exists. It is not yet a vector database, graph database, external knowledge store or model-based autobiographical memory system. |
+| World model | `world_model.cpp`; in-memory fact/relation collections, confidence, observations and disputed facts/relations | A symbolic state/fact representation exists. It is not yet a large-scale temporal knowledge graph or a validated learned world model. |
+| Association model | `association_model.cpp`; associations from state changes and co-present facts | Experience-derived association tracking exists. Association is not causal identification. |
+| Causal model | `causal_model.cpp`; observes transitions and creates directed links from changed values to other facts in the after-state; bounded simulation | An observational transition heuristic exists. It does not isolate interventions, confounders, selection bias, hidden variables or causal mechanisms. This limitation is explicitly acknowledged in PR #214. |
+| Reasoning | `reasoning.cpp`; exact matching over symbolic beliefs and encoded causal links, bounded inference steps, consistency/contradiction checks | A deterministic symbolic inference layer exists. It is not a frontier LLM, open-ended language reasoner, theorem prover, probabilistic graphical model or general intelligence engine. |
+| Planning and decisions | `planning.cpp`, `decision.cpp`, `cognitive_cycle.cpp`; candidate-action scoring, goal/constraint context, risk/reversibility/resource factors | A bounded action-selection and planning scaffold exists. It depends on supplied candidate actions and explicit state; it is not a general task planner with arbitrary environment access. |
+| Cognitive cycle | `cognitive_cycle.cpp`; observation, ranked memory recall, beliefs/causal links, reasoning, prediction/simulation, goal selection, planning, decisions, action assessments, reflection | A real orchestration path is implemented and unit-tested. Goal selection is currently simple: explicit goal ID or first eligible goal. |
+| Learning loop | `learning_loop.cpp`, `adaptation.cpp`, `evolution_learning.cpp`; prediction/actual feedback, fitness, adaptive metrics and parameter proposals | A bounded numeric adaptation/evolution mechanism exists. This is not neural-network training, online foundation-model fine-tuning, reinforcement learning over a real environment, or general continual learning. |
+| Evolution controls | Candidate generation, experiments, sandbox, safety gate, adoption journal, canary and rollback components | There is a structured parameter-adaptation and rollback framework. It does not establish that the system can autonomously redesign or safely improve its own full code/model stack. |
+| Perception | `perception_pipeline.hpp/.cpp`; provider interface, candidate validation, exception isolation, highest-confidence selection and deterministic normalization fallback | An extensible perception contract exists. The audited repository contains no concrete production speech, audio, vision, video, OCR, spatial, biometric or sensor model provider. Tests use synthetic providers and normalized text/event input. |
+| Action authorization | `action_authorization.cpp`; checks action disposition, risk threshold, reversibility requirement and permission strings | A meaningful application-level gate exists. It is not equivalent to OS identity, cryptographic capability tokens, device safety PLCs, transaction approvals, human confirmation UI or a complete policy engine. |
+| Capability execution | `capability_execution.cpp`; provider registry, callback execution, permission/risk checks and event logging | A real extension boundary exists. The test provider is a deterministic stub; no production external API, home automation, browser, operating system, vehicle, robot or actuator connector is present in the audited tree. |
+| Process isolation | `process_isolation.cpp`; Unix/Linux process controls, resource limits and Linux seccomp network-syscall filtering | There is a substantial sandboxing foundation. Portability, adversarial hardening, filesystem policy, syscall coverage and actual production use require separate security review. |
+| Self-model / resilience / threat | `self_model.cpp`, `self_state.cpp`, `resilience.cpp`, `threat.cpp`, `self_testing.cpp` | Internal health and defensive-state abstractions exist. They do not prove full operational observability, production incident response or real-world cyber defence. |
+| Engineering agent framework | `engineering/cpp`; abstract agent descriptors, capability/permission/artifact matching, cost/reliability ranking, execution boundary, in-process message bus and operator console | A local agent coordination scaffold exists. There are no external agent implementations, remote transport adapters, distributed trust protocol, durable queue or real third-party agent integrations in the audited tree. |
+| Rust runtime | `runtime/rust`; minimal belief map and bounded working memory, no dependencies | An isolated early runtime component exists. It is not a full Rust implementation of the C++ brain and no cross-language RPC/FFI bridge is visible in the audited tree. |
+| TypeScript interface | `interfaces/typescript`; typed Observation, DecisionContext, Capability, BrainTransport, AgentBridge contracts | Contracts are defined. No web/mobile/desktop product, production transport, speech UI, or application frontend is present in the audited tree. |
+
+## D3. Important source-level limitations
+
+1. **Causal inference:** `CausalModel::observe_transition` considers observed changes and co-present effects. This can discover repeatable associations, but observational co-occurrence does not establish that one variable causes another. No controlled intervention, causal graph identification, confounder handling, or calibrated causal uncertainty is present in the inspected implementation.
+2. **Numeric adaptation domain:** the main-branch `Brain::learn_from_prediction` path uses scalar doubles and clamps prediction/actual values to [0,1] before passing them to the learning loop. This is a bounded normalized-score mechanism, not general physical-unit regression. PR #214 has additional corrections but remains unmerged.
+3. **Reasoning scope:** symbolic inference is bounded and based on exact key/value matches. It does not yet support unrestricted natural-language reasoning, broad mathematical proof, probabilistic inference, or arbitrary learned abstraction.
+4. **Memory scale and semantics:** the event journal is a custom binary file with a metadata sidecar and in-memory structures. There is no verified distributed storage, embedding-based semantic search, external knowledge ingestion pipeline, data-retention UI, per-user encryption/key management, or large-scale memory benchmark.
+5. **Perception reality gap:** the provider contract is real, but concrete production providers for speech, vision, video, sensors and spatial understanding are absent from the audited main tree. The current fallback normalizes events; it does not perceive raw audio/video.
+6. **Action boundary reality gap:** the authorization and capability boundary are real abstractions, but no real actuator/API provider is included. Unit tests use local callbacks. No real-world side effect has been established by the repository tests.
+7. **Learning versus model training:** adaptation/evolution modifies internal numeric parameters under gates. It does not pretrain, fine-tune, distil, quantize, serve or evaluate foundation models.
+8. **Polyglot integration:** C++ core, Rust runtime and TypeScript contracts exist, but the audited tree does not show a complete cross-language runtime transport or deployed product that joins them.
+9. **Agent framework maturity:** agent descriptors and an in-process bus exist; no production multi-agent deployment or remote trust boundary has been verified.
+10. **Product surface:** no end-user voice, chat, mobile, desktop, web, home dashboard or device-control application is present in the audited tree.
+
+## D4. Test and review evidence
+
+- The audited main tree contains 48 core C++ test source files and one engineering test source file.
+- The C++ workflows include native build/test, ASan/UBSan, and TSan. The engineering subsystem has its own CMake/CTest target.
+- PR #214 remains **open, draft and unmerged**. Its exact head is `b2981e16645c380d2889c29667e7e2cc0b5cbeeb`.
+- At that exact PR #214 head, GitHub reports four completed workflow runs, all successful, comprising six successful jobs: `cpp`, `native-brain`, two `sanitizer` jobs, `brain`, and `tsan`.
+- This verifies builder CI for the exact commit. It does **not** substitute for independent review, a blind fresh-reader test, external actuator testing, production deployment, or Project Director acceptance.
+- PR #214’s external independent-review and blind-test handoff issues #215 and #216 remain separate review gates.
+- PR #217 remains open, draft and unmerged. It is the earlier research baseline and is not accepted.
+- PR #171 is closed without merge; it is not revived.
+- PR #220 is this expanded research dossier, open/draft/unmerged, and based directly on main. Its latest recorded head at this audit stage is `bed20cb03ee3d66ab20cb7799cf728bb215d97b5`; it changes documentation only.
+
+## D5. Capability maturity matrix
+
+| Capability | Repository status | Evidence class | Main missing evidence |
+|---|---|---|---|
+| Event memory and restart replay | Implemented and unit-tested | Source + test | Long-run scale, corruption, concurrency and real user data |
+| Symbolic beliefs/world facts | Implemented and unit-tested | Source + test | Large dynamic graph, provenance, uncertainty calibration |
+| Association learning | Implemented and unit-tested | Source + test | Causal identification, generalisation, distribution shift |
+| Causal prediction | Partial / heuristic | Source + test | Interventions, confounders, prospective held-out prediction |
+| Bounded symbolic reasoning | Implemented | Source + test | Open-domain reasoning and language model integration |
+| Goal/plan/decision cycle | Implemented in bounded candidate-action domain | Source + test | Dynamic task discovery, broad planning and environment feedback |
+| Prediction feedback/adaptation | Implemented in bounded numeric domain; PR #214 extends this | Source + CI | Calibrated uncertainty, units, real-world outcomes |
+| Self-evolution controls | Partial foundation | Source + tests | Safe code/model evolution, independent eval and real deployment |
+| Perception contracts | Implemented | Source + test | Concrete speech/vision/video/sensor providers |
+| Model integration | Missing in audited main tree | Tree/source inspection | Model provider API, inference runtime, prompt/context, tool adapters |
+| RAG / embeddings / knowledge graph | Missing as production subsystem | Tree/source inspection | Ingestion, embeddings, retrieval, provenance, external stores |
+| Voice conversation | Missing | Tree/source inspection | ASR, TTS, streaming, interruption, wake word, privacy |
+| Vision/video/spatial sensing | Missing | Tree/source inspection | Real perception providers, tracking, depth, sensor fusion |
+| Browser/computer use | Missing | Tree/source inspection | Isolated browser/desktop tool runtime and prompt-injection controls |
+| IoT/home/building/vehicle integration | Missing | Tree/source inspection | Device identity, protocols, vendor adapters and safety interlocks |
+| Robotics / physical autonomy | Missing | Tree/source inspection | Robot platform, control, perception, simulation, teleoperation and safety case |
+| Production UI and deployment | Missing in audited tree | Tree/source inspection | User-facing apps, cloud/local deployment, observability and support |
+
+## D6. What this means against MCU and industry benchmarks
+
+MethaneX already has a meaningful foundational cognitive substrate: persistent event memory, symbolic world state, association and heuristic causal models, bounded reasoning, planning/decision abstractions, prediction feedback, parameter adaptation, capability authorization and a sandbox/agent scaffold.
+
+It does **not** yet have the model layer, real multimodal perception, live voice interface, real external tool ecosystem, device integrations, physical embodiment, production application, or foundation-model training/inference infrastructure that would make it a working JARVIS assistant.
+
+The gap is not a criticism of the current foundational work. It is the factual distinction between a cognitive substrate and a complete assistant product. The next engineering decisions should be made only after the broad research and independent review, not inferred from fictional capability names or from the existence of an interface class.
+
+## D7. Repository source map (pinned to the audited main commit)
+
+- Main commit: https://github.com/methaneex-oss/MethaneX/commit/4f07d772beae03c99a8dd58b174201a3aa3074b2
+- README: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/README.md
+- Architecture overview: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/docs/ARCHITECTURE.md
+- Master blueprint: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/docs/JARVIS_BRAIN_MASTER_BLUEPRINT.md
+- Memory: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/memory.cpp
+- World model: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/world_model.cpp
+- Causal model: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/causal_model.cpp
+- Reasoning: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/reasoning.cpp
+- Cognitive cycle: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/cognitive_cycle.cpp
+- Perception pipeline: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/perception_pipeline.cpp
+- Capability execution: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/capability_execution.cpp
+- Action authorization: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/action_authorization.cpp
+- Process isolation: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/core/cpp/src/process_isolation.cpp
+- Engineering coordinator: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/engineering/cpp/src/coordinator.cpp
+- Rust runtime: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/runtime/rust/src/lib.rs
+- TypeScript brain contract: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/interfaces/typescript/src/brain.ts
+
