@@ -15,6 +15,8 @@ struct PlanningContext {
     double uncertainty{0.0};
     double resource_budget{0.0};
     double deadline_pressure{0.0};
+    // Confidence in the model-generated predictions used to estimate action value.
+    double prediction_confidence{1.0};
 };
 
 struct PlanningPolicy {
