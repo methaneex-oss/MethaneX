@@ -107,5 +107,52 @@ int main() {
 
     std::filesystem::remove(path, ec);
     std::filesystem::remove(std::filesystem::path(path.string() + ".meta"), ec);
+
+    const auto replay_path = std::filesystem::temp_directory_path() /
+                             "jarvis_phase5_causal_replay.bin";
+    std::filesystem::remove(replay_path, ec);
+    std::filesystem::remove(std::filesystem::path(replay_path.string() + ".meta"), ec);
+    {
+        Brain observed(replay_path);
+        observed.observe(Event{0, 1, "sensor", "observation",
+                               {{"temperature", 20.0}, {"fan", false}}});
+        observed.observe(Event{0, 2, "sensor", "observation",
+                               {{"temperature", 30.0}, {"fan", true}}});
+        observed.observe(Event{0, 3, "sensor", "observation",
+                               {{"temperature", 20.0}, {"fan", true}}});
+        observed.observe(Event{0, 4, "sensor", "observation",
+                               {{"temperature", 30.0}, {"fan", false}}});
+        observed.observe(Event{0, 5, "sensor", "observation",
+                               {{"temperature", 20.0}, {"fan", false}}});
+        observed.observe(Event{0, 6, "sensor", "observation",
+                               {{"temperature", 30.0}, {"fan", false}}});
+        const auto links = observed.causal_links();
+        const auto contradicted = std::find_if(links.begin(), links.end(),
+            [](const CausalLink& link) {
+                return link.cause == "temperature=30.000000" &&
+                       link.effect == "fan=true";
+            });
+        assert(contradicted != links.end());
+        assert(contradicted->contradictions == 2);
+    }
+    {
+        Brain restored(replay_path);
+        const auto links = restored.causal_links();
+        const auto contradicted = std::find_if(links.begin(), links.end(),
+            [](const CausalLink& link) {
+                return link.cause == "temperature=30.000000" &&
+                       link.effect == "fan=true";
+            });
+        assert(contradicted != links.end());
+        assert(contradicted->contradictions == 2);
+        assert(contradicted->strength < 0.5);
+        const auto prediction = restored.simulate(
+            {Belief{"temperature", 30.0, 0.9, 3, 6}}, 1);
+        assert(!prediction.predictions.empty());
+        assert(prediction.predictions.front().key == "fan");
+        assert(std::get<bool>(prediction.predictions.front().value) == false);
+    }
+    std::filesystem::remove(replay_path, ec);
+    std::filesystem::remove(std::filesystem::path(replay_path.string() + ".meta"), ec);
     return 0;
 }
