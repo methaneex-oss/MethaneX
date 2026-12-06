@@ -442,3 +442,272 @@ This dossier is a substantial expansion, not a declaration that all relevant MCU
 The current-model table is a date-stamped landscape snapshot. It should be refreshed against each provider’s live model catalogue and lifecycle page before any selection. Pricing, regional access, terms, retention, rate limits, and hardware requirements are not inferred where the provider has not disclosed them.
 
 The next repository audit must be based on a fresh checkout/state inspection. No current implementation claim should be inferred from this research document alone.
+
+
+---
+
+# Research Addendum A — December 2026 industry verification and empirical capability limits
+
+**Addendum date:** 7 December 2026  
+**Purpose:** Correct and extend the first landscape snapshot with model releases and technical evidence verified during the subsequent source pass. The model market changes quickly; this addendum supersedes older model-name examples where newer official documentation is available.
+
+## A1. Current frontier and open-weight model snapshot
+
+The provider landscape is now more diverse than the US-only frontier narrative. The current competition includes US, Chinese, European, and other regional model developers, plus infrastructure firms and specialist labs. The latest model or product surfaced in official sources is listed below. “Latest surfaced” means the newest release or product explicitly located in this research pass, not a guarantee that no newer private or limited-preview model exists.
+
+| Provider | Latest surfaced model/product as of 7 Dec 2026 | Architecture / modality facts disclosed | Availability / openness notes |
+|---|---|---|---|
+| OpenAI | GPT-6.2 Astra and Sol (official page update 17 Nov 2026) | GPT-6 family; frontier reasoning, computer/browser use, coding, cyber and professional work | Proprietary. GPT-6 Astra rollout and safety claims are provider-reported; check the current system card and API model list. |
+| Anthropic | Claude Fable 5.2 and Mythos 5.2 (Nov 2026), plus Haiku 5.5 / Sonnet 5.5 / Opus 5.5 | Proprietary frontier language/reasoning models with published system cards | Proprietary; the system-card index is the strongest public source for dated capability/safety disclosures. |
+| Google DeepMind | Gemini 4 Audio Live / Live Translate (model card updated 2 Dec 2026), Gemini 4 Neon / Hydrogen / Carbon, Gemini Robotics 2.5, Genie 4 | Multimodal, speech, robotics, world-model and science families | Proprietary service models plus Gemma open models; modality-specific cards must be checked. |
+| Meta Superintelligence Labs | Muse Wonder / Muse Wonder Full (Oct 2026), Muse Spark 1.3, Muse Image / Muse Video | Personal/professional agentic models, multimodal reasoning, image/video generation | Product models are not automatically open-weight. Do not infer Llama-family licensing from Meta’s previous open releases. |
+| xAI | Grok 4.3 (reported available through AWS Bedrock, June 2026) | Long-context reasoning and tool-use claims | Proprietary; verify the direct xAI API catalogue and terms separately from Bedrock access. |
+| DeepSeek | DeepSeek V4.1 Flash (10 Sep 2026) | 552B MoE; 8B active parameters for input and 16B for output; native visual understanding; Causal Encoder–Decoder architecture | API availability is verified; open-weight status and deployment rights must be checked against the exact checkpoint/release. |
+| Alibaba / Qwen | Qwen4-35B-A3B (4 Dec 2026) | 35B total / about 3B active sparse MoE; 1M-token context; visual understanding | Official Alibaba Cloud release page calls it the open-source version; exact licence and weight distribution should be checked before commercial use. |
+| Mistral | Mistral Large 4 (weights released after public preview), Voxtral 3, Voxtral Transcribe 3, Mistral Multimodal Embed / Clipstral | Large 4: approximately 1.05T total, 52B active, 1.6B vision encoder, 1M context; Voxtral for speech; Clipstral for image/video/text retrieval | Large 4 uses the Mistral Ecosystem Open-Weight licence (modified MIT); a separate commercial licence is required for a Model-as-a-Service offering. Voxtral 3 was public preview at time of source. |
+| Tencent | Hy4 (released Nov 2026; preceded by an August preview) | Official preview: 770B total / 49B active, >1M context; Hy4 adds visual understanding and long-horizon agent tasks | Open-weight release announced; inspect the exact weights, system card and licence rather than relying on “open-source” marketing wording. |
+| Moonshot AI | Kimi K3.1 Pro (24 Oct 2026) and Kimi K3 (16 Jul 2026) | K3.1 Pro described as 3T-parameter-class with 1M context; K3 described as 2.8T, natively multimodal | Proprietary API/product availability; parameter counts are provider-published and do not reveal active parameter count or full training recipe. |
+| Baidu | ERNIE 5.5 Flash Preview (11 Nov 2026), ERNIE 5.1 GA, ERNIE 5.0 | ERNIE 5.0: 2.4T unified multimodal autoregressive model trained from scratch across text/image/video/audio; ERNIE 5.5 Flash Preview advertises 1M context | Preview/GA status differs by model; benchmark claims are provider-published. |
+| Z.ai | GLM-5.4 (23 Nov 2026) | Loop Transformer: shared layers are iterated to increase computational depth without proportionally increasing parameters; coding/agentic focus | Model API status varies; Z.ai states open weights are planned after safety hardening, so do not treat GLM-5.4 as currently open-weight. |
+| MiniMax | MiniMax M2.5 (12 Feb 2026) | RL-trained agentic/coding/productivity model; provider reports hundreds of thousands of complex environments | API/product release; benchmark claims need independent reproduction. |
+| StepFun | Step 3.5 Flash (12 Feb 2026) | Sparse MoE, 196B total / 11B active; multi-token prediction; open model release | Open model; verify exact licence and checkpoint revision. |
+| Aleph Alpha | Bienenelfe 1.1 (23 Nov 2026) | Sovereign/open-weight model; sparse-attention efficiency work | Open-weight release; confirm licence, supported tasks and deployment package. |
+| NVIDIA | Nemotron 3 Ultra / Nemotron 3.5 family | Nemotron 3 Ultra: 550B total / 55B active hybrid Mamba-Attention MoE; 20T text tokens; SFT, RLVR and multi-teacher on-policy distillation; 1M context | Open checkpoints, datasets and recipes are provided for Nemotron 3 Ultra; licence is checkpoint-specific. |
+| Amazon | Nova 2 Lite, Nova 2 Pro preview, Nova 2 Sonic / Nova 2.5 Sonic and multimodal embeddings | Reasoning, speech-to-speech, multimodal embeddings, 1M context for selected models | Proprietary AWS service; model/region and preview/GA status vary. |
+| Microsoft | MAI-Thinking-1, MAI-Image families, MAI-Voice-1, MAI-Transcribe-1 / 1.5 | Reasoning, image generation, speech synthesis and transcription | Microsoft Foundry service portfolio; lifecycle status and retirement dates matter. |
+| Cohere | Command A+ (May 2026), Transcribe | 218B total / 25B active sparse MoE, image+text input, tool use, 48 languages | Command A+ model docs state Apache 2.0 weights; verify the precise model card and deployment terms. |
+| ByteDance Seed | Seed2.1 Pro/Turbo and Seed2.0; Seed2.0 Lite multimodal | Agentic productivity, coding, document/video understanding; Seed2.0 Lite is described as omni-modal | Commercial API/product availability; benchmark claims are vendor-run unless independently validated. |
+| IBM | Granite 4.2, Granite 4.1 language/vision/speech/embedding/Guardian families | Small dense language models, speech, document vision, embeddings, guardrails | Several models are Apache 2.0; check each checkpoint and card. |
+| Apple | Third-generation Apple Foundation Models (AFM 3 family) | 3B dense on-device model; 20B sparse on-device model activating 1–4B; server models on Private Cloud Compute | Integrated Apple platform family; not a generally downloadable third-party model family. |
+| AI21 Labs | Jamba 2 (Jan 2026) | SSM-Transformer hybrid; 3B and 52B total / 12B active MoE variants | Apache 2.0 model family, per AI21 announcement. |
+| Hugging Face / open ecosystem | 3M+ public models, 1M+ datasets, 1.5M Spaces reported by the Hub in Nov 2026 | Model/dataset hosting, inference, training, evaluation, community research | Platform ecosystem, not a single model provider. Hub popularity is not a quality metric. |
+
+### A1.1 Important interpretation
+
+The frontier is not a single leaderboard. Providers optimise for different combinations of:
+- general reasoning and instruction following;
+- coding and software engineering;
+- tool calling and agentic execution;
+- multimodal perception and generation;
+- speech and real-time interaction;
+- context length and long-horizon work;
+- cost per successful task and inference throughput;
+- local/private deployment and data sovereignty;
+- domain-specific performance and regulatory constraints.
+
+Parameter count must be separated into **total parameters**, **active parameters per token**, and **resident/loaded weights**. MoE models can have trillion-scale total weights but use a much smaller active subset for a token. That improves compute efficiency but creates memory, routing, communication and serving complexity.
+
+## A2. Concrete examples of how current models are actually trained
+
+The following disclosures are unusually useful because they expose parts of the training recipe rather than only naming a model family.
+
+### A2.1 NVIDIA Nemotron 3 Ultra
+
+NVIDIA’s technical report states that Nemotron 3 Ultra has 550B total and 55B active parameters, uses a hybrid Mamba-Attention MoE architecture, and was pretrained on 20T text tokens. The pretraining schedule split the corpus into 15T tokens for broad diversity/domain coverage and 5T tokens of higher-quality material to refine accuracy. The report describes NVFP4 pretraining, 1M-context extension, supervised fine-tuning, unified RL with verifiable rewards across reasoning/agentic/code/safety/usability/chat environments, more than ten specialist teacher models, and multi-teacher on-policy distillation. It also releases base, post-trained and quantized checkpoints plus data and recipes.
+
+This is a concrete example of the modern pipeline:
+1. pretraining corpus construction and staged mixture;
+2. large-scale distributed pretraining;
+3. context-length extension;
+4. supervised instruction/task tuning;
+5. RL against multiple environment/reward types;
+6. specialist teacher models;
+7. student distillation from generated trajectories;
+8. quantized serving and inference optimisation.
+
+NVIDIA reports high throughput relative to selected comparison models, but the report itself shows that benchmark accuracy varies by task and that throughput comparisons use different serving stacks for some baselines. These results should be treated as vendor measurements, not universal hardware-neutral facts.
+
+### A2.2 IBM Granite 4.1 / 4.2
+
+IBM describes a staged training philosophy that prioritises data quality and progressive refinement rather than only increasing raw data volume. Granite 4.1’s language models were trained on approximately 15T tokens, beginning with broad pretraining and progressively annealing toward higher-quality technical, scientific and mathematical data. IBM also releases specialist models for speech, vision, embeddings and Guardian safety detection.
+
+This supports a key point: an enterprise assistant does not need every capability to be concentrated in one giant model. A portfolio of small, task-specific models can reduce inference cost and provide clearer operational boundaries.
+
+### A2.3 Apple Foundation Models 3
+
+Apple’s 2026 technical disclosure describes a family with both on-device and server models. AFM 3 Core Advanced is a 20B sparse model activating 1–4B parameters depending on the request. Its unusual deployment strategy stores the full model weights in flash and loads selected expert weights into DRAM; a lightweight dense block selects experts at the prompt level and periodically reselects them. The design is explicitly optimised for Apple silicon and Private Cloud Compute.
+
+This is a useful counterexample to the assumption that “local AI” means simply putting a conventional dense model entirely into GPU memory. On-device inference can require model architecture, memory hierarchy, scheduling and OS integration to be co-designed.
+
+### A2.4 DeepSeek V4.1 Flash
+
+DeepSeek describes a 552B MoE model with 8B active parameters for input and 16B for output, using a Causal Encoder–Decoder architecture and native visual understanding. DeepSeek also reports a KV-cache footprint reduction to one quarter of HBM and one eighth of SSD storage relative to its previous generation. This illustrates that the economics of an agent are not just parameter count or per-token price: prompt caching, KV-cache size, tool-turn count and long-running session state can dominate total cost.
+
+### A2.5 ERNIE 5.0
+
+Baidu describes ERNIE 5.0 as a 2.4T unified multimodal model trained from scratch with text, image, video and audio mapped into a shared token space and trained through a unified next-group-of-tokens prediction objective. This is a distinct design from a language-only backbone with separate modality adapters. The claim is a vendor disclosure; detailed reproducibility and external validation are separate questions.
+
+### A2.6 Mistral Large 4
+
+Mistral describes Large 4 as a natively multimodal, 1.05T total / 52B active MoE with a 1.6B vision encoder and 1M context. The weights were released after the initial preview under a modified MIT-style Mistral Ecosystem Open-Weight licence. The licence is permissive for many uses but requires a separate commercial licence for businesses operating a Model-as-a-Service offering. “Open-weight” therefore does not mean “no conditions.”
+
+### A2.7 Qwen4-35B-A3B
+
+Alibaba’s 4 December 2026 model release describes a 35B total / approximately 3B active MoE model with a 1M context window and visual understanding. The exact model card, training data, licence, quantization variants and hardware requirements still need to be inspected before any deployment conclusion.
+
+## A3. The practical model lifecycle, in engineering order
+
+| Stage | Work performed | Critical controls / failure modes | Outputs |
+|---|---|---|---|
+| 1. Problem definition | Define target capabilities, languages, modalities, users, environment, latency and safety constraints | Ambiguous objectives; benchmark proxy mismatch | Model/system specification |
+| 2. Data rights and provenance | Collect licensed/public/consented data; record origin and permitted use | Copyright, privacy, consent, PII, jurisdiction, provenance loss | Source manifests and policy decisions |
+| 3. Ingestion and parsing | Parse text, code, images, video, audio, tables and structured data | Parser errors, hidden prompt injection, malformed data, OCR errors | Normalised examples |
+| 4. Filtering and curation | Remove duplicates, spam, low-quality, harmful or irrelevant content; balance data mixture | Over-filtering, distribution bias, data leakage, benchmark contamination | Curated training mixtures |
+| 5. Tokenisation/encoding | Convert text to tokens and non-text modalities to learned representations | Tokenizer inefficiency, language imbalance, temporal/spatial information loss | Token IDs and modality tensors |
+| 6. Architecture and initialisation | Choose dense, MoE, hybrid, state-space, multimodal, diffusion, VLA or specialist architecture | Architecture/serving mismatch, poor scaling, memory bottlenecks | Initialised model |
+| 7. Pretraining | Optimise predictive or modality-specific objectives at scale | Training instability, compute waste, data contamination, catastrophic bias | Base checkpoint |
+| 8. Continued pretraining | Extend context, add domain data or modalities, adapt to new distributions | Forgetting, domain overfitting, loss of general capabilities | Adapted base checkpoint |
+| 9. SFT | Train on instruction-response demonstrations, tool traces, coding examples, task formats | Low-quality synthetic data, style imitation without competence | Instruction-tuned model |
+| 10. Preference optimisation | RLHF, RLAIF, DPO or related preference methods | Reward misspecification, preference bias, sycophancy | Preference-aligned checkpoint |
+| 11. Reinforcement learning | Optimise against verifiers, simulators, tools, code tests or human feedback | Reward hacking, exploitative shortcuts, simulator mismatch | Task-specialised policy |
+| 12. Distillation | Transfer capabilities from teacher models to smaller/cheaper students | Teacher errors, loss of diversity, overfitting to teacher style | Student model |
+| 13. Safety evaluation | Test misuse, prompt injection, autonomy, cyber/bio risks, privacy and refusal | Coverage gaps, eval gaming, rare high-impact failures | Safety report and mitigations |
+| 14. Packaging | Quantize, compile, shard, package tokenizer/config and runtime | Numerical drift, unsupported kernels, licensing mismatch | Deployable artefacts |
+| 15. Serving | Route, batch, cache, stream, schedule and scale inference | Tail latency, outages, cache leakage, cost spikes | API/on-device service |
+| 16. Product integration | Connect tools, retrieval, memory, identity, devices and UI | Privilege escalation, tool-result trust, integration defects | Assistant/system |
+| 17. Evaluation and monitoring | Test live task success, drift, cost, safety, latency and regressions | Distribution shift, silent failures, metric gaming | Telemetry and release gates |
+| 18. Maintenance | Version, patch, retrain, deprecate, migrate, rollback and delete | Model retirement, supply-chain compromise, stale memory | Controlled lifecycle |
+
+### A3.1 Four different forms of adaptation
+
+| Technique | Changes model weights? | Persistent user-specific information? | Typical use | Main limitation |
+|---|---|---|---|---|
+| Prompt engineering / context assembly | No | Only while included in context | Instructions, examples, temporary task state | Context length, prompt injection, no durable learning |
+| RAG / retrieval | No | Data is stored outside model weights | Ground answers in files, knowledge bases and live data | Retrieval misses, stale documents, source conflicts |
+| Fine-tuning / LoRA / QLoRA | Yes (full or adapter weights) | Not inherently | Change task behaviour, domain vocabulary, output format | Cost, forgetting, data quality and eval burden |
+| Reinforcement learning | Yes | Not inherently | Optimise behaviour from reward signals and environments | Reward hacking, instability, hard-to-specify objectives |
+| External memory | No, unless combined with training | Yes, in an external store | Remember facts/events/preferences and task history | Poisoning, privacy, incorrect updates and deletion complexity |
+
+A robust personal assistant normally needs explicit memory and retrieval before it needs to fine-tune a base model on private personal data. Private user memory should not silently become global training data.
+
+## A4. Empirical limits: what the benchmarks actually say
+
+The 2026 Stanford AI Index is a broad, useful benchmark snapshot, but its technical chapter is largely reporting 2025 and early-2026 performance. It must not be presented as a December 2026 live leaderboard.
+
+### A4.1 Computer and web agents
+
+- OSWorld is a real desktop environment with 369 tasks across operating systems and applications. The Stanford report records a leading model score of 66.3% against a 72.35% human baseline in the report’s comparison window.
+- WebArena tests long-horizon web tasks and checks whether the target state was actually achieved. The AI Index reports 74.3% success against a 78.2% human baseline in early 2026.
+- These results show major progress, but also demonstrate why “can use a browser” is not equivalent to reliable unattended computer operation. Benchmarks do not cover every website, login flow, payment, account state, irreversible action, or adversarial prompt-injection scenario.
+
+### A4.2 Physical robotics
+
+- The AI Index reports robots succeed in only about 12% of real household tasks, while simulated RLBench manipulation reaches 89.4%.
+- In the 2025 BEHAVIOR-1K held-out evaluation, the leading team’s full task success rate was 12.4%; the Q-score was about 26%, indicating partial progress but poor full completion.
+- Humanoid company milestones are still dominated by structured pilots and future-tense claims. Industrial pilot hours do not establish safe, general home assistance.
+
+### A4.3 Benchmark quality and deployment gap
+
+A 2026 open-access review of 15 agent benchmarks found that none of the reviewed benchmarks integrated security or safety into their primary scoring, none included cost-efficiency in their primary evaluation protocol, and 13/15 relied exclusively on binary success measures. This is a serious problem for a JARVIS-class system: a benchmark can report a completed task even when the path was unsafe, expensive, brittle, unauditable or outside the user’s authorization.
+
+### A4.4 Video and world-model evidence
+
+The AI Index notes that modern video models are beginning to display zero-shot behaviours related to visual reasoning and physical dynamics, but specialised systems still outperform them on most individual tasks. VBench-2.0 scores for tested models in early 2026 remained below 67%, and complex stories and consistent object/scene dynamics remained difficult. Visual realism is not proof of a physically correct, action-conditioned world model.
+
+## A5. Expanded industry map: companies, layers and ecosystems
+
+The industry should be understood as a stack of interacting markets, not as a contest between chatbots.
+
+### A5.1 Frontier and general-purpose model labs
+
+OpenAI, Anthropic, Google DeepMind, xAI, Meta Superintelligence Labs, DeepSeek, Alibaba/Qwen, Moonshot/Kimi, Z.ai/GLM, Mistral, Baidu/ERNIE, Tencent/Hunyuan, ByteDance Seed, MiniMax, StepFun, IBM, Cohere, AI21, Aleph Alpha, NVIDIA and Amazon all contribute models, infrastructure, deployment products or research. Their commercial terms, openness and capabilities vary widely.
+
+### A5.2 Specialist model and application layers
+
+- **Speech/audio:** ElevenLabs, Deepgram, AssemblyAI, Cartesia, OpenAI, Google, Amazon, Microsoft, IBM, Mistral Voxtral and other speech labs.
+- **Image/video generation:** Google Veo/Imagen, OpenAI Sora and image models, Meta Muse Image/Video, Runway, Kling, Seedance, Luma, Black Forest Labs/FLUX, Stability AI and other diffusion/video developers.
+- **Vision/OCR/document intelligence:** Google, Microsoft, IBM Granite Vision/Docling, Mistral OCR/vision, Qwen vision, PaddleOCR, specialist document parsing firms.
+- **Embeddings/reranking/search:** Cohere, Voyage AI, Jina, BGE/BAAI, Nomic, mixedbread, Mistral Multimodal Embed, provider-native embedding APIs.
+- **Agent platforms and harnesses:** OpenAI Agents SDK/API, Anthropic tool use/managed agents, Google Agent Development Kit and Agent Platform, Microsoft Agent Framework, LangGraph, LlamaIndex, Haystack, CrewAI, AutoGen, OpenClaw and other open agent harnesses.
+- **Data and vector/graph stores:** PostgreSQL/pgvector, Redis, Qdrant, Milvus, Weaviate, Chroma, Pinecone, Elasticsearch/OpenSearch, Neo4j, Memgraph, DuckDB, ClickHouse and relational/event-store systems.
+- **Model serving/inference:** vLLM, SGLang, TensorRT-LLM, llama.cpp, Ollama, TGI, MLX, ONNX Runtime, Triton, Ray Serve, Kubernetes and provider-hosted endpoints.
+- **Training and fine-tuning:** PyTorch, JAX, Megatron-LM, NeMo, torchtune, Axolotl, Unsloth, TRL, PEFT, DeepSpeed, FSDP, Ray, Modal and managed cloud training.
+- **Evaluation/observability:** MLflow, Weights & Biases, Arize/Phoenix, LangSmith, Braintrust, Galileo, Ragas, DeepEval, OpenTelemetry, custom trace/replay systems, MLCommons and benchmark suites.
+- **Robotics/embodied AI:** Google DeepMind Robotics, NVIDIA GR00T/Nemotron, Physical Intelligence, Figure, Apptronik, Boston Dynamics, Unitree, AgiBot, 1X, Sanctuary AI, Skild AI, Covariant, Dexterity, Toyota Research Institute, NEURA Robotics, Fourier, UBTECH and other regional robotics companies.
+- **Accelerators and data-centre infrastructure:** NVIDIA GPUs, AMD Instinct, Intel accelerators, Google TPU, AWS Trainium/Inferentia, Microsoft Maia, Cerebras, Groq, Tenstorrent, SambaNova, d-Matrix, Etched, high-speed networking, HBM, storage and liquid cooling.
+- **Cloud and neocloud:** AWS, Azure, Google Cloud, CoreWeave, Nebius, Lambda, Crusoe and regional sovereign-cloud providers.
+
+### A5.3 Open ecosystems and research infrastructure
+
+Hugging Face’s November 2026 report states that the Hub hosts over 3M public models, 1M datasets and 1.5M Spaces. It reports rapid growth in agent-related Spaces and robotics datasets. These figures are platform measurements, not an audit of every model’s quality, licence, data provenance or safety.
+
+Open-source/open-weight infrastructure is essential because it permits reproducible evaluation, local deployment, quantization, adapter training, fine-tuning and community inspection. However, each release must be checked for:
+- model weights;
+- training code;
+- training dataset and provenance;
+- evaluation code and test data;
+- model card/system card;
+- licence and usage restrictions;
+- supported inference runtimes;
+- known safety limitations;
+- provenance and supply-chain integrity.
+
+### A5.4 Model licensing and openness
+
+“Open source,” “open weight,” “open model,” “source available,” and “free API” are not synonyms. A model may expose weights while withholding data and training recipes; it may permit modification but restrict hosted competing services; it may be free to download but expensive to run. The Mistral Large 4 licence illustrates why deployment mode matters: the provider describes the weights as open and permits broad use, while requiring a separate licence for Model-as-a-Service operation.
+
+## A6. Industry evidence: current examples that illuminate architecture
+
+| Example | What it demonstrates | What it does not prove |
+|---|---|---|
+| Apple AFM 3 | Model, hardware memory hierarchy, OS and privacy cloud can be co-designed | That a similar local model can run efficiently on arbitrary hardware |
+| NVIDIA Nemotron 3 Ultra | Pretraining, SFT, RLVR, teacher models, distillation, quantization and inference optimisations form a full model lifecycle | That its vendor benchmark comparisons generalise to every task/hardware |
+| DeepSeek V4.1 Flash | MoE and asymmetric encoder/decoder active parameters; KV-cache economics matter | That a large total parameter count implies frontier performance in all domains |
+| Mistral Large 4 | Large open-weight MoE, multimodality, model licensing and sovereign deployment | That open weights automatically mean unrestricted commercial API hosting |
+| ERNIE 5.0 | Unified multimodal autoregressive training is a real industry direction | That a unified model necessarily outperforms modular systems on every modality |
+| Meta Muse | Personal agent products are being built around model + tools + user experience, not only raw model APIs | That “personal superintelligence” marketing is a verified capability level |
+| Google Gemini Robotics | Generalist VLA and embodied reasoning are advancing | That current robots can reliably handle unstructured domestic tasks |
+| ElevenLabs Realtime | Real-time speech-to-speech can bundle speech recognition, turn-taking, LLM and speech synthesis into one agent interface | That the user’s device and home network will meet advertised latency or quality |
+| Tencent Hy4 / Kimi K3 / Qwen4 | Strong frontier and open-weight development is distributed globally | That one provider’s benchmark ranking can be compared directly with another’s without protocol matching |
+
+## A7. Updated conclusions from the second source pass
+
+1. **The frontier is now globally distributed.** The current landscape includes major US, Chinese, European and regional providers. A JARVIS research programme must not assume a single-country vendor stack.
+2. **The model frontier is increasingly multimodal and agent-oriented.** Models are trained and packaged for voice, vision, video, tool use, coding, long context and environment interaction.
+3. **Training recipes are diverging.** Dense Transformers, MoE, hybrid state-space/attention, looped architectures, unified multimodal models, diffusion and VLA approaches coexist.
+4. **Open weights are increasingly competitive but not uniform in openness.** The actual licence, data transparency, training code and safety disclosures are more important than a marketing label.
+5. **Inference architecture matters as much as model architecture.** KV-cache, active parameters, memory movement, batching, speculative decoding, model routing and device placement determine whether an assistant feels responsive and is affordable.
+6. **Agent evaluation is still structurally weak.** Many public benchmarks measure task completion without safety, cost, permission adherence, maintainability or recovery.
+7. **Physical JARVIS remains much farther away than voice-and-tool JARVIS.** The household robotics gap is still severe.
+8. **A personal assistant should not continuously modify its own production weights.** Memory, retrieval, explicit feedback and controlled offline adaptation are safer and more testable.
+
+## A8. Additional sources for this addendum
+
+49. OpenAI, “GPT-6 Astra: A new generation of intelligence” (updated 17 November 2026): https://openai.com/index/gpt-6-astra/
+50. Anthropic, model system cards index (latest entries November 2026): https://www.anthropic.com/system-cards
+51. Google DeepMind, model cards catalogue (Gemini 4 Audio updated 2 December 2026): https://deepmind.google/models/model-cards/
+52. Meta, “Introducing Muse Spark: Scaling Towards Personal Superintelligence” (8 April 2026): https://ai.meta.com/blog/introducing-model-meta-superintelligence-labs
+53. Meta, current Muse product and model portfolio: https://ai.meta.com/tools/muse/
+54. DeepSeek, “Introducing DeepSeek-V4.1-Flash: smarter, faster, more efficient” (10 September 2026): https://www.deepseek.com/en/news/deepseek-v4-1-flash/
+55. Alibaba Cloud, Qwen4-35B-A3B release entry (4 December 2026): https://www.alibabacloud.com/help/en/model-studio/newly-released-models
+56. Mistral, “Mistral Large 4 (Le Chonk) is now open weight” (October 2026): https://mistral.ai/news/mistral-large-4-oss/
+57. Mistral, Mistral Large 4 model card: https://docs.mistral.ai/models/mistral-large-4
+58. Mistral, release notes (Voxtral 3, Voxtral Transcribe 3, Clipstral, GLM-5.4 availability): https://docs.mistral.ai/resources/release-notes
+59. Tencent, “Tencent Launches Hy4” (4 November 2026): https://www.tencent.com/tencent-launches-hy4-joining-the-ranks-of-the-worlds-leading-open-source-ai-models/
+60. Moonshot AI, Kimi K3.1 Pro model portfolio: https://www.moonshot.ai/
+61. Baidu ERNIE, current research/product portfolio (ERNIE 5.5 Flash Preview, 11 November 2026): https://ernie.baidu.com/research/
+62. Z.ai, “GLM-5.4: Toward Generalized Coding with Our First Loop Transformer” (23 November 2026): https://z.ai/blog/glm-5.4?lang=en
+63. MiniMax, “MiniMax M2.5: Built for Real-World Productivity” (12 February 2026): https://www.minimax.io/news/minimax-m25
+64. StepFun, “Step 3.5 Flash” (12 February 2026): https://static.stepfun.com/blog/step-3.5-flash/
+65. Aleph Alpha, newsroom (Bienenelfe 1.1, 23 November 2026): https://aleph-alpha.com/en/news/
+66. AI21 Labs, “Introducing Jamba 2” (8 January 2026): https://www.ai21.com/blog/introducing-jamba2/
+67. Stanford HAI, “Technical Performance” chapter of the 2026 AI Index: https://hai.stanford.edu/ai-index/2026-ai-index-report/technical-performance
+68. Stanford HAI, 2026 AI Index Technical Performance PDF (OSWorld, WebArena, robotics, video and reasoning): https://hai.stanford.edu/assets/files/ai_index_report_2026_chapter_2_technical.pdf
+69. Kehkashan et al., “From benchmarks to deployment: a comprehensive review of agentic AI evaluation” (24 April 2026): https://doi.org/10.1007/s10462-026-11571-0
+70. Han et al., “Learning to remember: advances in memory mechanisms for large language models” (9 November 2026): https://link.springer.com/article/10.1007/s44336-026-00044-1
+71. Shi, “Continual Learning of Large Language Models: A Comprehensive Survey” (20 November 2025): https://doi.org/10.1145/3735633
+72. “Vision-Language-Action Models for Embodied Artificial Intelligence: A Comprehensive Survey” (26 August 2026): https://doi.org/10.1002/rob.70340
+73. “UltraHorizon: Benchmarking Agent Capabilities in Ultra Long-Horizon Scenarios” (ICML 2026): https://proceedings.mlr.press/v306/luo26ai.html
+74. ElevenLabs, “Introducing Eleven Realtime” (20 October 2026): https://elevenlabs.io/blog/realtime
+75. ElevenLabs, “Introducing Eleven v4” (28 September 2026; updated 23 November): https://elevenlabs.io/blog/eleven-v4
+76. ElevenLabs, changelog for Eleven Realtime and v4 model support: https://elevenlabs.io/docs/changelog
+77. Hugging Face, “State of Open Source on Hugging Face: Fall 2026” (30 November 2026): https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026
+78. IBM Research, “Introducing the IBM Granite 4.1 family of models” (29 April 2026): https://research.ibm.com/blog/granite-4-1-ai-foundation-models
+79. Apple Machine Learning Research, “Introducing the Third Generation of Apple’s Foundation Models” (8 June 2026): https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models
+80. NVIDIA, Nemotron 3 Ultra technical report (June 2026): https://research.nvidia.com/labs/nemotron/Nemotron-3-Ultra/
+81. Amazon, Nova models: https://aws.amazon.com/nova/models/
+82. Cohere, Command A+ model card and specifications: https://docs.cohere.com/docs/command-a-plus
+83. Baidu, “ERNIE 5.0: A 2.4 Trillion-Parameter Unified Multimodal Foundation Model” (6 February 2026): https://ernie.baidu.com/blog/posts/ernie5.0/
+84. Tencent, “Tencent Releases and Open-Sources Tencent Hy4 preview” (28 August 2026): https://www.tencent.com/tencent-releases-and-open-sources-tencent-hy4-preview/
+85. OpenAI, computer-use API guide: https://developers.openai.com/api/docs/guides/tools-computer-use
+86. OWASP, Top 10 for Agentic Applications 2026: https://genai.owasp.org/top-10-for-agentic-applications-2026/
