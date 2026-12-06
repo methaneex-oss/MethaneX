@@ -20,11 +20,15 @@ int main() {
     assert(cycle.adaptation.estimate > 0.5);
     assert(cycle.confidence >= 0.0 && cycle.confidence <= 1.0);
     assert(!cycle.proposals.empty());
-    assert(cycle.adopted <= 1);
+    assert(cycle.adopted == 0);
 
+    // Feedback may update adaptation/fitness and produce proposals, but it
+    // cannot mutate an evolution parameter without candidate execution and
+    // evaluated experiment evidence.
     const auto* parameter = evolution.parameter("forecast");
     assert(parameter != nullptr);
-    assert(parameter->value >= 0.5);
+    assert(parameter->value == 0.5);
+    assert(parameter->observations == 8);
 
     const auto before_invalid = parameter->observations;
     const auto invalid = loop.process(LearningFeedback{"", 1.0, 0.0, 1.0}, adaptation, evolution);
