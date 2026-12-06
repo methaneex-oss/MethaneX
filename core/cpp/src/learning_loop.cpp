@@ -19,14 +19,10 @@ LearningCycle LearningLoop::process(const LearningFeedback& feedback,
     evolution.observe_fitness(feedback.key, std::clamp(feedback.fitness, -1.0, 1.0));
     cycle.proposals = evolution.propose();
 
-    // Adoption is deliberately gated by measured confidence and positive expected gain.
-    // The loop never invents a strategy or bypasses the evolution model's validation.
-    for (const auto& proposal : cycle.proposals) {
-        if (proposal.key != feedback.key || proposal.confidence < 0.75 || proposal.expected_gain <= 0.0)
-            continue;
-        if (evolution.adopt(proposal)) ++cycle.adopted;
-        break;
-    }
+    // A proposal is not evidence that a candidate was executed or improved.
+    // Keep learning and proposal generation separate from adoption. Adoption
+    // must pass through the experiment/controller lifecycle with execution and
+    // evaluation evidence; this feedback-only path cannot supply that evidence.
     return cycle;
 }
 

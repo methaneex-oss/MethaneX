@@ -41,7 +41,8 @@ int main() {
     const auto* parameter = brain.evolution_parameter("forecast");
     assert(parameter != nullptr);
     assert(parameter->observations == 12);
-    assert(parameter->value > 0.5);
+    assert(parameter->value == 0.5);
+    assert(cycle.adopted == 0);
 
     const auto invalid = brain.learn_from_prediction("", Scalar{0.5}, 0.8);
     assert(invalid.adaptation.observations == 0);
@@ -57,7 +58,7 @@ int main() {
     const auto* restored_parameter = restored.evolution_parameter("forecast");
     assert(restored_parameter != nullptr);
     assert(restored_parameter->observations == 12);
-    assert(restored_parameter->value > 0.5);
+    assert(restored_parameter->value == 0.5);
 
     std::filesystem::remove(path, ec);
     std::filesystem::remove(path.string() + ".meta", ec);
