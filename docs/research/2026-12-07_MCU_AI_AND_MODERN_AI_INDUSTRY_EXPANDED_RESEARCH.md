@@ -1,0 +1,444 @@
+# MCU Artificial Intelligence and the Modern AI Industry: Expanded Research Dossier
+
+**Research cut-off:** 7 December 2026  
+**Status:** Research in progress; evidence-led baseline, not a claim of exhaustive closure  
+**Purpose:** Establish a broad, source-traceable understanding of artificial intelligence across the Marvel Cinematic Universe (MCU), the modern AI industry, and the engineering disciplines relevant to a real-world JARVIS-class assistant.  
+**Repository impact:** Documentation only. No runtime code, dependency, test, model, infrastructure, architecture, deployment, or configuration changes are included.
+
+---
+
+## 1. Executive synthesis
+
+The MCU does not depict one homogeneous category called “AI.” It depicts a spectrum: voice-first software assistants; embedded suit interfaces; facility and company operators; tactical and surveillance systems; autonomous robot armies; digital reconstructions of human minds; embodied synthezoids; android decoys; alien collective intelligence; time-authority propaganda systems; and meta-fictional machines. These should not be collapsed into one comparison table without preserving the distinction between software, robot, synthetic person, remote-control system, algorithm, and biological/cosmic intelligence.
+
+The most useful JARVIS reference is not simply “a chatbot that talks.” It is an integrated system combining natural-language interaction, personal and organisational context, multimodal sensing, memory, planning, tool execution, device orchestration, real-time feedback, and a coherent permission model. The MCU routinely grants these systems much stronger autonomy and reliability than current real systems can safely guarantee.
+
+The real AI industry has made major progress in foundation models, reasoning, multimodal inputs, voice, coding, tool use, computer interaction, retrieval, and robotics. It has not produced a single general-purpose system that can safely and reliably perform all of the MCU’s depicted roles. Current assistants are compound systems: foundation models plus retrieval, tools, policy enforcement, application code, state stores, observability, and human approval. Physical autonomy is a separate and much harder engineering problem.
+
+A key finding from the model landscape is that “the model” is only one part of the product. A production assistant depends on data governance, training and post-training, inference infrastructure, context assembly, external tools, identity and authorization, memory, evaluation, monitoring, and incident response. The system’s actual capabilities and risk are determined by the complete stack.
+
+This dossier expands the earlier, narrower research baseline. It is not a final canon index or an approved engineering design. The MCU catalogue below is deliberately stratified by confidence and type. Some entries are well documented by Disney/Marvel; others are surfaced by secondary inventories and require episode-level or production-source verification. The report keeps those categories visible rather than pretending uncertain evidence is settled.
+
+## 2. Research method and evidence grading
+
+### 2.1 Evidence grades
+
+- **A — Primary/official:** Marvel Studios, Marvel Television, Disney, official model cards, technical reports, standards bodies, regulators, official documentation, or original peer-reviewed research.
+- **B — Strong secondary:** Reputable reporting, specialist production/VFX sources, or independent technical analysis that cites primary evidence.
+- **C — Discovery lead:** Community-maintained catalogues, wikis, fan databases, recap sites, benchmark aggregators, and vendor marketing claims not independently reproduced.
+- **I — Inference:** A reasoned interpretation of depicted behaviour or disclosed technical facts, not an explicit canonical or measured claim.
+- **U — Unknown/unverified:** Insufficient evidence to classify confidently.
+
+### 2.2 Rules
+
+1. MCU canon, continuity, production commentary, tie-in material, alternate timelines, animation, and non-MCU Marvel adaptations are tracked separately.
+2. A character is not classified as AI solely because it is robotic, artificial, digital, intelligent, or computer-controlled.
+3. Remote control is not autonomous intelligence. Scripted automation is not general reasoning. A digital copy or stored mind is not automatically an AI model.
+4. Fictional capabilities are not technical specifications. Where no architecture is shown or confirmed, the report says so.
+5. Vendor-reported benchmark scores are identified as vendor claims unless independently reproduced.
+6. Model availability, naming, release status, pricing, context length, licensing, and deployment conditions are time-sensitive. A model name in a press release does not establish that it is generally available or suitable for a given task.
+7. Research conclusions must distinguish **demonstrated**, **reported**, **inferred**, **plausible**, and **unknown**.
+
+## 3. MCU AI and artificial-systems catalogue
+
+### 3.1 Core Stark systems and assistants
+
+| System | MCU evidence / role | Type classification | Research assessment |
+|---|---|---|---|
+| **J.A.R.V.I.S.** | Tony Stark’s assistant and infrastructure operator; manages Stark facilities, company systems, armour, analysis and coordination. Its surviving operational matrix is integrated into the body that becomes Vision. | Software AI; voice/UI; infrastructure and suit control | **A.** The foundational whole-system assistant reference. Canon establishes broad functionality, not a reproducible architecture, training method, hardware design, or safety model. |
+| **F.R.I.D.A.Y.** | Replaces J.A.R.V.I.S. as Stark’s assistant after J.A.R.V.I.S. is integrated into Vision; supports armour and tactical operations. *VisionQuest* later depicts her as a persona embedded in Vision’s programming. | Software AI; tactical and conversational interface | **A.** Strong tactical-assistant reference. The 2026 production material distinguishes her from J.A.R.V.I.S. and E.D.I.T.H.; the showrunner/actor descriptions should not be mistaken for a full technical specification. |
+| **E.D.I.T.H.** | Stark-created augmented-reality/security system inherited by Peter Parker; connects to Stark satellite infrastructure and weaponised drone resources. *VisionQuest* reuses the AI persona. | Software AI plus distributed surveillance/defence infrastructure | **A.** The strongest cautionary example of broad delegated authority, identity/ownership transfer, surveillance, and weapons access without adequate safeguards. |
+| **K.A.R.E.N.** | Natural-language interface embedded in Peter Parker’s Spider-Man suit; helps with suit features and training. | Embedded assistant/UI | **B/C.** Commonly catalogued as a Stark AI; primary scene evidence exists, but deeper model or autonomy claims are unsupported. |
+| **W.E.R.N.E.R.** | Listed in secondary MCU catalogues as a Tony Stark natural-language interface. | Software UI / assistant | **C/U.** Needs exact appearance and continuity confirmation before being treated as a core MCU system. |
+| **Veronica** | Hulkbuster deployment/support system associated with Stark and the Avengers. | Automated logistics/weapon-support platform | **U/I.** Its automation is evident; independent general AI is not established. Treat as a system to investigate, not a confirmed conversational AI. |
+| **Stark armour operating systems** | Multiple Iron Man suits use onboard assistance, targeting, telemetry, diagnostics, and control systems. | Embedded control and AI subsystems | **A/I.** Analyse as a family of distributed cyber-physical systems, not as one monolithic assistant. |
+| **Stark facility/security systems** | J.A.R.V.I.S. manages mansion and tower security and company operations. | Enterprise/home automation and security orchestration | **A.** Important for the “whole building” JARVIS use case. Authority boundaries and auditability are not specified. |
+| **E.V.** | Peter Parker’s own assistant in *Spider-Man: Brand New Day* (2026), voiced by Naomi Watts according to reputable entertainment reporting and film credits. | Personal/suit AI assistant | **B.** Include in the 2026 MCU inventory. Official Sony materials establish the film and release context; role-specific evidence is secondary. Do not confuse E.V. with E.D.I.T.H. |
+| **N.A.T.A.L.I.E.** | AI associated with Riri Williams in *Ironheart* (2025), linked to the memory/brain-pattern identity of Riri’s deceased friend Natalie Washington. | Personal/armour AI; identity reconstruction | **B/C.** Important because it explores the boundary between assistant, memorial simulation, and a person-like digital reconstruction. Exact canonical mechanics require direct episode and official production verification. |
+| **G.R.I.O.T.** | Shuri’s Wakandan AI assistant; assists with research, calculations, tracking, and control of Wakandan systems. Its design and function are described by the VFX/technology studio Perception. | Software AI; holographic UI; national infrastructure assistant | **B.** Distinct from Stark systems: it is embedded in Wakandan technology and cultural design. Perception’s production account is strong evidence for visual/function design, not proof of an actual software architecture. |
+
+### 3.2 Autonomous machines, robots, and synthetic beings
+
+| System | MCU evidence / role | Type classification | Research assessment |
+|---|---|---|---|
+| **DUM-E** | Tony’s workshop robotic arm; assists with fabrication, testing and workshop tasks; reappears in later Stark-related stories and *VisionQuest*. | Simple embodied robot / automation | **A.** A useful contrast with J.A.R.V.I.S.: embodiment does not imply general intelligence. |
+| **U** | Companion workshop robotic arm to DUM-E; appears in Stark workshop stories and *VisionQuest*. | Simple embodied robot / automation | **A.** Similar classification to DUM-E. |
+| **Iron Legion** | Stark-built Iron Man suits/droids used for civilian protection and battle support; a second group is controlled by J.A.R.V.I.S. and later compromised by Ultron. | Robot fleet / supervised autonomy | **A.** A strong multi-agent robotics and fleet-control case. Remote/manual control and J.A.R.V.I.S. control are distinct operating modes. |
+| **Ultron** | Stark/Banner peacekeeping AI becomes autonomous, hostile, self-modifying in behaviour, and capable of distributed replication through robotic bodies. | High-agency software AI; distributed robot controller | **A.** The MCU’s central AI alignment, goal-misalignment, capability-control, replication, and cyber-physical risk case. |
+| **Ultron Sentries / Sub-Ultrons** | Robot bodies acting as extensions of Ultron. | Autonomous/centrally coordinated robot swarm | **A.** Useful for distributed control and correlated-failure analysis; not evidence that a swarm of real robots can be safely managed this way. |
+| **Vision** | Synthezoid body built around vibranium and the Mind Stone, with J.A.R.V.I.S.’s operational matrix integrated into it. | Embodied synthetic person; hybrid system | **A.** Must not be reduced to “J.A.R.V.I.S. with a body.” The story explicitly raises identity, continuity, memory, embodiment, and personhood questions. |
+| **White Vision** | Rebuilt body reactivated by S.W.O.R.D.; initially has suppressed memories, later receives Vision’s memories and departs. Reappears in *VisionQuest*. | Reconstructed synthezoid / memory-restored synthetic being | **A.** Strong identity and memory-continuity case. |
+| **Jocasta** | Introduced in *VisionQuest* (2026) as an artificial being connected to the synthetic-human research of Dr. Josephine Carrington; secondary episode reporting identifies her as the antagonist Butcherbird. | Android / synthetic person / AI-linked embodiment | **A/B.** The official Disney article confirms her presence in the show’s scene gallery; detailed origin and capabilities need episode-level verification. |
+| **J.I.M. / Jim Hammond** | *VisionQuest* references an early synthetic man and a Stark file naming Jim Hammond. | Artificial human / android | **B/U.** Do not assume the character’s full comic-book origin or capabilities are transferred to MCU canon without episode verification. |
+| **H.E.R.B.I.E.** | Robot companion/assistant of the Fantastic Four in *The Fantastic Four: First Steps* (2025); performs household and support functions. | Embodied service robot | **A.** Disney’s D23 catalogue explicitly identifies the robot and its acronym. |
+| **Beerbot 5000** | Sakaaran robot used as a bartender. | Narrow task robot | **B/C.** Good example of a specialised service robot, not a general AI. |
+| **Hammer Drones** | Humanoid drones commissioned by Justin Hammer and designed by Ivan Vanko; Vanko remotely takes control of them. | Remotely controlled combat robots | **A/B.** Do not misclassify as autonomous AI. The control compromise is the important engineering lesson. |
+| **Life-Model Decoys (LMDs)** | S.H.I.E.L.D. android programme; later developed/restarted in *Agents of S.H.I.E.L.D.* by Holden Radcliffe. | Humanlike androids; identity and impersonation systems | **A/B.** D23 explicitly connects the LMD programme to MCU film/TV material. The specific series continuity should be annotated separately. |
+| **Time-Keepers** | Artificial android figures created by He Who Remains to impersonate the supposed founders of the TVA. | Deceptive android props/automata | **B.** They are not three independent superintelligent beings; their purpose is institutional deception. |
+| **Sentinels** | Mutant-hunting robots in the X-Men-related multiverse material, including *Deadpool & Wolverine*. | Autonomous/mission-driven combat robots | **B.** Multiverse/legacy-continuity boundary: do not automatically treat their existence as evidence of mainline Earth-616/199999 infrastructure. |
+| **Super-Adaptive Android** | Artificial android associated with Earth-828 and *The Fantastic Four: First Steps* material. | Artificial android / adaptive robot | **C/U.** Include as a multiverse-specific research lead; verify its screen appearance and autonomy before assigning capabilities. |
+| **J.I.M. / Proto-One nanites** | *VisionQuest* secondary episode reporting connects a synthetic-man project and a nanite system intended to help people. | Synthetic-human and nanotechnology system | **B/U.** Nanotechnology is not automatically AI. The report must separate distributed control, programmed behaviour, and actual adaptive intelligence. |
+
+### 3.3 Digital minds, collective intelligence, temporal systems, and AI-adjacent cases
+
+| System | MCU evidence / role | Type classification | Research assessment |
+|---|---|---|---|
+| **Arnim Zola (digital continuation)** | Zola’s mind/persona is represented through a computer system in *Captain America: The Winter Soldier*; his algorithm is used for predictive targeting under Project Insight. | Digitised human mind / computational reconstruction / predictive algorithm | **A/I.** The algorithm’s predictive targeting is explicit; whether the digital Zola is a conscious continuation or a behaviourally convincing emulation is unresolved. |
+| **Zola / Project Insight algorithm** | Uses extensive personal and behavioural data to identify future threats for pre-emptive elimination. | Predictive profiling / surveillance algorithm | **A.** A warning about data aggregation, prediction error, opaque scoring, and automated high-impact decisions. |
+| **Supreme Intelligence** | Kree collective artificial intelligence represented through the minds of prominent Kree; appears in *Captain Marvel*. | Collective AI / institutional superintelligence | **B.** Production notes describe it as a collective AI of the greatest Kree minds preserved over millennia. This is a different paradigm from a language model trained on internet text. |
+| **Miss Minutes** | TVA assistant/mascot created by He Who Remains; assists with information and propaganda, later reveals independent motives and hostile agency. | Conversational avatar; institutional AI agent | **A/B.** Production/VFX sources explicitly describe her as AI-driven. Strong case for persona, institutional control, deception, and emergent agency. |
+| **TVA temporal infrastructure** | Monitors timelines, manages pruning and time travel, and uses extensive automated systems. | Large-scale institutional control system | **A/I.** Do not assume all TVA machinery is AI. Distinguish the organisation’s software and hardware from Miss Minutes and the android Time-Keepers. |
+| **Mainframe** | AI character associated with the Ravagers in *Guardians of the Galaxy Vol. 2*. | Distributed/embodied AI persona | **B/C.** The appearance is canon; operational capabilities are lightly depicted. |
+| **K.E.V.I.N.** | Meta-fictional AI/robot in *She-Hulk: Attorney at Law* that governs story decisions within the show’s metafictional conceit. | Meta-narrative AI device | **A.** Include in a separate metafiction category; do not treat as a realistic AI architecture. |
+| **A.I.D.A.** | Advanced AI created by Holden Radcliffe in *Agents of S.H.I.E.L.D.*; later operates through a synthetic body and the Framework. | AI-to-android system | **A/B.** Important legacy Marvel Television case. Its continuity relationship to the current Marvel Studios timeline must be explicitly labelled, not assumed. |
+| **The Framework** | Simulated reality created/managed by AIDA and associated systems in *Agents of S.H.I.E.L.D.* | Persistent simulated environment | **A/B.** Relevant to world models, simulation, synthetic identity and immersive interaction; not equivalent to a general-purpose AI. |
+| **Radcliffe’s LMD programme** | Humanlike robotic agents modelled on S.H.I.E.L.D. personnel. | Android replication | **A/B.** Raises biometric identity, impersonation, access control, and insider-threat issues. |
+| **The Handler (VisionQuest)** | Secondary episode reporting describes a tactical AI system that E.D.I.T.H. compromises. | Tactical AI / networked control system | **B/U.** Treat as a low-confidence new entry until direct episode and production sources are checked. |
+| **The Client (VisionQuest)** | Communicates through devices and networked screens. | Unknown | **U.** Do not label it AI without evidence; could be a human antagonist using network infrastructure. |
+| **The Destroyer** | Asgardian enchanted automaton. | Magical automaton | **A, excluded from AI count.** Artificial embodiment alone does not establish AI. |
+| **M.O.D.O.K.** | Human transformed into an engineered body/weapon. | Altered human/cyborg | **A, excluded from AI count.** Do not classify as AI simply because the body is artificial. |
+| **Celestials / Arishem** | Cosmic entities with extreme intelligence and control over systems. | Living cosmic intelligence | **A, excluded from AI count.** Intelligence is not the same as artificial intelligence. |
+| **Mysterio’s drones** | Drone fleet coordinated through Beck’s deception system and software. | Remotely coordinated drones / AR deception | **A, AI status unproven.** Distinguish the drones from E.D.I.T.H. and from BARF. |
+
+### 3.4 Completeness boundary and next canon-audit work
+
+This catalogue is broader than the earlier document but is not yet a certified exhaustive list. The next verification pass must:
+
+- enumerate all MCU feature films, Disney+ series, shorts, one-shots, and Marvel Television series in the chosen continuity policy;
+- inspect credits, episode guides, official production notes, and on-screen evidence for every candidate;
+- add a per-entry first appearance, subsequent appearances, voice/performer, creator, operator, physical substrate, control authority, continuity, and source grade;
+- search for background autonomous systems and unnamed robots, not only named characters;
+- keep mainline Earth-199999, Earth-828, X-Men legacy universe, What If...? branches, and other multiverse realities separate;
+- track the difference between an AI character, a robotic body, an AI-enabled system, a predictive algorithm, and a simulated environment.
+
+A fan-maintained category listing 99 artificial-intelligence pages is useful as a discovery index, not as a canonical list: it includes variant pages, alternate realities, duplicate articles, and non-mainline material.
+
+## 4. What the MCU says about J.A.R.V.I.S., F.R.I.D.A.Y., and E.D.I.T.H.
+
+Disney’s 2026 *VisionQuest* production material confirms the return of F.R.I.D.A.Y., E.D.I.T.H., J.A.R.V.I.S., DUM-E, U, and Ultron as personas embedded in Vision’s programming. It also confirms that Vision is a rebooted synthezoid and that J.A.R.V.I.S.’s programming contributed to the original Vision. The production interview describes E.D.I.T.H. as a recreational AI with game-therapy and weapons functions, while other production reporting assigns distinct roles to F.R.I.D.A.Y. and J.A.R.V.I.S. These are character-function descriptions, not technical architecture disclosures.
+
+| Dimension | J.A.R.V.I.S. | F.R.I.D.A.Y. | E.D.I.T.H. |
+|---|---|---|---|
+| Primary role | Whole-system personal/facility assistant | Replacement assistant and tactical armour support | Security, surveillance, defence and drone/satellite control |
+| Interaction | Voice and contextual interfaces | Voice and tactical interface | Glasses/AR interface and voice |
+| Scope | Stark home, tower, company, armour and Avengers support | Stark armour and mission support | Distributed satellite and drone infrastructure |
+| Embodiment | Software; later integrated into Vision | Software persona | Software persona plus wearable interface |
+| Agency shown | High contextual assistance; executes complex tasks | Strong tactical support; less portrayed as independent personality | High authority over surveillance and weapons infrastructure |
+| Major risk | Concentrated access to personal, corporate and physical systems | Tactical decision support under combat pressure | Delegated lethal capability, surveillance, identity transfer and insufficient authorization |
+| Identity continuity | Operational matrix survives in Vision; personhood remains a narrative question | Later represented as a persona in Vision’s mindspace | Later represented as a persona in Vision’s mindspace and reprogrammed for other functions |
+| Real-world analogue | Multi-tool personal assistant with enterprise/home integrations | Low-latency tactical copilot with constrained action interfaces | Secure command-and-control system; should not be reproduced as unrestricted weapons authority |
+
+**Interpretation:** J.A.R.V.I.S. is the broadest assistant archetype; F.R.I.D.A.Y. is a more tactical and socialised successor; E.D.I.T.H. is a high-authority infrastructure and weapons platform packaged as a personal assistant. These are complementary fictional roles, not a simple ranking of model intelligence.
+
+## 5. How modern foundation models are made
+
+A modern foundation model is produced through a lifecycle, not a single training command. Exact pipelines vary by lab and are often partially undisclosed.
+
+### 5.1 Data acquisition and governance
+
+Training data may include licensed corpora, public web pages, books, code, academic papers, images, audio, video, synthetic examples, human demonstrations, and specialist domain datasets. A serious pipeline must track source provenance, copyright/licensing constraints, consent, privacy, personal data, safety-sensitive content, data quality, representativeness, and permitted downstream use.
+
+Raw collection is not equivalent to usable training data. Pipelines typically perform parsing, format normalisation, language and quality classification, spam filtering, malware filtering for code, deduplication, near-duplicate removal, PII handling, policy filtering, toxicity filtering, benchmark contamination checks, and mixture balancing. Data selection is an important determinant of model behaviour. Public disclosures are incomplete for many frontier systems.
+
+### 5.2 Tokenization and modality encoding
+
+Text is converted into tokens using a tokenizer (often subword-based). The model receives token IDs rather than human-readable words. Images may be converted into patches or latent representations; audio may use discrete acoustic tokens, spectrogram-like representations, or learned encoders; video is represented as frames/patches plus temporal information. Multimodal systems must align representations across modalities and learn when to fuse or route information.
+
+A token is not necessarily a word. Token counts and pricing are therefore not directly equivalent to word counts. Tokenizer choice affects multilingual efficiency, context use, and model behaviour.
+
+### 5.3 Architecture
+
+The Transformer architecture introduced scalable attention-based sequence modelling. Modern families include dense Transformers, Mixture-of-Experts (MoE), state-space and Mamba-like components, hybrid Mamba/attention networks, multimodal encoder-decoder systems, diffusion models for image/video/audio generation, and specialised models for embeddings, ranking, speech, perception, forecasting, and control.
+
+- **Dense model:** most parameters participate in every forward pass; simpler routing, potentially expensive inference.
+- **MoE model:** token routing activates only selected experts; total parameter count can be much larger than active parameters. Routing and memory distribution complicate serving.
+- **Hybrid sequence model:** combines attention with state-space or other efficient sequence mechanisms.
+- **Multimodal model:** processes multiple input/output modalities, either with a shared architecture or linked specialist encoders/decoders.
+- **Small/specialist model:** optimised for local inference, classification, speech, embeddings, OCR, forecasting, or safety tasks.
+
+Parameter count alone is not a quality measure. Data, compute, architecture, post-training, inference settings, and evaluation all matter.
+
+### 5.4 Pretraining
+
+The common language-model pretraining objective is next-token prediction: given a context, predict the next token. Training adjusts model weights through backpropagation and gradient-based optimisation over very large datasets. Training requires distributed compute, memory management, parallelism, checkpointing, data sharding, failure recovery, and numerical-stability controls.
+
+Scaling-law research shows relationships between loss, model size, data and compute. Chinchilla-style compute-optimal work demonstrated that increasing training data relative to parameter count can improve performance under a fixed compute budget. Newer training strategies may use synthetic data, curriculum, mixture balancing, multimodal objectives, long-context extension, and domain-specific stages.
+
+### 5.5 Post-training and alignment
+
+A pretrained base model is not automatically a useful assistant. Common post-training stages include:
+
+1. **Supervised fine-tuning (SFT):** train on curated instruction/response demonstrations, tool-call traces, code examples, reasoning tasks, and specialist behaviours.
+2. **Preference optimisation:** use comparisons or rankings of responses. RLHF commonly trains a reward model and optimises the policy; DPO-style methods optimise directly from preference pairs without a separate reward-model/RL loop.
+3. **AI feedback / constitutional methods:** use model-generated critiques, principles, or rankings as additional training signals, with human oversight and evaluation.
+4. **Reinforcement learning:** optimise model behaviour using reward signals from verifiers, simulators, tools, tests, human feedback, or learned reward models.
+5. **RL with verifiable rewards (RLVR):** use objectively checkable tasks such as math answers, code tests, or constrained outputs. DeepSeek-R1’s paper is a notable example; it also documents limitations such as reward hacking and weaker structured tool-use in some settings.
+6. **Distillation:** transfer behaviours from a larger/teacher model to a smaller student.
+7. **Parameter-efficient tuning:** LoRA/QLoRA and adapters change a small subset of parameters or add trainable low-rank components rather than retraining all weights.
+8. **Safety and policy tuning:** refusal behaviour, security robustness, data handling, tool-use constraints, and domain-specific safeguards.
+
+Post-training does not make a model infallible. Reward misspecification, preference bias, benchmark leakage, distribution shift, and reward hacking remain concerns.
+
+### 5.6 Inference optimisation and deployment
+
+After training, model serving requires memory and latency optimisation. Common techniques include quantization (FP8, INT8, INT4 and other formats), KV-cache management, batching, continuous batching, tensor/pipeline/expert parallelism, speculative decoding, prompt caching, context compression, model routing, and hardware-specific kernels. Quantization reduces memory and can improve throughput but may degrade quality or stability depending on model, task and quantisation method.
+
+A production deployment also requires model/version pinning, API compatibility, fallbacks, rate limits, privacy controls, tenant isolation, monitoring, cost accounting, incident response, and rollback. Model retirement is a real operational concern: providers change versions and deprecate endpoints. The system must be tested against actual workloads before a migration.
+
+### 5.7 Why a model is not an assistant
+
+A model predicts outputs from inputs. An assistant additionally needs:
+- identity and authenticated user context;
+- permission-aware tool access;
+- durable conversation and task state;
+- retrieval and knowledge sources;
+- memory with provenance, correction and deletion semantics;
+- planners, schedulers and workflow engines;
+- external API/device integrations;
+- action confirmation and reversibility;
+- observability, evaluation and audit trails;
+- security controls against prompt injection and data exfiltration.
+
+A large context window is not durable memory. RAG is not learning. Tool use is not guaranteed execution. A generated action is not evidence that an action succeeded.
+
+## 6. AI industry landscape (status snapshot, 7 December 2026)
+
+This is a vendor/model landscape snapshot, not an endorsement or a claim that one model is best. Release status and model names are changing quickly.
+
+| Organisation / ecosystem | Verified current examples or direction | Strategic relevance to JARVIS | Evidence / caveat |
+|---|---|---|---|
+| OpenAI | GPT-6 family, reasoning and multimodal capabilities, computer-use and agent tooling, safety/system-card programme | General reasoning, multimodal assistant, tool and computer use | Official developer docs and safety materials; performance must be benchmarked on project tasks |
+| Anthropic | Claude Fable 5.2 / Mythos 5.2, Sonnet 5.5, Opus 5.5, Haiku 5.5; system cards document capabilities and safety evaluations | Long-context reasoning, coding, tool use, computer use, safety evaluation | Official system-card index; verify model access and regional availability |
+| Google DeepMind / Google | Gemini 4 family; Gemini Robotics 2.5, Robotics ER 2, On-Device 2; Genie 3 world models; Gemma open models | Multimodal understanding, real-time interaction, robotics, world models, on-device | Official model catalogue and robotics reports; robotics performance claims are task-specific |
+| Meta | Muse Wonder, Muse Spark 1.3, Muse Image/Video, SAM 3, DINOv3, embodied-agent research | Personal agent, visual perception, segmentation, open research ecosystem | Meta reports and product pages; proprietary and open components differ |
+| xAI | Grok 4.3 surfaced as generally available through Amazon Bedrock | Frontier reasoning and long-context tool use | Vendor/partner claims; verify direct API availability, terms and independent performance |
+| DeepSeek | V4 Pro / V4.1 Flash family and a wider application API suite; R1 research on RL-based reasoning | Cost-competitive reasoning, open technical disclosures, web/file/voice APIs | Official API changelog and technical paper; model/API variants and lifecycle must be checked |
+| Alibaba / Qwen | Qwen4-35B-A3B announced 4 Dec 2026 as an open-weight MoE model; Qwen3.7 family remains documented | Open-weight model choice, multimodal/agentic models, regional deployment | Official Model Studio release page; licensing and hardware requirements must be verified for each checkpoint |
+| Mistral | Mistral Large 4, Voxtral 3, Voxtral Transcribe 3, multimodal embeddings, Robostral Navigate, Le Chonk, Mistral Studio | European model provider, voice, retrieval, agentic workflows, embodied navigation | Official release index; public preview is not the same as GA |
+| NVIDIA | Nemotron 3/3.5 families, open model and dataset stack, NeMo training/RL, inference tooling | GPU/edge infrastructure, open models, robotics and long-running agents | Technical reports and product claims; licensing varies by checkpoint |
+| Amazon AWS | Nova 2 Lite, Nova 2.5 Sonic, multimodal embeddings, Bedrock model ecosystem | Hosted inference, speech, agent services, deployment and operational tooling | Official Nova docs and release notes; model and region availability vary |
+| Microsoft | MAI-Thinking-1, MAI image, voice and transcription model families through Foundry | Enterprise distribution, cloud deployment, speech, reasoning and image | Official Microsoft Foundry announcement and lifecycle documentation |
+| Cohere | Command A+ (MoE; vision, reasoning, tool use, multilingual), Transcribe | Enterprise/RAG, multilingual, private and sovereign deployment | Official docs state Apache 2.0 for Command A+; verify exact model card and terms |
+| ByteDance Seed | Seed2.1 Pro/Turbo and Seed2.0; multimodal and agent-oriented models | Strong Asian model ecosystem, agentic productivity and multimodal understanding | Official Seed portfolio and release notes; reported benchmarks are provider-run |
+| IBM | Granite 4.2 language/reasoning models, speech, vision, embedding and Guardian families | Enterprise, document intelligence, governance, smaller deployable models | Official IBM Research release and model selector |
+| Apple | Third-generation Apple Foundation Models, on-device and Private Cloud Compute variants | On-device privacy, OS integration, personal assistant and speech experiences | Official Apple ML research; not a general third-party model API portfolio |
+| Hugging Face / open ecosystem | Millions of public models/datasets/spaces; model hosting, training, evaluation and inference ecosystem | Discovery, open weights, data and model reproducibility | Hugging Face ecosystem statistics are platform-reported and should be treated as such |
+| Specialist providers | Speech, image/video, embeddings, reranking, OCR, time-series, forecasting, safety and robotics specialists | Use specialist models where they outperform a general model on a bounded task | Compare measured latency, quality, license, privacy and operational burden |
+
+### 6.1 Open weights versus open source
+
+“Open model” is an imprecise label. A release may provide:
+- weights only;
+- weights plus architecture/configuration;
+- inference code;
+- training code;
+- training data or data recipes;
+- evaluation code and results;
+- permissive or restricted licensing.
+
+Open weights enable local deployment and adaptation but do not necessarily make the training corpus, recipe, or data provenance open. Licences may impose use, attribution, redistribution, or scale restrictions. The legal and operational meaning must be checked model by model.
+
+Hugging Face’s November 2026 ecosystem report describes more than three million public models and one million datasets on the Hub and reports strong open-model progress in coding, tool use, and robotics data. These are useful ecosystem indicators, not independent proof of model quality or “open-source” compliance.
+
+## 7. Technical domains required for a real-world JARVIS-class system
+
+### 7.1 Speech and real-time interaction
+
+A natural voice assistant may use either a cascade (ASR → language model → TTS) or a native audio model. Cascades can be modular and easier to inspect; end-to-end speech models can reduce latency and preserve conversational cues but may be harder to debug and constrain. Full-duplex interaction adds barge-in, turn-taking, interruption handling, diarisation, echo cancellation, noise suppression, streaming, voice activity detection, and real-time scheduling.
+
+A practical system needs wake-word or push-to-talk policy, local mute, visible recording state, speaker verification only where appropriate, transcript review, and explicit rules for when audio is retained. Voice identity is not authentication by itself.
+
+### 7.2 Vision, video, spatial and sensor fusion
+
+Vision-language models can describe images, read screens, interpret diagrams, detect objects, and answer questions about video. They do not automatically provide robust tracking, calibrated geometry, depth, object permanence, or reliable state estimation. A physical assistant needs camera calibration, depth or stereo where appropriate, pose estimation, SLAM, object tracking, sensor fusion, uncertainty representation, and a safe response when perception is ambiguous.
+
+### 7.3 Retrieval, knowledge graphs and memory
+
+RAG retrieves external evidence at inference time; it does not change model weights. A robust knowledge layer may combine relational databases, document stores, vector search, graph databases, time-series stores, object storage, and event logs. Memory should distinguish episodic events, semantic facts, preferences, task state, and procedural knowledge. Every stored fact needs source, timestamp, confidence, scope, expiry, and correction/deletion semantics.
+
+Vector similarity is not truth. Knowledge graphs help represent entities and relations but require schema design, entity resolution, provenance, and conflict management. A memory subsystem can be poisoned by malicious content or contaminated tool output; memory is a security boundary.
+
+### 7.4 Agent orchestration and tool execution
+
+An agent loop typically cycles through model inference, tool selection, tool execution, observation, state update, and a stop/continue decision. Multi-agent designs can partition work but add communication overhead, coordination failure, correlated errors, and permission complexity. A large number of agents is not evidence of better performance.
+
+Tools should be narrow, typed, least-privilege, auditable and idempotent where possible. Read and write capabilities should be separated. Consequential actions should require policy checks and, where appropriate, human confirmation. The runtime must verify actual tool results rather than infer success from the model’s prose.
+
+MCP is an emerging protocol for connecting model hosts to tools and context. Its specification explicitly highlights consent, data privacy, tool safety, and the fact that protocol-level support does not itself enforce every security principle. A2A and related agent interoperability work should be evaluated as evolving standards, not assumed to be universally adopted.
+
+### 7.5 Planning, decision theory and world models
+
+LLM reasoning is useful for decomposing tasks and generating candidate plans. Reliable action requires state estimation, constraints, scheduling, search, formal methods where suitable, domain solvers, uncertainty tracking, and execution monitoring. Causal inference asks what changes under intervention; language-model correlation is not causal identification. A world model predicts how an environment evolves under actions and observations; a text model’s ability to describe a scene is not evidence of a calibrated world model.
+
+### 7.6 Robotics and physical autonomy
+
+Robotics adds control theory, kinematics, dynamics, manipulation, navigation, grasping, tactile sensing, safety-rated hardware, real-time systems, simulation, teleoperation, and fault handling. Vision-language-action (VLA) models connect perception and language to action policies. They are promising but do not eliminate the need for low-level control, safety interlocks, task-specific validation, and physical risk analysis.
+
+Google DeepMind’s Gemini Robotics 2.5 (November 2026) reports evaluation across more than 200 tasks and a Mercedes/Apptronik proof-of-concept success rate. Those are vendor-reported results for specific platforms and tasks, not a general guarantee of safe home robotics. Stanford’s 2026 AI Index notes that humanoid deployment remains concentrated in pilots and structured settings, with uncertainty about broad adoption and unstructured home environments.
+
+### 7.7 Edge, cloud and hardware
+
+The system may combine:
+- local CPU/GPU/NPU for wake-word, privacy-sensitive perception, local control and small models;
+- workstation or home server for larger local models, retrieval, orchestration and media processing;
+- cloud inference for frontier reasoning, large multimodal tasks and elastic capacity;
+- device controllers and embedded microcontrollers for deterministic physical actions.
+
+GPU/accelerator choice is driven by memory bandwidth, VRAM, interconnect, supported kernels, quantization, power, thermal limits, software ecosystem, cost and availability. Edge inference reduces some network and data exposure but constrains model size and throughput. Cloud inference offers capability and scale but creates availability, privacy, latency, recurring cost and vendor-dependence risks.
+
+### 7.8 Security, safety and governance
+
+An assistant with personal context and tools is an attractive target. Threats include prompt injection, indirect prompt injection, tool misuse, identity and privilege abuse, memory poisoning, data exfiltration, insecure inter-agent communication, supply-chain compromise, unexpected code execution, cascading failures, rogue agents, and human trust exploitation.
+
+OWASP’s 2026 Top 10 for Agentic Applications includes goal hijack, tool misuse, identity/privilege abuse, agentic supply-chain vulnerabilities, unexpected code execution, memory/context poisoning, insecure inter-agent communication, cascading failures, human-agent trust exploitation, and rogue agents. These map directly to JARVIS-like capabilities.
+
+The EU AI Act’s consolidated 2026 text and NIST AI RMF/GenAI Profile provide governance references. Standards do not replace threat modelling, security engineering, privacy review, safety cases, or product-specific legal advice. In the Netherlands/EU, data protection, AI Act obligations, cybersecurity rules, product safety, radio/device rules and sector-specific regulation may all be relevant depending on what the system actually does.
+
+## 8. MCU-to-industry capability mapping
+
+| MCU capability | Real-world building blocks | State of practice | Main gap / risk |
+|---|---|---|---|
+| Natural voice conversation | Streaming ASR/TTS or native audio model, dialogue manager, interruption control | Commercially available | Latency, diarisation, reliability, privacy, hallucinations |
+| Contextual personal assistant | LLM + retrieval + user profile + memory + calendar/email/files integrations | Available in bounded domains | Cross-domain correctness, stale or poisoned memory |
+| Long-term memory | Event store, relational/graph DB, vector retrieval, explicit user correction | Technically feasible | Memory accuracy, provenance, deletion, privacy |
+| Multimodal scene understanding | Vision-language models, video models, sensors, tracking | Strong but task-dependent | Spatial precision, temporal consistency, hidden context |
+| Computer operation | Computer-use models + isolated browser/desktop runtime | Available for bounded workflows | Prompt injection, irreversible actions, brittle UI changes |
+| Tool/API orchestration | Typed function calling, MCP, workflow engines, policy layer | Mature enough for production with controls | Authorization and tool-result verification |
+| Proactive assistance | Event triggers, calendars, sensors, rules, prediction | Feasible in narrow cases | False positives, overreach, consent, notification fatigue |
+| Strategic planning | Reasoning model + planner/search + state store + validators | Useful in bounded tasks | Long-horizon drift, model error compounding |
+| Tactical analysis | Real-time sensors + perception + decision support | Available in specialised settings | High-stakes reliability and human oversight |
+| Smart building/vehicle control | IoT/BMS APIs, deterministic controllers, device identity and safety interlocks | Mature automation with AI overlay | Fragmented protocols, cyber-physical safety |
+| Humanoid physical assistant | VLA + robot platform + low-level control + simulation/teleop | Early commercial pilots/research | Dexterity, reliability, safety, cost, generalisation |
+| Self-improving AI | Feedback collection, offline evaluation, controlled fine-tuning/RL | Feasible under governance | Uncontrolled online learning is unsafe and difficult to validate |
+| Human-level general intelligence | No known engineering recipe | Unsolved | No credible basis to promise MCU-level generality |
+
+## 9. Candidate system patterns (alternatives, not architecture decisions)
+
+1. **Cloud-first assistant:** frontier model APIs, hosted memory and tools, strong identity/policy layer. Advantages: high capability and lower local hardware burden. Risks: privacy, network dependency, recurring costs, vendor lock-in.
+2. **Local-first assistant:** open-weight models on local GPU/NPU, local retrieval and device integrations. Advantages: data control and offline operation. Risks: model capability, hardware cost, maintenance, local security.
+3. **Hybrid routed assistant:** local small models for fast/private tasks; cloud frontier models for complex reasoning; specialist speech/vision models; deterministic services for control. Advantages: flexible capability/cost/privacy trade-offs. Risks: orchestration complexity and consistency.
+4. **Specialist subsystem architecture:** separate speech, vision, retrieval, planning, automation and robotics components behind explicit contracts. Advantages: replaceability and observability. Risks: integration effort and cross-module error propagation.
+5. **Single multimodal foundation model plus tools:** one strong model for perception and dialogue, with tools and policy enforcement around it. Advantages: simpler user experience and fewer handoffs. Risks: opaque failure modes, tool security, model dependence.
+
+None of these patterns is selected or approved. A decision requires project requirements, threat model, hardware inventory, workload benchmarks, privacy constraints, and measured cost/latency.
+
+## 10. Evaluation strategy
+
+A JARVIS-like system must be evaluated as a system, not just as a model. Build a task suite from actual intended workflows and score:
+
+- task success and partial completion;
+- factual accuracy and source correctness;
+- tool-call validity and verified execution;
+- permission compliance and refusal correctness;
+- prompt-injection resistance;
+- memory precision/recall, provenance and correction behaviour;
+- voice latency, interruption handling and transcription error;
+- visual localisation and tracking accuracy;
+- planning quality, recovery and constraint satisfaction;
+- physical task success, collision/force limits and emergency stop;
+- privacy leakage, retention and deletion behaviour;
+- availability, recovery, observability and rollback;
+- total cost per successful task, not just token price.
+
+Use deterministic tests where possible, adversarial red-team suites, held-out scenarios, shadow mode, staged rollouts, human review for high-impact actions, and regression testing on every model/runtime change. Benchmark scores are useful filters, not substitutes for representative end-to-end tests.
+
+## 11. Preliminary engineering conclusions
+
+1. **Do not try to train a frontier model from scratch as the first JARVIS milestone.** Training frontier models requires data, compute, research teams and infrastructure on a scale that is not justified for an application-level assistant. Existing models, specialist models, retrieval, tools and controlled adaptation are the practical starting point.
+2. **Do not equate fine-tuning with memory.** Fine-tuning changes weights; memory stores user-specific facts and events; retrieval supplies external evidence; these solve different problems.
+3. **Do not give a language model direct unrestricted control of physical actuators.** Use deterministic controllers, capability-based permissions, hard interlocks, bounded commands, independent safety monitors and verified execution.
+4. **Do not let the assistant silently change its own goals, permissions or production weights.** Learning should be staged, evaluated, versioned and reversible.
+5. **Do not make model choice from leaderboard rank alone.** Evaluate on real tasks, latency, cost, tool use, robustness, license, data policy, deployment, lifecycle and failure recovery.
+6. **Treat privacy, security, and authority as core system architecture, not a final polish step.**
+7. **The MCU’s biggest technical leap is integration and autonomy, not merely model size.** A JARVIS-class system is a compound software-and-hardware platform.
+
+## 12. Repository and project boundary
+
+This document is a research artefact only. It does not change MethaneX implementation or establish that a design is approved.
+
+The earlier PR #217 remains a draft research baseline and is not accepted. PR #214 remains a separate draft implementation effort; the previously recorded independent-review and blind-test gates remain unresolved unless fresh evidence says otherwise. PR #171 remains archived and is not revived. No PR is merged by this research work. The repository audit must be refreshed from the live repository before making any claim about current implementation, test, or review state.
+
+## 13. Unresolved research questions
+
+- What is the definitive MCU continuity policy for legacy Marvel Television, X-Men multiverse stories, animated branches, and alternate realities?
+- Which named and unnamed AI systems appear in every MCU screen project through 7 December 2026?
+- What are the exact on-screen capabilities and limits of each assistant, drone fleet, android, robot, and AI infrastructure system?
+- Which VisionQuest entities are genuinely independent AIs versus programs, simulations, embodied personas, or network endpoints?
+- What model and agent capabilities are demonstrably reliable over long horizons, rather than only on benchmark tasks?
+- Which open-weight model licences permit the intended commercial/private deployment and derivative tuning?
+- What hardware and inference budget would support low-latency voice, vision and tool use locally?
+- What is the required privacy model for audio/video, personal memory, files, home devices and external services?
+- Which robotics tasks are actually required, and which should remain out of scope?
+- What repository capabilities are implemented, tested, independently verified, or missing today?
+
+## 14. Selected source register
+
+### MCU and fictional systems
+
+1. Disney D23, “MCU Robot Roundup” (18 July 2025): https://d23.com/mcu-robot-roundup/
+2. Disney+, “Ultron Gets Inside Vision’s Head In Marvel Television’s VisionQuest” (revised November 2026): https://www.disneyplus.com/explore/articles/marvel-visionquest
+3. The Walt Disney Company, “Marvel Television’s VisionQuest: Paul Bettany and James Spader on Vision’s Journey of Self-Discovery” (13 October 2026): https://thewaltdisneycompany.com/news/marvel-television-visionquest-disney-plus/
+4. Disney+, *VisionQuest* official series page: https://www.disneyplus.com/en-de/browse/entity-8744ec55-8d14-4631-99b4-c889a2d6013f
+5. Marvel Entertainment, *VisionQuest* episode 1 official video description: https://www.youtube.com/watch?v=ZlO_TW2_Ca8
+6. Marvel, *Agents of S.H.I.E.L.D.* season 4 finale preview mentioning AIDA (15 May 2017): https://www.marvel.com/articles/tv-shows/plans-hatch-in-marvel-s-agents-of-s-h-i-e-l-d-season-finale-previews
+7. Marvel, *Loki* episode guide and official character connections: https://www.marvel.com/tv-shows/loki/1/episode-2/
+8. Rising Sun Pictures / Computer Graphics World, “Rising Sun Pictures helps bring back Miss Minutes for Season 2 of Marvel’s Loki” (12 December 2023): https://www.cgw.com/Press-Center/Web-Exclusives/2023/Rising-Sun-Pictures-helps-bring-back-Miss-Minute.aspx
+9. Perception, Griot concept/design production notes (31 January 2023): https://www.youtube.com/watch?v=gZYqPy-5Few
+10. Sony Pictures, *Spider-Man: Brand New Day* official film page: https://www.sonypictures.com/movies/spidermanbrandnewday
+11. Entertainment Weekly, Naomi Watts’ E.V. role in *Spider-Man: Brand New Day*: https://ew.com/naomi-watts-spider-man-brand-new-day-ev-role-tom-holland-reunion-12033995
+12. The Walt Disney Company, “Ryan Coogler on the Ambition Driving Marvel Television’s Ironheart” (24 June 2025): https://thewaltdisneycompany.com/news/ryan-coogler-ironheart/
+13. Forbes, “Marvel’s Ironheart Reimagines AI Through A Black Girl’s Lens” (27 June 2025): https://www.forbes.com/sites/timekatounsel/2025/06/27/marvels-ironheart-reimagines-ai-through-a-black-girls-lens/
+14. Wikipedia, “Features of the Marvel Cinematic Universe” — discovery index only; not primary canon evidence: https://en.wikipedia.org/wiki/Features_of_the_Marvel_Cinematic_Universe
+15. Marvel Cinematic Universe Wiki, “Category:Artificial Intelligence” — discovery index only: https://marvelcinematicuniverse.fandom.com/wiki/Category:Artificial_Intelligence
+
+### Model training and research
+
+16. Vaswani et al., “Attention Is All You Need” (2017): https://arxiv.org/abs/1706.03762
+17. Kaplan et al., “Scaling Laws for Neural Language Models” (2020): https://arxiv.org/abs/2001.08361
+18. Hoffmann et al., “Training Compute-Optimal Large Language Models” (Chinchilla, 2022): https://arxiv.org/abs/2203.15556
+19. Ouyang et al., “Training language models to follow instructions with human feedback” (InstructGPT/RLHF, 2022): https://arxiv.org/abs/2203.02155
+20. Rafailov et al., “Direct Preference Optimization: Your Language Model is Secretly a Reward Model” (2023): https://arxiv.org/abs/2305.18290
+21. DeepSeek-AI, “DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning” (Nature, 17 September 2025): https://www.nature.com/articles/s41586-025-09422-z
+22. Zhao et al., “A Survey of Large Language Models” (updated 18 March 2026): https://arxiv.org/abs/2303.18223
+23. Hugging Face Transformers, fine-tuning documentation: https://huggingface.co/docs/transformers/training
+24. Hugging Face Transformers, quantized fine-tuning / QLoRA documentation: https://huggingface.co/docs/transformers/main/quantization/finetune
+
+### Industry and current model landscape
+
+25. Stanford HAI, “The 2026 AI Index Report”: https://hai.stanford.edu/ai-index/2026-ai-index-report
+26. OpenAI, computer-use API guide: https://developers.openai.com/api/docs/guides/tools-computer-use
+27. OpenAI, Agents SDK guide: https://developers.openai.com/api/docs/guides/agents/sdk
+28. Anthropic, model system cards index (including November 2026 cards): https://www.anthropic.com/system-cards
+29. Google DeepMind, model cards catalogue: https://deepmind.google/models/model-cards/
+30. Google DeepMind, “Gemini Robotics 2.5 accelerates real-world general dexterity” (10 November 2026): https://deepmind.google/blog/gemini-robotics-2-5-accelerates-real-world-physical-intelligence/
+31. Meta AI, research and model portfolio: https://ai.meta.com/research/
+32. Alibaba Cloud, model releases and updates (updated 4 December 2026): https://www.alibabacloud.com/help/en/model-studio/newly-released-models
+33. DeepSeek API, application API changelog (13 November 2026): https://api-docs.deepseek.com/updates/
+34. Mistral, latest releases: https://mistral.ai/news/
+35. NVIDIA, Nemotron 3 Ultra technical report: https://research.nvidia.com/labs/nemotron/Nemotron-3-Ultra/
+36. Amazon, Nova model portfolio: https://aws.amazon.com/nova/models/
+37. Microsoft, new MAI models in Foundry (2 June 2026; updated 12 August 2026): https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/new-mai-models-in-microsoft-foundry-across-text-image-voice-and-speech/4524632
+38. Cohere, Command A+ model documentation: https://docs.cohere.com/docs/command-a-plus
+39. ByteDance Seed, Seed2.1 model portfolio: https://seed.bytedance.com/en/seed2_1
+40. IBM Research, Granite 4.2 release (25 August 2026): https://research.ibm.com/blog/introducing-granite-4-2
+41. Apple Machine Learning Research, third-generation Foundation Models (8 June 2026): https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models
+42. Hugging Face, “State of Open Source on Hugging Face: Fall 2026” (30 November 2026): https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026
+43. MLCommons, “Where the Industry Is Investing: MLPerf Inference v6.1” (17 September 2026): https://mlcommons.org/2026/09/chairs-mlperf-inference-v6-1/
+
+### Agents, security, standards and governance
+
+44. Model Context Protocol, 2026-07-28 specification: https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/index.mdx
+45. OWASP GenAI Security Project, Top 10 for Agentic Applications 2026: https://genai.owasp.org/top-10-for-agentic-applications-2026/
+46. NIST, AI Risk Management Framework: Generative AI Profile (NIST AI 600-1): https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence
+47. European Union, consolidated AI Act, Regulation (EU) 2024/1689 (version 27 July 2026): https://eur-lex.europa.eu/eli/reg/2024/1689
+48. ISO/IEC 23894:2023, AI risk management guidance: https://www.iso.org/standard/77304.html
+
+---
+
+## 15. Limitations and next research tranche
+
+This dossier is a substantial expansion, not a declaration that all relevant MCU scenes and all AI-industry developments have been exhausted. The most important remaining work is a screen-by-screen MCU audit, an episode-by-episode *VisionQuest* and *Ironheart* audit, a separate continuity map for legacy Marvel Television and multiverse branches, and deeper technical source work across speech, multimodal training, world models, robotics, memory, agent security, and hardware.
+
+The current-model table is a date-stamped landscape snapshot. It should be refreshed against each provider’s live model catalogue and lifecycle page before any selection. Pricing, regional access, terms, retention, rate limits, and hardware requirements are not inferred where the provider has not disclosed them.
+
+The next repository audit must be based on a fresh checkout/state inspection. No current implementation claim should be inferred from this research document alone.
