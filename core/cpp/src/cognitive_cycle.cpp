@@ -48,8 +48,20 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // independently resolvable by the outcome/learning layer.
     if (!result.context.causal_links.empty()) {
         const auto simulation = brain_.simulate(result.context.beliefs, input.planning_horizon);
+        // Preserve the causal model's ambiguity penalty, then temper it with
+        // persisted outcome error for each stable prediction key. The empirical
+        // reliability factor is an error complement, not a calibrated probability.
+        double reliability_sum = 0.0;
+        std::size_t reliability_count = 0;
+        for (const auto& projected : simulation.predictions) {
+            if (projected.key.empty()) continue;
+            reliability_sum += brain_.prediction_reliability(projected.key);
+            ++reliability_count;
+        }
+        const double feedback_reliability = reliability_count == 0
+            ? 1.0 : reliability_sum / static_cast<double>(reliability_count);
         result.context.prediction_confidence =
-            std::clamp(simulation.confidence, 0.0, 1.0);
+            std::clamp(simulation.confidence * feedback_reliability, 0.0, 1.0);
         const std::string prefix = "cycle." + std::to_string(result.context.observation.event.sequence) + ".";
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
@@ -57,7 +69,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
             const auto prediction = brain_.predict(
                 prefix + projected.key,
                 projected.value,
-                std::clamp(projected.confidence, 0.0, 1.0));
+                std::clamp(projected.confidence, 0.0, 1.0),
+                projected.key);
             if (!prediction.key.empty()) result.context.predictions.push_back(prediction);
         }
     }
