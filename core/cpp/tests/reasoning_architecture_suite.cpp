@@ -70,5 +70,32 @@ int main() {
         {enabled}, {{"system.enabled=true", "system.poisoned=1e9999", 0.9, 1}}, 8);
     assert(overflow_effect.size() == 1);
 
+    const Belief cause_left{"cause.left", true, 0.9, 1, 5};
+    const Belief cause_right{"cause.right", true, 0.9, 1, 6};
+    const std::vector<CausalLink> conflicting_effects{
+        {"cause.left=true", "system.mode=ready", 0.9, 2},
+        {"cause.right=true", "system.mode=blocked", 0.8, 2}
+    };
+    const auto ambiguous = engine.infer({cause_left, cause_right}, conflicting_effects, 1);
+    assert(ambiguous.size() == 2);
+    const auto reversed_ambiguous = engine.infer(
+        {cause_left, cause_right},
+        {conflicting_effects[1], conflicting_effects[0]}, 1);
+    assert(reversed_ambiguous.size() == 2);
+    const auto agreeing_effects = engine.infer(
+        {cause_left, cause_right},
+        {{"cause.left=true", "system.mode=ready", 0.9, 2},
+         {"cause.right=true", "system.mode=ready", 0.8, 2}}, 1);
+    assert(agreeing_effects.size() == 3);
+    assert(agreeing_effects.back().key == "system.mode");
+    assert(agreeing_effects.back().confidence == 0.9);
+    const auto reversed_agreeing_effects = engine.infer(
+        {cause_left, cause_right},
+        {{"cause.right=true", "system.mode=ready", 0.8, 2},
+         {"cause.left=true", "system.mode=ready", 0.9, 2}}, 1);
+    assert(reversed_agreeing_effects.size() == 3);
+    assert(reversed_agreeing_effects.back().confidence == agreeing_effects.back().confidence);
+
+
     return 0;
 }
