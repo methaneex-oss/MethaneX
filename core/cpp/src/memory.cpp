@@ -165,28 +165,50 @@ void Memory::load_metadata() {
     std::uint64_t magic{};
     std::uint64_t count{};
     if (!in.read(reinterpret_cast<char*>(&magic), sizeof(magic)) || magic != kMetadataMagic ||
-        !in.read(reinterpret_cast<char*>(&count), sizeof(count)) || count > kMaxMetadataRecords) {
+        !in.read(reinterpret_cast<char*>(&count), sizeof(count)) ||
+        count > kMaxMetadataRecords || count != metadata_.size()) {
         return;
     }
 
-    std::unordered_map<std::uint64_t, std::size_t> indexes;
-    indexes.reserve(metadata_.size());
-    for (std::size_t i = 0; i < metadata_.size(); ++i) indexes.emplace(metadata_[i].event.sequence, i);
+    struct ParsedMetadata {
+        MemoryTier tier;
+        double salience;
+        double confidence;
+    };
+    std::vector<ParsedMetadata> parsed;
+    parsed.reserve(static_cast<std::size_t>(count));
 
-    for (std::uint64_t i = 0; i < count; ++i) {
+    // Validate the complete sidecar before mutating live memory metadata. The
+    // snapshot must correspond one-for-one and in order with the journal.
+    for (std::size_t i = 0; i < static_cast<std::size_t>(count); ++i) {
         std::uint64_t sequence{};
         MemoryTier tier{};
         double salience{};
         double confidence{};
-        if (!read_metadata_record(in, sequence, tier, salience, confidence)) return;
-        const auto index = indexes.find(sequence);
-        if (index == indexes.end()) continue;
-        auto& record = metadata_[index->second];
-        record.tier = tier;
-        record.salience = salience;
-        record.confidence = confidence;
-        learned_tiers_[record.event.kind][tier_index(tier)] += 1.0;
+        if (!read_metadata_record(in, sequence, tier, salience, confidence) ||
+            sequence != metadata_[i].event.sequence) {
+            return;
+        }
+        parsed.push_back(ParsedMetadata{tier, salience, confidence});
     }
+
+    char trailing_byte{};
+    if (in.read(&trailing_byte, 1) || !in.eof()) return;
+
+    // Build the restored state off to the side so a malformed snapshot cannot
+    // leave a partially applied tier/confidence update.
+    auto restored_metadata = metadata_;
+    std::unordered_map<std::string, std::array<double, 4>> restored_learned_tiers;
+    for (std::size_t i = 0; i < parsed.size(); ++i) {
+        auto& record = restored_metadata[i];
+        record.tier = parsed[i].tier;
+        record.salience = parsed[i].salience;
+        record.confidence = parsed[i].confidence;
+        restored_learned_tiers[record.event.kind][tier_index(record.tier)] += 1.0;
+    }
+
+    metadata_.swap(restored_metadata);
+    learned_tiers_.swap(restored_learned_tiers);
 }
 
 bool Memory::persist(const Event& event) const {
