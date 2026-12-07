@@ -57,18 +57,19 @@ int main() {
     assert(snapshot.self_state.health.execution < 1.0);
     assert(snapshot.self_state.workload > 0.0);
 
-    brain.observe(Event{0, 2, "sensor", "observation", {{"temperature", 20.0}}});
+    const auto second_observation = brain.observe(Event{0, 2, "sensor", "observation", {{"temperature", 20.0}}});
+    const auto second_sequence = second_observation.event.sequence;
     const auto updated_world_fact = brain.world().query("sensor", "temperature");
     assert(updated_world_fact.has_value());
     assert(updated_world_fact->first_sequence == 1);
-    assert(updated_world_fact->updated_sequence == 2);
+    assert(updated_world_fact->updated_sequence == second_sequence);
     assert(updated_world_fact->observations == 2);
 
     Brain restored_brain(path);
     const auto replayed_world_fact = restored_brain.world().query("sensor", "temperature");
     assert(replayed_world_fact.has_value());
     assert(replayed_world_fact->first_sequence == 1);
-    assert(replayed_world_fact->updated_sequence == 2);
+    assert(replayed_world_fact->updated_sequence == second_sequence);
     const auto restored = restored_brain.snapshot();
     assert(restored.self_state.active_goals.size() == 1);
     assert(restored.self_state.active_goals.front().id == "g1");
