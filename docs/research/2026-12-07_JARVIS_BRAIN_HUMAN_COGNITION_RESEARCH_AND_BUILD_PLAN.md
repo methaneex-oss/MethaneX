@@ -1143,7 +1143,7 @@ The public `tier_of()` method read `learned_tiers_` without locking, while `prom
 
 ### Correction implemented
 
-Current PR #223 head: `5c931624dc10798816c8b18ec246fb2dfcf28c3d`.
+Current PR #223 head: `a46e40ba1c3a8cef39d9416cc4fc99ef902120c5`, stacked on PR #222's atomic metadata recovery head.
 
 - Public `tier_of()` now acquires a shared lock.
 - Private `tier_of_unlocked()` supports `append()`, which already holds the exclusive lock; this avoids recursive locking.
@@ -1151,10 +1151,10 @@ Current PR #223 head: `5c931624dc10798816c8b18ec246fb2dfcf28c3d`.
 
 ### Exact-head verification
 
-- Native Brain Build: PASS — `47928930727`.
-- JARVIS Brain Tests: PASS — `47928930596`; standard and sanitizer jobs each passed 45/45.
-- Brain CI: PASS — `47928930609`; native and ASan/UBSan jobs each passed 45/45.
-- Brain ThreadSanitizer: PASS — `47928930726`; 44/44 passed, with process-isolation suite excluded by workflow configuration.
+- Native Brain Build: PASS — `47932711677`.
+- JARVIS Brain Tests: PASS — `47932711648`; standard and sanitizer jobs each passed 45/45.
+- Brain CI: PASS — `47932711696`; native and ASan/UBSan jobs each passed 45/45.
+- Brain ThreadSanitizer: PASS — `47932711694`; 44/44 passed, with process-isolation suite excluded by workflow configuration.
 - The concurrency regression passes and TSan reports no data race.
 
 ### Status and boundaries
