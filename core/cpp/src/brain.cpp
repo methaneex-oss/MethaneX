@@ -199,6 +199,10 @@ void Brain::replay(const Event& event) {
 Observation Brain::observe(Event event) { std::unique_lock lock(mutex_); event.timestamp_ns = event.timestamp_ns == 0 ? now_ns() : event.timestamp_ns; const auto previous = memory_.recent(1); const double novelty = compute_novelty(event, previous); event.sequence = memory_.append(event); if (event.sequence == 0) return Observation{}; ++state_.events_seen; state_.cycle = event.sequence; replay(event); state_.novelty = novelty; sync_self_state(); return Observation{std::move(event), novelty}; }
 double Brain::learn(const Evidence& evidence) { std::unique_lock lock(mutex_); if (evidence.key.empty()) return 0.0; const double reliability = std::clamp(evidence.reliability, 0.0, 1.0); Event event{0, now_ns(), evidence.source, "learning", {{evidence.key, evidence.value}, {"reliability", reliability}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return 0.0; ++state_.events_seen; state_.cycle = event.sequence; replay(event); sync_self_state(); if (const auto* metric = knowledge_.source_metric(evidence.source)) return metric->reliability; return reliability; }
 std::vector<Belief> Brain::beliefs() const { std::shared_lock lock(mutex_); std::vector<Belief> result; result.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) result.push_back(belief); return result; }
+Prediction Brain::predict(std::string key, Scalar value, double confidence) {
+    return predict(std::move(key), std::move(value), confidence, {});
+}
+
 Prediction Brain::predict(std::string key, Scalar value, double confidence, std::string learning_key) {
     std::unique_lock lock(mutex_);
     if (key.empty()) return Prediction{};
