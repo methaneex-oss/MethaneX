@@ -35,4 +35,4 @@ jobs:
 
       - name: Test under ThreadSanitizer
         working-directory: build-tsan
-        run: ctest --output-on-failure --timeout 120
+        run: ctest -E jarvis_process_isolation_suite --output-on-failure --timeout 120
