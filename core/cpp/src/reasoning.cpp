@@ -19,6 +19,30 @@ std::optional<ParsedLink> parse_link_side(const std::string& side) {
     if (separator == std::string::npos || separator == 0) return std::nullopt;
     const auto key = side.substr(0, separator);
     const auto encoded = side.substr(separator + 1);
+    if (encoded == "n:") return ParsedLink{key, std::monostate{}};
+    if (encoded == "b:true") return ParsedLink{key, true};
+    if (encoded == "b:false") return ParsedLink{key, false};
+    if (encoded.starts_with("s:")) return ParsedLink{key, encoded.substr(2)};
+    if (encoded.starts_with("i:")) {
+        try {
+            std::size_t used = 0;
+            const auto integer = std::stoll(encoded.substr(2), &used);
+            if (used == encoded.size() - 2) {
+                return ParsedLink{key, static_cast<std::int64_t>(integer)};
+            }
+        } catch (...) {}
+        return std::nullopt;
+    }
+    if (encoded.starts_with("d:")) {
+        try {
+            std::size_t used = 0;
+            const auto number = std::stod(encoded.substr(2), &used);
+            if (used == encoded.size() - 2) return ParsedLink{key, number};
+        } catch (...) {}
+        return std::nullopt;
+    }
+
+    // Continue accepting manually authored legacy CausalLink values.
     if (encoded == "null") return ParsedLink{key, std::monostate{}};
     if (encoded == "true") return ParsedLink{key, true};
     if (encoded == "false") return ParsedLink{key, false};

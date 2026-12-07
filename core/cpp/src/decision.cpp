@@ -43,6 +43,7 @@ std::vector<Decision> DecisionEngine::decide(const std::vector<CandidateAction>&
     const double plan_risk = bounded_unit(context.plan_risk);
     const double budget = bounded_nonnegative(context.resource_budget);
     const double deadline_pressure = bounded_unit(context.deadline_pressure);
+    const double prediction_confidence = bounded_unit(context.prediction_confidence);
 
     const double utility_weight = bounded_weight(policy_.utility_weight);
     const double value_weight = bounded_weight(policy_.expected_value_weight);
@@ -59,7 +60,7 @@ std::vector<Decision> DecisionEngine::decide(const std::vector<CandidateAction>&
     result.reserve(actions.size());
     for (const auto& action : actions) {
         const double utility = finite_or_zero(action.utility);
-        const double expected_value = finite_or_zero(action.expected_value);
+        const double expected_value = finite_or_zero(action.expected_value) * prediction_confidence;
         const double risk = bounded_unit(action.risk);
         const double reversibility = bounded_unit(action.reversibility);
         const double resource_cost = bounded_nonnegative(action.resource_cost);

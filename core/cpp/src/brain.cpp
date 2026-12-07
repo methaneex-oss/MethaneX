@@ -30,8 +30,46 @@ void Brain::replay(const Event& event) {
     if (event.kind == "goal_complete") { if (const auto* id = string_value(event.data, "id")) goals_model_.complete(*id); return; }
     if (event.kind == "goal_abandon") { if (const auto* id = string_value(event.data, "id")) goals_model_.abandon(*id); return; }
     if (event.kind == "goal_priority") { if (const auto* id = string_value(event.data, "id")) goals_model_.set_priority(*id, double_value(event.data, "priority")); return; }
-    if (event.kind == "prediction") { const auto* key = string_value(event.data, "key"); const auto value = event.data.find("value"); if (key == nullptr || value == event.data.end()) return; predictions_[*key] = Prediction{*key, value->second, std::clamp(double_value(event.data, "confidence"), 0.0, 1.0), event.sequence, false, 0.0}; return; }
-    if (event.kind == "prediction_outcome") { const auto* key = string_value(event.data, "key"); if (key == nullptr) return; const auto prediction = predictions_.find(*key); if (prediction == predictions_.end()) return; prediction->second.resolved = true; prediction->second.error = std::clamp(double_value(event.data, "error", 1.0), 0.0, 1.0); const auto actual = event.data.find("actual"); if (actual != event.data.end()) if (const auto predicted = std::get_if<double>(&prediction->second.predicted)) if (const auto observed = std::get_if<double>(&actual->second)) adaptation_.observe(*key, *predicted, *observed); return; }
+    if (event.kind == "prediction") {
+        const auto* key = string_value(event.data, "key");
+        const auto value = event.data.find("value");
+        if (key == nullptr || value == event.data.end()) return;
+        const auto* stored_learning_key = string_value(event.data, "learning_key");
+        const std::string learning_key = stored_learning_key != nullptr && !stored_learning_key->empty()
+            ? *stored_learning_key : *key;
+        predictions_[*key] = Prediction{
+            *key, value->second,
+            std::clamp(double_value(event.data, "confidence"), 0.0, 1.0),
+            event.sequence, false, 0.0, learning_key};
+        return;
+    }
+    if (event.kind == "prediction_outcome") {
+        const auto* key = string_value(event.data, "key");
+        if (key == nullptr) return;
+        const auto prediction = predictions_.find(*key);
+        if (prediction == predictions_.end()) return;
+        prediction->second.resolved = true;
+        prediction->second.error = std::clamp(double_value(event.data, "error", 1.0), 0.0, 1.0);
+        const auto* stored_learning_key = string_value(event.data, "learning_key");
+        const std::string learning_key = stored_learning_key != nullptr && !stored_learning_key->empty()
+            ? *stored_learning_key
+            : (prediction->second.learning_key.empty() ? *key : prediction->second.learning_key);
+        const auto actual = event.data.find("actual");
+        if (actual != event.data.end()) {
+            const auto predicted_number = scalar_numeric_value(prediction->second.predicted);
+            const auto observed_number = scalar_numeric_value(actual->second);
+            if (predicted_number.has_value() && observed_number.has_value() &&
+                std::isfinite(*predicted_number) && std::isfinite(*observed_number)) {
+                adaptation_.observe(learning_key, *predicted_number, *observed_number);
+            }
+        }
+        const auto fitness = event.data.find("fitness");
+        if (fitness != event.data.end()) {
+            const double value = double_value(event.data, "fitness");
+            if (std::isfinite(value)) evolution_.observe_fitness(learning_key, std::clamp(value, -1.0, 1.0));
+        }
+        return;
+    }
     if (event.kind == "evolution_evaluated") {
         const auto* id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
@@ -161,11 +199,66 @@ void Brain::replay(const Event& event) {
 Observation Brain::observe(Event event) { std::unique_lock lock(mutex_); event.timestamp_ns = event.timestamp_ns == 0 ? now_ns() : event.timestamp_ns; const auto previous = memory_.recent(1); const double novelty = compute_novelty(event, previous); event.sequence = memory_.append(event); if (event.sequence == 0) return Observation{}; ++state_.events_seen; state_.cycle = event.sequence; replay(event); state_.novelty = novelty; sync_self_state(); return Observation{std::move(event), novelty}; }
 double Brain::learn(const Evidence& evidence) { std::unique_lock lock(mutex_); if (evidence.key.empty()) return 0.0; const double reliability = std::clamp(evidence.reliability, 0.0, 1.0); Event event{0, now_ns(), evidence.source, "learning", {{evidence.key, evidence.value}, {"reliability", reliability}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return 0.0; ++state_.events_seen; state_.cycle = event.sequence; replay(event); sync_self_state(); if (const auto* metric = knowledge_.source_metric(evidence.source)) return metric->reliability; return reliability; }
 std::vector<Belief> Brain::beliefs() const { std::shared_lock lock(mutex_); std::vector<Belief> result; result.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) result.push_back(belief); return result; }
-Prediction Brain::predict(std::string key, Scalar value, double confidence) { std::unique_lock lock(mutex_); if (key.empty()) return Prediction{}; Prediction prediction{std::move(key), std::move(value), std::clamp(confidence, 0.0, 1.0), state_.cycle, false, 0.0}; Event event{0, now_ns(), "brain", "prediction", {{"key", prediction.key}, {"value", prediction.predicted}, {"confidence", prediction.confidence}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return Prediction{}; prediction.created_sequence = event.sequence; predictions_[prediction.key] = prediction; ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); return prediction; }
-bool Brain::resolve_prediction(const std::string& key, const Scalar& actual) { std::unique_lock lock(mutex_); const auto it = predictions_.find(key); if (it == predictions_.end() || it->second.resolved) return false; double error = it->second.predicted == actual ? 0.0 : 1.0; if (const auto predicted = std::get_if<double>(&it->second.predicted)) if (const auto observed = std::get_if<double>(&actual)) error = std::clamp(std::abs(*observed - *predicted), 0.0, 1.0); Event event{0, now_ns(), "brain", "prediction_outcome", {{"key", key}, {"actual", actual}, {"error", error}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return false; it->second.resolved = true; it->second.error = error; if (const auto predicted = std::get_if<double>(&it->second.predicted)) if (const auto observed = std::get_if<double>(&actual)) adaptation_.observe(key, *predicted, *observed); ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); return error == 0.0; }
+Prediction Brain::predict(std::string key, Scalar value, double confidence) {
+    return predict(std::move(key), std::move(value), confidence, {});
+}
+
+Prediction Brain::predict(std::string key, Scalar value, double confidence, std::string learning_key) {
+    std::unique_lock lock(mutex_);
+    if (key.empty()) return Prediction{};
+    if (learning_key.empty()) learning_key = key;
+    Prediction prediction{
+        std::move(key), std::move(value), std::clamp(confidence, 0.0, 1.0),
+        state_.cycle, false, 0.0, std::move(learning_key)};
+    Event event{0, now_ns(), "brain", "prediction",
+                {{"key", prediction.key}, {"learning_key", prediction.learning_key},
+                 {"value", prediction.predicted}, {"confidence", prediction.confidence}}};
+    event.sequence = memory_.append(event);
+    if (event.sequence == 0) return Prediction{};
+    prediction.created_sequence = event.sequence;
+    predictions_[prediction.key] = prediction;
+    ++state_.events_seen;
+    state_.cycle = event.sequence;
+    sync_self_state();
+    return prediction;
+}
+bool Brain::resolve_prediction(const std::string& key, const Scalar& actual) {
+    std::unique_lock lock(mutex_);
+    const auto it = predictions_.find(key);
+    if (it == predictions_.end() || it->second.resolved) return false;
+    const auto predicted_number = scalar_numeric_value(it->second.predicted);
+    const auto observed_number = scalar_numeric_value(actual);
+    double error = scalar_equivalent(it->second.predicted, actual) ? 0.0 : 1.0;
+    if (predicted_number.has_value() && observed_number.has_value()) {
+        if (!std::isfinite(*predicted_number) || !std::isfinite(*observed_number)) return false;
+        error = std::clamp(std::abs(*observed_number - *predicted_number), 0.0, 1.0);
+    }
+    const std::string& learning_key = it->second.learning_key.empty()
+        ? key : it->second.learning_key;
+    Event event{0, now_ns(), "brain", "prediction_outcome",
+                {{"key", key}, {"learning_key", learning_key},
+                 {"actual", actual}, {"error", error}}};
+    event.sequence = memory_.append(event);
+    if (event.sequence == 0) return false;
+    it->second.resolved = true;
+    it->second.error = error;
+    if (predicted_number.has_value() && observed_number.has_value()) {
+        adaptation_.observe(learning_key, *predicted_number, *observed_number);
+    }
+    ++state_.events_seen;
+    state_.cycle = event.sequence;
+    sync_self_state();
+    return error == 0.0;
+}
 const KnowledgeMetric* Brain::knowledge_source(const std::string& source) const noexcept { std::shared_lock lock(mutex_); return knowledge_.source_metric(source); }
 const AdaptiveMetric* Brain::learning_metric(const std::string& key) const noexcept { std::shared_lock lock(mutex_); return adaptation_.metric(key); }
 double Brain::learning_confidence(const std::string& key) const noexcept { std::shared_lock lock(mutex_); return std::clamp(adaptation_.confidence(key), 0.0, 1.0); }
+double Brain::prediction_reliability(const std::string& key) const noexcept {
+    std::shared_lock lock(mutex_);
+    const auto* metric = adaptation_.metric(key);
+    if (metric == nullptr || metric->observations == 0) return 1.0;
+    return std::clamp(1.0 - metric->mean_error, 0.0, 1.0);
+}
 std::vector<std::pair<std::string, Scalar>> Brain::simulate(const std::vector<Belief>& assumptions) const { std::shared_lock lock(mutex_); return causal_.predict(assumptions); }
 SimulationResult Brain::simulate(const std::vector<Belief>& assumptions, std::size_t horizon) const { std::shared_lock lock(mutex_); return causal_.simulate(assumptions, horizon); }
 std::vector<Association> Brain::associations() const { std::shared_lock lock(mutex_); return association_.all(); }

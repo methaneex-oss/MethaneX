@@ -48,14 +48,31 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // independently resolvable by the outcome/learning layer.
     if (!result.context.causal_links.empty()) {
         const auto simulation = brain_.simulate(result.context.beliefs, input.planning_horizon);
+        // Preserve the causal model's ambiguity penalty, then temper it with
+        // persisted outcome error for each stable prediction key. The empirical
+        // reliability factor is an error complement, not a calibrated probability.
+        double reliability_sum = 0.0;
+        std::size_t reliability_count = 0;
+        for (const auto& projected : simulation.predictions) {
+            if (projected.key.empty()) continue;
+            reliability_sum += brain_.prediction_reliability(projected.key);
+            ++reliability_count;
+        }
+        const double feedback_reliability = reliability_count == 0
+            ? 1.0 : reliability_sum / static_cast<double>(reliability_count);
+        result.context.prediction_confidence =
+            std::clamp(simulation.confidence * feedback_reliability, 0.0, 1.0);
         const std::string prefix = "cycle." + std::to_string(result.context.observation.event.sequence) + ".";
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
             if (projected.key.empty()) continue;
+            const double prediction_confidence = std::clamp(
+                projected.confidence * brain_.prediction_reliability(projected.key), 0.0, 1.0);
             const auto prediction = brain_.predict(
                 prefix + projected.key,
                 projected.value,
-                std::clamp(projected.confidence, 0.0, 1.0));
+                prediction_confidence,
+                projected.key);
             if (!prediction.key.empty()) result.context.predictions.push_back(prediction);
         }
     }
@@ -80,7 +97,10 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     const double goal_priority = std::clamp(selected->priority, 0.0, 1.0);
     const double goal_progress = std::clamp(selected->progress, 0.0, 1.0);
     const double threat = std::clamp(brain_.threat().score, 0.0, 1.0);
-    const double uncertainty = std::clamp(self_state.uncertainty, 0.0, 1.0);
+    // Do not let the planner treat expected values as fully trustworthy when the
+    // current causal model has weak predictive support.
+    const double uncertainty = std::clamp(
+        self_state.uncertainty * (1.0 - result.context.prediction_confidence), 0.0, 1.0);
     const double deadline_pressure = std::clamp(input.deadline_pressure, 0.0, 1.0);
 
     const PlanningContext planning_context{
@@ -90,6 +110,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         uncertainty,
         input.resource_budget,
         deadline_pressure,
+        result.context.prediction_confidence,
     };
     result.context.plan = brain_.plan(input.candidate_actions, input.planning_horizon,
                                       planning_context);
@@ -114,6 +135,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         uncertainty,
         threat,
         deadline_pressure,
+        result.context.prediction_confidence,
     };
 
     result.context.decisions = brain_.decision_engine().decide(
@@ -146,10 +168,23 @@ bool CognitiveCycle::resolve_prediction(const std::string& key, const Scalar& ac
 CognitiveFeedbackResult CognitiveCycle::process_outcome(
     const std::optional<std::string>& prediction_key,
     const Scalar& actual,
-    const std::optional<Evidence>& evidence) const {
+    const std::optional<Evidence>& evidence,
+    double fitness) const {
     CognitiveFeedbackResult result;
     if (prediction_key.has_value() && !prediction_key->empty()) {
-        result.prediction_resolved = resolve_prediction(*prediction_key, actual);
+        const auto before = brain_.snapshot().predictions;
+        const auto found = std::find_if(before.begin(), before.end(), [&](const Prediction& prediction) {
+            return prediction.key == *prediction_key && !prediction.resolved;
+        });
+        if (found != before.end()) {
+            result.prediction_correct = scalar_equivalent(found->predicted, actual);
+            result.learning = brain_.learn_from_prediction(*prediction_key, actual, fitness);
+            const auto after = brain_.snapshot().predictions;
+            result.prediction_resolved = std::any_of(
+                after.begin(), after.end(), [&](const Prediction& prediction) {
+                    return prediction.key == *prediction_key && prediction.resolved;
+                });
+        }
     }
     if (evidence.has_value()) {
         result.learned_reliability = learn_from_outcome(*evidence);

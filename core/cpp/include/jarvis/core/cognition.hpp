@@ -24,13 +24,19 @@ struct Prediction {
     std::uint64_t created_sequence{0};
     bool resolved{false};
     double error{0.0};
+    // Stable semantic key shared by related predictions across cognitive cycles.
+    // The unique key above still identifies one independently resolvable prediction.
+    std::string learning_key;
 };
 
 struct CausalLink {
     std::string cause;
     std::string effect;
     double strength{0.5};
+    // Number of observed transitions supporting this exact effect value.
     std::uint64_t observations{0};
+    // Number of transitions with the same cause/effect key but another value.
+    std::uint64_t contradictions{0};
 };
 
 enum class DecisionOutcome : std::uint8_t {
@@ -65,6 +71,8 @@ struct DecisionContext {
     double uncertainty{0.0};
     double threat{0.0};
     double deadline_pressure{0.0};
+    // Confidence in the model-generated predictions used to estimate action value.
+    double prediction_confidence{1.0};
 };
 
 struct Decision {

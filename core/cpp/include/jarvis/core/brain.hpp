@@ -36,6 +36,7 @@
 #include <filesystem>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
@@ -72,23 +73,30 @@ public:
         if (key.empty() || !std::isfinite(fitness)) return cycle;
         const auto prediction_it = predictions_.find(key);
         if (prediction_it == predictions_.end() || prediction_it->second.resolved) return cycle;
-        const auto predicted = std::get_if<double>(&prediction_it->second.predicted);
-        const auto observed = std::get_if<double>(&actual);
-        if (predicted == nullptr || observed == nullptr || !std::isfinite(*predicted) ||
-            !std::isfinite(*observed)) return cycle;
 
-        double error = prediction_it->second.predicted == actual ? 0.0 : 1.0;
-        if (const auto predicted_value = std::get_if<double>(&prediction_it->second.predicted)) {
-            if (const auto actual_value = std::get_if<double>(&actual)) {
-                error = std::clamp(std::abs(*actual_value - *predicted_value), 0.0, 1.0);
-            }
+        const std::string& learning_key = prediction_it->second.learning_key.empty()
+            ? key : prediction_it->second.learning_key;
+        const auto predicted_number = scalar_numeric_value(prediction_it->second.predicted);
+        const auto observed_number = scalar_numeric_value(actual);
+        if ((predicted_number.has_value() && !std::isfinite(*predicted_number)) ||
+            (observed_number.has_value() && !std::isfinite(*observed_number))) return cycle;
+
+        // Integer and floating-point Scalars are both numeric evidence. Other
+        // variants remain categorical and are never silently coerced.
+        double error = scalar_equivalent(prediction_it->second.predicted, actual) ? 0.0 : 1.0;
+        if (predicted_number.has_value() && observed_number.has_value()) {
+            error = std::clamp(std::abs(*observed_number - *predicted_number), 0.0, 1.0);
         }
+
         const auto now_ns = []() noexcept {
             return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count());
         };
+        const double bounded_fitness = std::clamp(fitness, -1.0, 1.0);
         Event outcome{0, now_ns(), "brain", "prediction_outcome",
-                      {{"key", key}, {"actual", actual}, {"error", error}}};
+                      {{"key", key}, {"learning_key", learning_key},
+                       {"actual", actual}, {"error", error},
+                       {"fitness", bounded_fitness}}};
         outcome.sequence = memory_.append(outcome);
         if (outcome.sequence == 0) return cycle;
         prediction_it->second.resolved = true;
@@ -96,24 +104,26 @@ public:
         ++state_.events_seen;
         state_.cycle = outcome.sequence;
 
-        const double bounded_fitness = std::clamp(fitness, -1.0, 1.0);
-        Event fitness_event{0, now_ns(), "learning_loop", "evolution_fitness",
-                            {{"key", key}, {"fitness", bounded_fitness}}};
-        fitness_event.sequence = memory_.append(fitness_event);
-        if (fitness_event.sequence == 0) return cycle;
-        ++state_.events_seen;
-        state_.cycle = fitness_event.sequence;
-
-        cycle = learning_loop_.process(
-            LearningFeedback{key, std::clamp(*predicted, 0.0, 1.0),
-                              std::clamp(*observed, 0.0, 1.0), bounded_fitness},
-            adaptation_, evolution_);
+        if (predicted_number.has_value() && observed_number.has_value()) {
+            cycle = learning_loop_.process(
+                LearningFeedback{learning_key, std::clamp(*predicted_number, 0.0, 1.0),
+                                  std::clamp(*observed_number, 0.0, 1.0), bounded_fitness},
+                adaptation_, evolution_);
+        } else {
+            // Categorical predictions cannot update the numeric adaptive estimator,
+            // but their explicitly supplied fitness still belongs to the evolution
+            // model. The same value is journaled above and replayed on restart.
+            evolution_.observe_fitness(learning_key, bounded_fitness);
+            cycle.proposals = evolution_.propose();
+        }
 
         sync_self_state();
         return cycle;
     }
     std::vector<Belief> beliefs() const;
     Prediction predict(std::string key, Scalar value, double confidence);
+    Prediction predict(std::string key, Scalar value, double confidence,
+                       std::string learning_key);
     bool resolve_prediction(const std::string& key, const Scalar& actual);
     std::vector<std::pair<std::string, Scalar>> simulate(const std::vector<Belief>& assumptions) const;
     SimulationResult simulate(const std::vector<Belief>& assumptions, std::size_t horizon) const;
@@ -156,6 +166,9 @@ public:
     const KnowledgeMetric* knowledge_source(const std::string& source) const noexcept;
     const AdaptiveMetric* learning_metric(const std::string& key) const noexcept;
     double learning_confidence(const std::string& key) const noexcept;
+    // Empirical error complement for reusing feedback across related predictions;
+    // this is not a calibrated probability. No observations are treated neutrally.
+    double prediction_reliability(const std::string& key) const noexcept;
     const StrategyParameter* evolution_parameter(const std::string& key) const noexcept {
         std::shared_lock lock(mutex_);
         return evolution_.parameter(key);

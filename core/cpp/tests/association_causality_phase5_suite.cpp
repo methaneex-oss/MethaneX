@@ -1,8 +1,10 @@
 #include "jarvis/core/association_model.hpp"
 #include "jarvis/core/brain.hpp"
 #include "jarvis/core/causal_model.hpp"
+#include "jarvis/core/reasoning.hpp"
 
 #include <cassert>
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 
@@ -34,6 +36,142 @@ int main() {
     const auto bounded = causal.simulate({Belief{"temperature", 30.0, 0.95, 2, 2}}, 100);
     assert(bounded.depth == 8);
 
+    // Repeated counterevidence for the same cause/effect key must reduce
+    // confidence in the old outcome and allow the alternative to dominate.
+    const std::vector<Belief> contradictory_before{
+        {"temperature", 20.0, 0.9, 2, 3},
+        {"fan", true, 0.9, 2, 3},
+    };
+    const std::vector<Belief> contradictory_after{
+        {"temperature", 30.0, 0.95, 3, 4},
+        {"fan", false, 0.9, 3, 4},
+    };
+    causal.observe_transition(contradictory_before, contradictory_after);
+    causal.observe_transition(contradictory_before, contradictory_after);
+    const auto revised = causal.simulate({Belief{"temperature", 30.0, 0.95, 3, 4}}, 1);
+    assert(!revised.predictions.empty());
+    assert(revised.predictions.front().key == "fan");
+    assert(std::get<bool>(revised.predictions.front().value) == false);
+    const auto revised_links = causal.links();
+    const auto old_link = std::find_if(revised_links.begin(), revised_links.end(),
+        [](const CausalLink& link) {
+            return link.cause == "temperature=d:30" &&
+                   link.effect == "fan=b:true";
+        });
+    assert(old_link != revised_links.end());
+    assert(old_link->contradictions == 2);
+    assert(old_link->strength < 0.5);
+
+    // Balanced evidence for two outcomes must not produce an arbitrary
+    // prediction based on link insertion or unordered-container iteration.
+    CausalModel ambiguous;
+    const std::vector<Belief> cause_true{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2},
+        {"humidity", true, 0.9, 2, 2}};
+    const std::vector<Belief> cause_false{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", false, 0.9, 2, 2},
+        {"humidity", true, 0.9, 2, 2}};
+    const std::vector<Belief> prior_true{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1},
+        {"humidity", true, 0.9, 1, 1}};
+    const std::vector<Belief> prior_false{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", true, 0.9, 1, 1},
+        {"humidity", true, 0.9, 1, 1}};
+    ambiguous.observe_transition(prior_true, cause_true);
+    ambiguous.observe_transition(prior_false, cause_false);
+    ambiguous.observe_transition(prior_true, cause_true);
+    ambiguous.observe_transition(prior_false, cause_false);
+    const auto unresolved = ambiguous.simulate(
+        {Belief{"temperature", 30.0, 0.9, 4, 4}}, 1);
+    assert(!unresolved.predictions.empty());
+    assert(std::none_of(unresolved.predictions.begin(), unresolved.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+    assert(std::any_of(unresolved.predictions.begin(), unresolved.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "humidity"; }));
+    assert(unresolved.confidence < 0.5);
+    CausalModel reversed_order;
+    reversed_order.observe_transition(prior_false, cause_false);
+    reversed_order.observe_transition(prior_true, cause_true);
+    reversed_order.observe_transition(prior_false, cause_false);
+    reversed_order.observe_transition(prior_true, cause_true);
+    const auto reversed_unresolved = reversed_order.simulate(
+        {Belief{"temperature", 30.0, 0.9, 4, 4}}, 1);
+    assert(std::none_of(reversed_unresolved.predictions.begin(),
+        reversed_unresolved.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+    assert(std::abs(reversed_unresolved.confidence - unresolved.confidence) < 1e-9);
+
+    // An ambiguous first-step result must not be used as a premise for a
+    // seemingly certain second-step conclusion.
+    CausalModel no_ambiguous_propagation;
+    const std::vector<Belief> no_status_true{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> no_status_false{
+        {"temperature", 30.0, 0.9, 2, 2}, {"fan", false, 0.9, 2, 2}};
+    const std::vector<Belief> no_status_prior_true{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> no_status_prior_false{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", true, 0.9, 1, 1}};
+    no_ambiguous_propagation.observe_transition(no_status_prior_true, no_status_true);
+    no_ambiguous_propagation.observe_transition(no_status_prior_false, no_status_false);
+    no_ambiguous_propagation.observe_transition(no_status_prior_true, no_status_true);
+    no_ambiguous_propagation.observe_transition(no_status_prior_false, no_status_false);
+    const std::vector<Belief> fan_before{
+        {"temperature", 30.0, 0.9, 4, 4}, {"fan", false, 0.9, 4, 4}};
+    const std::vector<Belief> fan_after{
+        {"temperature", 30.0, 0.9, 5, 5}, {"fan", true, 0.9, 5, 5},
+        {"status", std::string{"ready"}, 0.9, 1, 5}};
+    no_ambiguous_propagation.observe_transition(fan_before, fan_after);
+    const auto no_cascade = no_ambiguous_propagation.simulate(
+        {Belief{"temperature", 30.0, 0.9, 4, 4}}, 2);
+    assert(std::none_of(no_cascade.predictions.begin(), no_cascade.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "status"; }));
+
+    // Distinct doubles that share six decimal places must remain distinct
+    // cause values; lossy decimal formatting would merge these links.
+    CausalModel precise_values;
+    const std::vector<Belief> numeric_before{
+        {"temperature", 0.2, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> numeric_true{
+        {"temperature", 0.3000001, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> numeric_false{
+        {"temperature", 0.3000004, 0.9, 2, 3}, {"fan", false, 0.9, 2, 3}};
+    precise_values.observe_transition(numeric_before, numeric_true);
+    precise_values.observe_transition(numeric_before, numeric_false);
+    const auto precise_prediction = precise_values.simulate(
+        {Belief{"temperature", 0.3000004, 0.9, 2, 3}}, 1);
+    const auto precise_fan = std::find_if(
+        precise_prediction.predictions.begin(), precise_prediction.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+    assert(precise_fan != precise_prediction.predictions.end());
+    assert(std::get<bool>(precise_fan->value) == false);
+
+    // Scalar type tags prevent categorical strings such as "true" from
+    // colliding with boolean values in the causal representation.
+    CausalModel typed_values;
+    const std::vector<Belief> typed_before{
+        {"mode", std::string{"off"}, 0.9, 1, 1}, {"signal", false, 0.9, 1, 1}};
+    const std::vector<Belief> typed_string_after{
+        {"mode", std::string{"true"}, 0.9, 2, 2}, {"signal", true, 0.9, 2, 2}};
+    const std::vector<Belief> typed_bool_after{
+        {"mode", true, 0.9, 2, 3}, {"signal", false, 0.9, 2, 3}};
+    typed_values.observe_transition(typed_before, typed_string_after);
+    typed_values.observe_transition(typed_before, typed_bool_after);
+    const auto string_prediction = typed_values.simulate(
+        {Belief{"mode", std::string{"true"}, 0.9, 2, 2}}, 1);
+    const auto bool_prediction = typed_values.simulate(
+        {Belief{"mode", true, 0.9, 2, 3}}, 1);
+    assert(!string_prediction.predictions.empty());
+    assert(!bool_prediction.predictions.empty());
+    assert(std::get<bool>(string_prediction.predictions.front().value));
+    assert(!std::get<bool>(bool_prediction.predictions.front().value));
+    const auto typed_inference = ReasoningEngine{}.infer(
+        {Belief{"mode", std::string{"true"}, 0.9, 2, 2}}, typed_values.links(), 1);
+    const auto inferred_signal = std::find_if(typed_inference.begin(), typed_inference.end(),
+        [](const Belief& belief) { return belief.key == "signal"; });
+    assert(inferred_signal != typed_inference.end());
+    assert(std::get<bool>(inferred_signal->value));
+
     const auto path = std::filesystem::temp_directory_path() / "jarvis_phase5_association.bin";
     std::error_code ec;
     std::filesystem::remove(path, ec);
@@ -52,5 +190,52 @@ int main() {
 
     std::filesystem::remove(path, ec);
     std::filesystem::remove(std::filesystem::path(path.string() + ".meta"), ec);
+
+    const auto replay_path = std::filesystem::temp_directory_path() /
+                             "jarvis_phase5_causal_replay.bin";
+    std::filesystem::remove(replay_path, ec);
+    std::filesystem::remove(std::filesystem::path(replay_path.string() + ".meta"), ec);
+    {
+        Brain observed(replay_path);
+        observed.observe(Event{0, 1, "sensor", "observation",
+                               {{"temperature", 20.0}, {"fan", false}}});
+        observed.observe(Event{0, 2, "sensor", "observation",
+                               {{"temperature", 30.0}, {"fan", true}}});
+        observed.observe(Event{0, 3, "sensor", "observation",
+                               {{"temperature", 20.0}, {"fan", true}}});
+        observed.observe(Event{0, 4, "sensor", "observation",
+                               {{"temperature", 30.0}, {"fan", false}}});
+        observed.observe(Event{0, 5, "sensor", "observation",
+                               {{"temperature", 20.0}, {"fan", false}}});
+        observed.observe(Event{0, 6, "sensor", "observation",
+                               {{"temperature", 30.0}, {"fan", false}}});
+        const auto links = observed.causal_links();
+        const auto contradicted = std::find_if(links.begin(), links.end(),
+            [](const CausalLink& link) {
+                return link.cause == "temperature=d:30" &&
+                       link.effect == "fan=b:true";
+            });
+        assert(contradicted != links.end());
+        assert(contradicted->contradictions == 2);
+    }
+    {
+        Brain restored(replay_path);
+        const auto links = restored.causal_links();
+        const auto contradicted = std::find_if(links.begin(), links.end(),
+            [](const CausalLink& link) {
+                return link.cause == "temperature=d:30" &&
+                       link.effect == "fan=b:true";
+            });
+        assert(contradicted != links.end());
+        assert(contradicted->contradictions == 2);
+        assert(contradicted->strength < 0.5);
+        const auto prediction = restored.simulate(
+            {Belief{"temperature", 30.0, 0.9, 3, 6}}, 1);
+        assert(!prediction.predictions.empty());
+        assert(prediction.predictions.front().key == "fan");
+        assert(std::get<bool>(prediction.predictions.front().value) == false);
+    }
+    std::filesystem::remove(replay_path, ec);
+    std::filesystem::remove(std::filesystem::path(replay_path.string() + ".meta"), ec);
     return 0;
 }
