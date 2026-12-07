@@ -24,6 +24,9 @@ struct Prediction {
     std::uint64_t created_sequence{0};
     bool resolved{false};
     double error{0.0};
+    // Stable semantic key shared by related predictions across cognitive cycles.
+    // The unique key above still identifies one independently resolvable prediction.
+    std::string learning_key;
 };
 
 struct CausalLink {
