@@ -62,6 +62,8 @@ void test_non_finite_inputs_cannot_poison_attention_policy() {
     assert(std::isfinite(invalid.novelty));
     assert(std::isfinite(invalid.uncertainty));
     assert(std::isfinite(invalid.urgency));
+    assert(invalid.salience == 0.0);
+    assert(invalid.uncertainty == 0.0);
 
     const AttentionPolicy malformed{nan, infinity, -1.0};
     AttentionModel sanitized(malformed);
