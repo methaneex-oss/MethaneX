@@ -1,3 +1,11 @@
+# Test assertions must remain active in Release and RelWithDebInfo configurations.
+# CMake adds NDEBUG for optimized configurations; undefine it for every test target.
+if(MSVC)
+    add_compile_options(/UNDEBUG)
+else()
+    add_compile_options(-UNDEBUG)
+endif()
+
 add_executable(jarvis_brain_contract brain_contract.cpp)
 target_link_libraries(jarvis_brain_contract PRIVATE jarvis_core)
 target_compile_features(jarvis_brain_contract PRIVATE cxx_std_20)
