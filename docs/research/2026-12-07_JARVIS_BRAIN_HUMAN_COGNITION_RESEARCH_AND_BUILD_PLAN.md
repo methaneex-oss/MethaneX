@@ -1297,4 +1297,4 @@ The first ordering-test revision exposed two test-authoring defects, not product
 - The test compared the `Scalar` variant directly with a `double`; corrected to use `std::get<double>()`.
 - A subsequent assertion expected a changed value to win a confidence tie. The existing `WorldModel::observe()` contract instead marks equal-confidence conflicting values disputed and retains the current value. The chronology regression now uses a repeated same-value event and asserts the historical `updated_sequence` remains 2 at sequence 2 and advances to 3 at sequence 3. It no longer assumes or changes conflict-resolution policy.
 
-Latest regression correction commit: `a9e51a7ba95994bb9d5c8c53c3aac593a361adc9`. Current CI for this exact head is still running; no pass is claimed.
+Latest regression correction commit: `a9e51a7ba95994bb9d5c8c53c3aac593a361adc9`. Exact-head CI passed: Native Brain Build run `47935516472`; Brain CI run `47935516435`; JARVIS Brain Tests run `47935516469` (45/45 standard and sanitizer); ThreadSanitizer run `47935516530` (44/44, with the process-isolation suite excluded by workflow configuration).
