@@ -1,9 +1,11 @@
 #include "jarvis/core/reasoning.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <stdexcept>
 #include <unordered_map>
 #include <variant>
 
@@ -30,7 +32,12 @@ std::optional<ParsedLink> parse_link_side(const std::string& side) {
     try {
         std::size_t used = 0;
         const auto number = std::stod(encoded, &used);
-        if (used == encoded.size()) return ParsedLink{key, number};
+        if (used == encoded.size()) {
+            if (!std::isfinite(number)) return std::nullopt;
+            return ParsedLink{key, number};
+        }
+    } catch (const std::out_of_range&) {
+        return std::nullopt;
     } catch (...) {}
     return ParsedLink{key, encoded};
 }
@@ -62,7 +69,7 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
         for (const auto& link : causal_links) {
             const auto cause = parse_link_side(link.cause);
             const auto effect = parse_link_side(link.effect);
-            if (!cause || !effect || link.strength <= 0.0) continue;
+            if (!cause || !effect || !std::isfinite(link.strength) || link.strength <= 0.0) continue;
             const auto known_cause = snapshot.find(cause->key);
             if (known_cause == snapshot.end() || !same_value(known_cause->second, cause->value)) continue;
             if (snapshot.find(effect->key) != snapshot.end()) continue;
