@@ -50,5 +50,19 @@ int main() {
     assert(bounded.size() == 2);
     assert(bounded[1].key == "system.ready");
 
+
+    const Belief cause_left{"cause.left", true, 0.9, 1, 5};
+    const Belief cause_right{"cause.right", true, 0.9, 1, 6};
+    const std::vector<CausalLink> conflicting_effects{
+        {"cause.left=true", "system.mode=ready", 0.9, 2},
+        {"cause.right=true", "system.mode=blocked", 0.8, 2}
+    };
+    const auto ambiguous = engine.infer({cause_left, cause_right}, conflicting_effects, 1);
+    assert(ambiguous.size() == 2);
+    const auto reversed_ambiguous = engine.infer(
+        {cause_left, cause_right},
+        {conflicting_effects[1], conflicting_effects[0]}, 1);
+    assert(reversed_ambiguous.size() == 2);
+
     return 0;
 }
