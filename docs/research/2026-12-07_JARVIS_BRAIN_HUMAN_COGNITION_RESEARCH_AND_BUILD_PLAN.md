@@ -1378,3 +1378,15 @@ Exact-head CI:
 - ThreadSanitizer PASS — `47939181697`, 44/44; `jarvis_process_isolation_suite` excluded only from TSan and retained in Native/ASan/UBSan coverage.
 
 PR #228 remains draft and unmerged. This closes the configured runtime shutdown behavior; it does not establish full runtime reliability, multi-worker execution, or persistence of queued-but-discarded inputs.
+
+---
+
+## Cognitive trigger weight normalization — implemented and exact-head CI verified
+
+**PR #229:** [Prevent overflow in cognitive trigger priority](https://github.com/methaneex-oss/MethaneX/pull/229)
+
+A test-first regression demonstrated that three finite weights at `std::numeric_limits<double>::max()` overflowed both the total-weight denominator and weighted numerator, collapsing a valid all-signals-high priority to zero. The implementation scales each sanitized non-negative weight by the maximum weight before computing the denominator and weighted sum. It preserves relative weights, zero-weight behavior, thresholds and OR-trigger semantics.
+
+Test-first commit: `3a1219ab5de1a2ac1a1634f4890b88c4e2c84746`. Final code/test head: `b8c3093002d1df4d2bc576f0b103f9ce385a16d9`.
+
+Exact-head CI: Native Brain Build PASS (`47939822985`); Brain CI PASS (`47939822892`, native and ASan/UBSan); JARVIS Brain Tests PASS (`47939823026`, 45/45 standard and sanitizer); ThreadSanitizer PASS (`47939822743`, 44/44 with process-isolation integration excluded only from TSan and retained in Native/ASan coverage). PR #229 remains draft/unmerged.
