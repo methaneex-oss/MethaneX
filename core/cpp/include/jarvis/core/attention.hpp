@@ -25,7 +25,7 @@ struct AttentionPolicy {
 
 class AttentionModel {
 public:
-    explicit AttentionModel(AttentionPolicy policy = {}) : policy_(policy) {}
+    explicit AttentionModel(AttentionPolicy policy = {}) noexcept;
 
     AttentionSignal score(const Event& event, double novelty, double strongest_belief) const;
     std::vector<AttentionSignal> focus(const std::vector<Event>& events,
@@ -33,7 +33,7 @@ public:
 
     void reinforce(const AttentionSignal& signal, double reward);
     void suppress(const AttentionSignal& signal, double penalty);
-    void set_policy(AttentionPolicy policy) noexcept { policy_ = policy; }
+    void set_policy(AttentionPolicy policy) noexcept;
     AttentionPolicy policy() const noexcept;
 
 private:
