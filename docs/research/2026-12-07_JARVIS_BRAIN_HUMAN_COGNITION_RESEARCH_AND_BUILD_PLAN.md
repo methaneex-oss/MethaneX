@@ -1404,3 +1404,17 @@ The correction rejects non-finite parsed numeric tokens, rejects numeric parse o
 Test-first commit: `8e325857deed8608b2c180923d27a6643c9f51d6`. Final code/test head: `a677783e2d2dfc4ee2f5f1c4a160f23e5498f39f`.
 
 Exact-head CI: Native Brain Build PASS (`47940399055`); Brain CI PASS (`47940399297`, native and ASan/UBSan); JARVIS Brain Tests PASS (`47940398554`, 45/45 standard and sanitizer); ThreadSanitizer PASS (`47940398648`, 44/44 with process-isolation integration excluded only from TSan and retained in Native/ASan coverage). PR #230 remains draft/unmerged.
+
+---
+
+## Reasoning ambiguity handling — implemented and exact-head CI verified
+
+**PR #232:** [Suppress ambiguous conflicting reasoning effects](https://github.com/methaneex-oss/MethaneX/pull/232), stacked on PR #230.
+
+Source audit found that multiple simultaneously applicable causal links could predict different values for the same effect key. The old inference loop appended both candidates to a frontier, then `known.emplace()` silently retained whichever link appeared first. Reversing link order could therefore change the inferred value.
+
+The correction groups candidates by effect key for each inference step. Conflicting values for the same key are withheld for that step. When links agree, one conclusion is retained with the strongest single link confidence and maximum observation count; evidence is not summed. The loop now stops if a step adds no conclusions. Tests cover conflicting-link order reversal and agreeing-link confidence order independence.
+
+Exact-head CI passed on `a82f318d3a4bcdb48cc24d2ead355362345347f7`: Native Brain Build (`47941438099`); Brain CI (`47941437553`, native and ASan/UBSan); JARVIS Brain Tests (`47941437596`, 45/45 standard and sanitizer); ThreadSanitizer (`47941438129`, 44/44, process-isolation integration excluded only from TSan and retained in Native/ASan coverage). PR #232 remains draft/unmerged and depends on PR #230.
+
+This handles conflicts only among simultaneously applicable candidates in the same inference step. It is not a general contradiction model, causal arbitration framework, or validated causal-discovery system.
