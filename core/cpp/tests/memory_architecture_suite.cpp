@@ -1,10 +1,12 @@
 #include "jarvis/core/memory.hpp"
 
+#include <atomic>
 #include <cassert>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 
 using namespace jarvis::core;
 
@@ -95,5 +97,37 @@ int main() {
     }
     std::filesystem::remove(corrupt_path, ec);
     std::filesystem::remove(corrupt_metadata_path, ec);
+    // Public read access to learned tiers must be safe while another thread
+    // promotes memory records and updates the learned-tier index.
+    const auto concurrent_path = std::filesystem::temp_directory_path() / "jarvis_memory_tier_concurrency.bin";
+    std::filesystem::remove(concurrent_path, ec);
+    std::filesystem::remove(std::filesystem::path(concurrent_path.string() + ".meta"), ec);
+    {
+        Memory concurrent_memory(4, concurrent_path);
+        const auto sequence = concurrent_memory.append(
+            Event{0, 1, "sensor", "concurrent", {{"topic", std::string("thread-safety")}}});
+        assert(sequence == 1);
+        std::atomic<bool> start{false};
+        std::atomic<std::uint64_t> reads{0};
+        std::thread reader([&] {
+            while (!start.load(std::memory_order_acquire)) std::this_thread::yield();
+            for (int i = 0; i < 20000; ++i) {
+                const auto tier = concurrent_memory.tier_of(Event{0, 0, "sensor", "concurrent", {}});
+                reads.fetch_add(static_cast<std::uint64_t>(tier), std::memory_order_relaxed);
+            }
+        });
+        std::thread writer([&] {
+            start.store(true, std::memory_order_release);
+            for (int i = 0; i < 50; ++i) {
+                const auto tier = (i % 2 == 0) ? MemoryTier::Semantic : MemoryTier::Procedural;
+                assert(concurrent_memory.promote(sequence, tier, 0.7, 0.8));
+            }
+        });
+        reader.join();
+        writer.join();
+        assert(reads.load(std::memory_order_relaxed) > 0);
+    }
+    std::filesystem::remove(concurrent_path, ec);
+    std::filesystem::remove(std::filesystem::path(concurrent_path.string() + ".meta"), ec);
     return 0;
 }

@@ -65,6 +65,7 @@ private:
     static double default_salience(const Event& event) noexcept;
     static double default_confidence(const Event& event) noexcept;
     static std::size_t tier_index(MemoryTier tier) noexcept;
+    MemoryTier tier_of_unlocked(const Event& event) const noexcept;
 
     mutable std::shared_mutex mutex_;
     std::vector<Event> continuity_;
