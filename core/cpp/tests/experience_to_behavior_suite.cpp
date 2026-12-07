@@ -53,6 +53,8 @@ int main() {
     std::string initial_action;
     std::uint64_t initial_prediction_sequence = 0;
     std::string learned_prediction_key;
+    std::string learned_prediction_learning_key;
+    double learned_prediction_reliability = 1.0;
 
     {
         Brain brain(journal);
@@ -90,6 +92,9 @@ int main() {
         assert(temperature_prediction != first.context.predictions.end());
         initial_prediction_sequence = temperature_prediction->created_sequence;
         learned_prediction_key = temperature_prediction->key;
+        learned_prediction_learning_key = temperature_prediction->learning_key;
+        assert(!learned_prediction_learning_key.empty());
+        assert(learned_prediction_learning_key != learned_prediction_key);
 
         const auto feedback = cycle.process_outcome(
             temperature_prediction->key, Scalar{0.35}, std::nullopt, 0.7);
@@ -97,7 +102,18 @@ int main() {
         assert(!feedback.prediction_correct);
         assert(feedback.learning.adaptation.observations == 1);
         assert(feedback.learning.adaptation.mean_error > 0.0);
-        assert(brain.learning_metric(temperature_prediction->key) != nullptr);
+        const auto* live_metric = brain.learning_metric(learned_prediction_learning_key);
+        assert(live_metric != nullptr);
+        assert(live_metric->observations == 1);
+        learned_prediction_reliability =
+            brain.prediction_reliability(learned_prediction_learning_key);
+        assert(learned_prediction_reliability < 1.0);
+
+        // Prediction IDs are cycle-scoped, but feedback must transfer to a later
+        // prediction of the same semantic variable without requiring new evidence.
+        const auto feedback_adjusted = cycle.run(input_for(state(30.0, true), goal_id));
+        assert(feedback_adjusted.context.prediction_confidence < initial_prediction_confidence);
+        assert(selected(feedback_adjusted).action.name == "conservative");
 
         // Execute the selected action through the existing authorization/execution
         // boundary and record its verified outcome.
@@ -154,10 +170,12 @@ int main() {
         assert(restored.memory().by_kind("prediction_outcome").size() >= 1);
         assert(restored.memory().by_kind("observation").size() >= 30);
         assert(restored.memory().by_kind("learning").size() >= 2);
-        const auto* restored_metric = restored.learning_metric(learned_prediction_key);
+        const auto* restored_metric = restored.learning_metric(learned_prediction_learning_key);
         assert(restored_metric != nullptr);
         assert(restored_metric->observations == 1);
         assert(restored_metric->mean_error > 0.0);
+        assert(std::abs(restored.prediction_reliability(learned_prediction_learning_key) -
+                        learned_prediction_reliability) < 1e-9);
 
         CognitiveCycle cycle(restored);
         const auto after_restart = cycle.run(input_for(state(30.0, false), goal_id));
