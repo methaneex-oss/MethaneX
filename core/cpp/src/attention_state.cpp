@@ -1,12 +1,13 @@
 #include "jarvis/core/attention_state.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace jarvis::core {
 
 void AttentionState::ingest(const AttentionSignal& signal, std::uint64_t cycle) {
-    if (signal.key.empty()) return;
+    if (signal.key.empty() || !std::isfinite(signal.salience) || !std::isfinite(signal.urgency)) return;
     auto& context = contexts_[signal.key];
     context.key = signal.key;
     const double incoming = std::clamp(signal.salience, 0.0, 1.0);
@@ -23,7 +24,7 @@ void AttentionState::ingest(const AttentionSignal& signal, std::uint64_t cycle) 
 }
 
 void AttentionState::reinforce(const std::string& key, double reward) {
-    if (key.empty()) return;
+    if (key.empty() || !std::isfinite(reward)) return;
     auto it = contexts_.find(key);
     if (it == contexts_.end()) return;
     const double r = std::clamp(reward, 0.0, 1.0);
@@ -32,7 +33,7 @@ void AttentionState::reinforce(const std::string& key, double reward) {
 }
 
 void AttentionState::suppress(const std::string& key, double penalty) {
-    if (key.empty()) return;
+    if (key.empty() || !std::isfinite(penalty)) return;
     auto it = contexts_.find(key);
     if (it == contexts_.end()) return;
     const double p = std::clamp(penalty, 0.0, 1.0);
