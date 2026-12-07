@@ -2,6 +2,7 @@
 #include "jarvis/core/cognitive_trigger.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <chrono>
 #include <filesystem>
 #include <limits>
