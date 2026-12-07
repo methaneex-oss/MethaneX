@@ -1261,3 +1261,32 @@ A future causal-learning design must define:
 - how the system avoids promoting a single co-occurrence into a causal claim.
 
 Until that design is reviewed and approved, describe the existing component as an observational transition heuristic. Do not claim validated causal reasoning or causal discovery.
+
+---
+
+## Day 3 continuation — enforce chronological WorldState event application
+
+**Scope:** close the out-of-order event-history defect identified after the temporal-provenance correction; implemented in PR #225.
+
+### Contract and defect
+
+`WorldState::at(sequence)` searches snapshots in reverse arrival order and returns the latest snapshot whose sequence is not greater than the requested sequence. That lookup is correct only when event snapshots are appended in strictly increasing sequence order. Before this correction, `WorldState::apply()` accepted duplicate and older event sequences, allowing a historical lookup to return a snapshot whose state included an event that was later in the event journal.
+
+### Correction
+
+- `WorldState::apply()` now rejects an event when its sequence is less than or equal to the most recently applied event sequence, throwing `std::invalid_argument` before mutating the model, event history, or snapshots.
+- The public header documents the monotonic sequence precondition.
+- Regression coverage checks rejection of both an older event and a duplicate sequence, verifies rejected events leave facts/history/snapshots unchanged, then verifies a subsequent valid event still advances history and historical lookup correctly.
+- The implementation intentionally rejects out-of-order delivery rather than attempting to reorder/rebuild state. Journal replay is sequence-ordered; callers that receive events out of order must reorder them before applying. No implicit buffering or conflict-resolution policy was introduced.
+
+### Evidence and status
+
+- Regression-test commit: `28dbd0529d7aa4b115dfaf8c9cff5ab94af908f0`.
+- Production guard commit: `dabbe8a8baac7ec2950db01002a8c354ccc05a84`.
+- API contract documentation commit: `88c1b7cdc790264659e3e6fb94c89da2e744c711`.
+- Current PR #225 head: `88c1b7cdc790264659e3e6fb94c89da2e744c711`.
+- The earlier temporal-provenance implementation passed the four CI workflows recorded in the preceding checkpoint at head `cbad0e3553a4a92ee909c3ce2cc9e2b8b414255b`. No workflow runs or commit status checks have yet been returned for the new head, so this continuation is **implemented but not yet CI-verified**. Do not transfer the earlier head's CI result to this new code.
+
+### Remaining boundaries
+
+This guard validates event sequence order, not timestamp monotonicity, event authenticity, duplicate delivery idempotency, or consistency between direct `observe()/relate()` mutations and event-sourced history. Those require separate contracts and must not be inferred from this fix. PR #225 remains draft and unmerged; independent review, blind fresh testing and Director acceptance remain outstanding.
