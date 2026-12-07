@@ -1356,3 +1356,25 @@ Exact-head CI:
 - ThreadSanitizer PASS — `47938031683`, 44/44; the process-isolation integration test is excluded only from TSan because it fails in that runner, and remains covered by Native and ASan/UBSan suites.
 
 This closes numeric input integrity for the existing attention scoring and state primitives. It does **not** connect attention feedback to the Brain, establish reward attribution or persistence, or correct the existing `focus()` novelty heuristic. Those remain open design/integration work; no architecture approval is implied. PR #227 remains draft and unmerged.
+
+---
+
+## CognitiveRuntime shutdown semantics — implemented and exact-head CI verified
+
+**PR #228:** [Honor CognitiveRuntime discard-on-stop mode](https://github.com/methaneex-oss/MethaneX/pull/228)
+
+Source audit found that `CognitiveRuntimeConfig::drain_on_stop` was not honored: `worker_loop()` continued processing until the input queue became empty, and only then cleared the queue. Consequently, `drain_on_stop=false` behaved like `true` and could make shutdown wait for the entire backlog.
+
+Correction at exact head `cd57e0c827a9f23cc30bf2b9861e1f4d6b331525`:
+- `stop()` now marks the runtime stopping and, when drain is disabled, counts and clears queued inputs while holding the runtime mutex before notifying/joining the worker.
+- An item already removed from the queue is allowed to finish; pending queued work is discarded without unsafe in-flight cancellation.
+- `CognitiveRuntimeMetrics::dropped_inputs` exposes discard accounting. After shutdown, accepted inputs reconcile as processed + dropped.
+- Regression coverage verifies both `drain_on_stop=false` (backlog discarded, no pending inputs) and `true` (all accepted inputs processed, none dropped).
+
+Exact-head CI:
+- Native Brain Build PASS — `47939181551`.
+- Brain CI PASS — `47939181547`, native and ASan/UBSan.
+- JARVIS Brain Tests PASS — `47939181541`, 45/45 standard and sanitizer; `jarvis_cognitive_workspace_runtime_suite` passed.
+- ThreadSanitizer PASS — `47939181697`, 44/44; `jarvis_process_isolation_suite` excluded only from TSan and retained in Native/ASan/UBSan coverage.
+
+PR #228 remains draft and unmerged. This closes the configured runtime shutdown behavior; it does not establish full runtime reliability, multi-worker execution, or persistence of queued-but-discarded inputs.
