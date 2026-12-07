@@ -1081,3 +1081,46 @@ Day 1 builder work is complete: architecture/dependency conflict reconciled, sou
 The next bounded build objective is to validate memory and world-model semantics against their claimed contracts. The source audit has identified investigation targets requiring explicit tests: memory journal/metadata recovery behavior, world-state historical ordering/checkpoint semantics, and causal-model inference from co-changing beliefs. These are not yet accepted defects. Establish invariants, write failing tests for demonstrated violations, and only then implement the smallest correction. Do not expand into unrelated layers.
 
 No architecture is approved, no cognitive layer is marked complete, no PR is merged, and no runtime architecture is changed by this research checkpoint.
+
+
+---
+
+## Day 2 implementation checkpoint — atomic memory metadata recovery
+
+**Scope:** one bounded persistence/recovery defect, implemented separately from the experience-to-behaviour PR in PR #222.
+
+### Defect established by regression test
+
+The original `Memory::load_metadata()` applied each decoded metadata record directly to live state before validating the complete sidecar. A truncated later record therefore left earlier metadata changes applied while later records retained journal-derived defaults.
+
+- Test-first commit: `d9ae5a871c9b999bf91c95f3152cb2722636ef1d`.
+- The regression wrote a valid first record and a truncated second record.
+- The expected atomic-recovery assertion failed in JARVIS Brain Tests, Brain CI and ThreadSanitizer. Native compilation passed.
+- The failure was observed at `memory_architecture_suite.cpp:93`: a semantic-tier record from the valid prefix had been applied despite the invalid remainder.
+
+### Correction implemented
+
+Current PR #222 head: `90a7528e83c6c047687db4c814a968bfbc53c534`.
+
+`Memory::load_metadata()` now:
+1. Validates the metadata header and bounded record count.
+2. Requires the sidecar record count to match the journal-derived metadata set.
+3. Validates each record and its sequence against the journal in order.
+4. Rejects truncated, malformed, mismatched, reordered, or trailing-byte content before mutating live state.
+5. Builds restored records and learned-tier counts separately, then swaps them into place only after full validation.
+
+If validation fails, the loader retains journal-derived defaults rather than applying a valid prefix of a corrupt snapshot.
+
+### Exact-head verification
+
+- Native Brain Build: PASS — `47928113119`.
+- JARVIS Brain Tests: PASS — `47928113084`; standard and sanitizer jobs each passed 45/45.
+- Brain CI: PASS — `47928113390`; native and ASan/UBSan jobs each passed 45/45.
+- Brain ThreadSanitizer: PASS — `47928113092`; 44/44 passed, with the process-isolation suite excluded by workflow configuration.
+- The new memory recovery regression passes in every applicable job after reproducing the failure against the old loader.
+
+### Status and boundaries
+
+**Implemented and CI-verified at builder level.** PR #222 remains draft and unmerged. Independent review and blind fresh testing are not complete. This closes only the atomic metadata recovery defect; it does not certify the entire memory architecture, journal integrity, world model, or cognitive system.
+
+The next memory audit should separately test concurrent access to public memory APIs and journal-tail recovery. Do not combine those investigations with this completed metadata correction or claim them fixed.
