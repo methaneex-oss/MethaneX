@@ -126,6 +126,11 @@ int main() {
         const auto feedback_adjusted = cycle.run(input_for(state(30.0, true), goal_id));
         assert(feedback_adjusted.context.prediction_confidence < initial_prediction_confidence);
         assert(selected(feedback_adjusted).action.name == "conservative");
+        const auto adjusted_temperature_prediction = std::find_if(
+            feedback_adjusted.context.predictions.begin(), feedback_adjusted.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.learning_key.ends_with(".temperature"); });
+        assert(adjusted_temperature_prediction != feedback_adjusted.context.predictions.end());
+        assert(adjusted_temperature_prediction->confidence < temperature_prediction->confidence);
         const auto initial_efficient = std::find_if(
             first.context.decisions.begin(), first.context.decisions.end(),
             [](const Decision& decision) { return decision.action.name == "efficient"; });
