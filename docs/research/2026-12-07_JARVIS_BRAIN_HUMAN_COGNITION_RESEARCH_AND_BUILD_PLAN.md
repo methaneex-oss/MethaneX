@@ -607,158 +607,148 @@ The loops communicate through typed events and state contracts. They must not sh
 
 ## 9. Construction plan, goals, deadlines and exit gates
 
-The dates below are **target planning dates**, not a claim that work is already running. The first deliverable is this research package. The implementation schedule starts only after Project Director approval of the plan and architecture direction. The schedule assumes approval by 10 December 2026; if approval occurs later, shift the dates while preserving dependencies.
+**Execution model:** continuous, task-driven LLM engineering. There is no sleep or human workday assumption in these estimates. Work proceeds across bounded tasks, with CI, repository access, test duration and independent-review turnaround as the real constraints. Dates are aggressive target checkpoints, not permission to skip evidence or claim work that has not happened.
 
-### Stage 0 — Research and Director decision package
+**Target programme:** 7–14 December 2026, assuming the Director approves the architecture direction promptly. If a blocking defect or external review dependency takes longer, report the exact blocker and revised estimate; do not silently lower exit criteria.
 
-**Target:** 7–9 December 2026  
-**Status:** In progress; this document is the initial package.
+### Stage 0 — Research package and Director decision
+
+**Target:** 7 December 2026  
+**Status:** Research proposal submitted in draft PR #221.
 
 Deliverables:
-- artificial cognitive architecture comparison;
-- human brain functional research and limitations;
-- repository-grounded current-state map;
-- proposed architecture and module responsibilities;
-- phased implementation plan, tests, workflows and deadlines;
-- risks, unresolved questions and approval decisions.
+- cognitive architecture and human brain research;
+- repository-grounded architecture inventory;
+- proposed Brain architecture and contracts;
+- dependency-ordered build sequence, test programme and documentation plan.
 
 Exit gate:
-- source register is traceable;
-- existing repository work is reconciled;
-- architecture proposals are clearly separated from facts;
-- no implementation is started under an unapproved redesign.
+- Director reviews the scope and proposed architecture direction;
+- unresolved decisions are explicit;
+- no unapproved architecture is treated as accepted.
 
-### Stage 1 — Baseline reconciliation and learning-path repair
+### Stage 1 — Baseline reconciliation and current learning-path repair
 
-**Target:** 10–12 December 2026, after approval.
+**Target:** 7 December 2026
 
 Work:
-- reconcile the Master Blueprint's layer sequence with the Phase 2 completion document and existing code;
-- map every subsystem to one canonical dependency graph and status ledger;
-- investigate and fix the current PR #214 failing integration test at exact current head;
-- verify the PR #208 → #212 → #214 dependency and authority boundaries;
-- establish reproducible baseline behavioural tests and CI evidence.
+- reconcile the Master Blueprint, Phase 2 completion document and live source tree into one canonical dependency/status map;
+- verify the PR #208 → #212 → #214 stack and current heads;
+- root-cause the failing `jarvis_experience_to_behavior_suite` test on the exact live #214 head;
+- implement the smallest justified correction on the authorised working branch;
+- rerun focused tests, full CI and sanitizers on the final SHA.
 
 Exit gate:
-- all required workflows green on the exact candidate SHA;
-- failure root cause documented;
-- no bypass of experiment-bound evolution adoption;
-- independent review and blind test requests anchored to the exact new SHA;
-- no merge or acceptance claimed.
+- the failure is explained by a reproducible root cause;
+- required CI workflows pass on the exact final SHA;
+- the test demonstrates real future behavioural change, not merely metric creation;
+- no gate is bypassed and no PR is merged.
 
-### Stage 2 — Cognitive substrate, state and memory contracts
+### Stage 2 — Cognitive substrate and memory contract validation
 
-**Target:** 14–25 December 2026.
+**Target:** 8 December 2026
 
 Work:
-- formalise event, observation, evidence, belief, memory and prediction contracts;
-- validate journal ordering, idempotence, replay, snapshot compatibility and corruption recovery;
-- define working, episodic, semantic, procedural and self-memory semantics;
-- evaluate retrieval by relevance, provenance, contradiction and temporal validity;
-- add migration and retention tests where needed.
+- specify and verify event, evidence, belief, memory and prediction contracts;
+- test append-only journal behaviour, idempotence, replay, snapshots, migration and crash recovery;
+- distinguish working, episodic, semantic, procedural and self-memory semantics;
+- test retrieval against context, provenance, contradiction and temporal validity.
 
 Exit gate:
-- clean replay and restart equivalence;
-- property/fuzz tests for malformed records and schema versions;
-- corruption/failure recovery tests;
-- memory retrieval precision/recall and stale/contradictory fact tests;
-- bounded performance and storage measurements.
+- restart/replay equivalence;
+- recovery from malformed, interrupted and corrupted records;
+- retrieval and provenance tests pass;
+- resource costs are measured on representative histories.
 
-### Stage 3 — World model, uncertainty and prediction
+### Stage 3 — World model, prediction and uncertainty
 
-**Target:** 28 December 2026 – 8 January 2027.
+**Target:** 8–9 December 2026
 
 Work:
-- reconcile facts, relations, events and temporal state;
-- separate observation, association, prediction and causal hypothesis;
-- add explicit context, horizon, uncertainty and model version to predictions;
-- evaluate prospective predictions on held-out sequences;
-- add counterexample, ambiguity, missing-data and distribution-shift handling;
-- use interventions or controlled environments before asserting causal effects.
+- reconcile facts, relations, temporal state and belief revision;
+- distinguish observation, association, prediction and causal hypothesis;
+- evaluate action-conditioned predictions prospectively;
+- add context, horizon, uncertainty and model-version semantics where absent;
+- test contradictory evidence, missing data and distribution shift.
 
 Exit gate:
-- prospective predictive performance measured against baselines;
-- no arbitrary predictions under balanced/conflicting evidence;
-- calibrated uncertainty measured on held-out data;
-- causal claims limited to what the experimental design supports;
-- deterministic replay reproduces the same world state and prediction history.
+- predictions are evaluated against future observations on held-out sequences;
+- uncertainty/abstention is measured rather than assumed;
+- causal claims do not exceed the evidence;
+- replay reproduces equivalent world state.
 
 ### Stage 4 — Attention, workspace, reasoning, goals and planning
 
-**Target:** 11–22 January 2027.
+**Target:** 9–10 December 2026
 
 Work:
-- define shared workspace contents and ownership;
-- implement/verify goal conflict and context switching;
-- improve reasoning beyond exact-key inference where benchmarks justify it;
-- integrate evidence-aware hypothesis generation and contradiction handling;
-- improve hierarchical task decomposition and dynamic replanning;
-- test resource-aware candidate selection and safe defer/observe/ask decisions.
+- define shared workspace ownership and update contracts;
+- verify attention under competing priorities, interruption and starvation;
+- test goal conflict, dependencies and context switching;
+- extend reasoning and hierarchical planning only where baseline tests show a real gap;
+- test replanning after invalidated assumptions and failed actions.
 
 Exit gate:
-- multi-step tasks complete under changing context;
-- conflicting goals resolved according to explicit priorities and constraints;
-- attention avoids starvation and handles urgent interruptions;
-- reasoning conclusions retain evidence and assumptions;
-- planner replans after invalidated assumptions and never executes unapproved actions.
+- multi-step benchmark tasks complete under changing conditions;
+- urgent events are not starved;
+- conclusions preserve evidence and assumptions;
+- planner can defer, observe or ask instead of inventing certainty;
+- no action escapes its permission boundary.
 
-### Stage 5 — Learning, skill acquisition and consolidation
+### Stage 5 — Experience-driven learning and consolidation
 
-**Target:** 25 January – 5 February 2027.
+**Target:** 10–11 December 2026
 
 Work:
-- integrate outcome feedback with semantic targets and context;
-- separate prediction error, reward/fitness, information gain and source reliability;
-- add episodic replay and controlled semantic abstraction;
-- learn candidate skills from verified successful traces;
-- test transfer, forgetting, interference, contradiction and noisy feedback;
-- add evaluation gates and rollback for learned updates.
+- separate prediction error, task reward, source reliability and information gain;
+- validate semantic learning keys, context binding and duplicate/out-of-order feedback handling;
+- add episodic replay and evidence-backed abstraction where needed;
+- test candidate skill extraction from verified successful traces;
+- evaluate transfer, forgetting, contradiction, noisy feedback and rollback.
 
 Exit gate:
-- repeated experience causes measurable future behaviour change;
-- transfer to related tasks is measured;
-- unrelated tasks do not regress beyond agreed thresholds;
-- noisy/contradictory feedback is contained;
-- learning state survives restart and replay;
-- calibrated uncertainty is not inferred from uncalibrated averages.
+- repeated experience measurably changes relevant future behaviour;
+- related-task transfer is measured;
+- unrelated-task regressions are measured and bounded;
+- feedback survives restart and replay;
+- uncertainty is empirically evaluated, not inferred from an uncalibrated score.
 
 ### Stage 6 — Integrated cognitive operation and metacognition
 
-**Target:** 8–19 February 2027.
+**Target:** 11–12 December 2026
 
 Work:
-- integrate perception, memory, world model, attention, reasoning, planning, decision, action assessment and learning;
-- validate event-driven runtime, backpressure, cancellation and concurrency;
-- link reflections to actual evidence, plans and actions;
-- test degraded operation, self-diagnosis and recovery;
-- benchmark long-duration operation and cognitive resource use.
+- run the full perception/experience → representation → memory/belief → prediction → decision/action → outcome → learning loop;
+- test runtime scheduling, backpressure, cancellation, concurrency and degraded operation;
+- ensure reflections link to real beliefs, evidence, plans and outcomes;
+- fault-inject persistence, provider and subsystem failures;
+- profile latency, memory growth and recovery.
 
 Exit gate:
-- end-to-end tasks demonstrate the complete experience-to-behaviour loop;
-- state remains coherent across restart and component failure;
-- reflections are evidence-linked;
-- runtime stress and sanitizers pass;
-- performance and resource costs are measured.
+- end-to-end behavioural scenarios pass;
+- adaptive changes survive restart;
+- fault recovery is demonstrated;
+- sanitizers and stress tests pass on the final candidate SHA;
+- resource costs and known limits are reported.
 
-### Stage 7 — Independent scrutiny and Brain acceptance package
+### Stage 7 — Independent scrutiny and Director acceptance package
 
-**Target:** 22 February – 5 March 2027.
+**Target:** 12–14 December 2026, subject to reviewer availability.
 
 Work:
-- builder self-review and defect correction;
-- Independent Reviewer assessment;
-- Blind Fresh Tester evaluation using fresh tasks and no implementation hints;
-- adversarial, regression, security and persistence verification;
-- resolve blocking findings and document residuals;
-- submit exact commits, CI runs, test reports and decision records to the Project Director.
+- builder self-review and correction;
+- submit exact SHA and scoped evidence to the Independent Reviewer;
+- run a Blind Fresh Tester against fresh scenarios without implementation hints;
+- resolve blocking findings and rerun affected CI;
+- assemble residuals, test evidence, review verdicts and decision record.
 
 Exit gate:
-- no unresolved blocking defects;
-- independent review verdict and blind test evidence are recorded;
-- all non-blocking residuals are explicit;
+- no unresolved blocking defect;
+- independent review and blind-test results are recorded;
+- residual risks are explicit;
 - Director decides acceptance, partial acceptance or rejection.
 
-**Schedule qualification:** These are target dates for the bounded Brain foundation programme, not a guarantee of a finished general intelligence or complete MCU-equivalent JARVIS. If evidence reveals a major architecture defect, the affected stage must be re-estimated rather than hiding the delay or lowering the exit criteria.
+**Schedule discipline:** The dates are compressed because execution is not organised around human sleep or office hours. They remain conditional on actual test results, repository/CI availability and independent reviewer response. If a gate fails, work continues on that bounded failure and the dependent deadline moves; quality criteria do not move. The programme is a focused Brain foundation sprint, not a promise of general intelligence or a complete MCU-equivalent system.
 
 ---
 
