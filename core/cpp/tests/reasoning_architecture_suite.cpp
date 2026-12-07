@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 using namespace jarvis::core;
@@ -49,6 +50,19 @@ int main() {
     const auto bounded = engine.infer({enabled}, links, 1);
     assert(bounded.size() == 2);
     assert(bounded[1].key == "system.ready");
+
+
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double infinity = std::numeric_limits<double>::infinity();
+    const auto invalid_strength = engine.infer(
+        {enabled}, {{"system.enabled=true", "system.poisoned=true", nan, 1}}, 8);
+    assert(invalid_strength.size() == 1);
+    const auto infinite_strength = engine.infer(
+        {enabled}, {{"system.enabled=true", "system.poisoned=true", infinity, 1}}, 8);
+    assert(infinite_strength.size() == 1);
+    const auto non_finite_effect = engine.infer(
+        {enabled}, {{"system.enabled=true", "system.poisoned=nan", 0.9, 1}}, 8);
+    assert(non_finite_effect.size() == 1);
 
     return 0;
 }
