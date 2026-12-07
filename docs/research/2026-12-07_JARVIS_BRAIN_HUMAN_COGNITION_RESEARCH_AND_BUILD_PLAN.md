@@ -4,7 +4,7 @@
 **Status:** Builder research package — proposed for Project Director review; not approved architecture  
 **Repository:** `methaneex-oss/MethaneX`  
 **Pinned repository baseline:** `main` at `4f07d772beae03c99a8dd58b174201a3aa3074b2`  
-**Live implementation reference:** PR #214, head `baf01f16d188329c6f76263b7f383295d99460dd`  
+**Live implementation reference:** PR #214, head `734701c1a4866c72c3bec387ef0986a8e07f8413` (tree identical to corrected code commit `2f3c5cf395992428cba336622964c56a25825d35`)  
 **Purpose:** Research artificial cognitive architectures and the human brain, reconcile that evidence with the actual MethaneX codebase, and propose a bounded, testable, deadline-driven plan to build the JARVIS Brain.
 
 > This document is a proposal. It does not approve a new architecture, change project governance, close existing gates, authorise merging, or claim that the Brain is complete. It is deliberately focused on the Brain; peripheral MCU cataloguing and product-interface work are not its centre.
@@ -1014,7 +1014,7 @@ The recommended path is not to add every fashionable AI technique. It is to cons
 
 ## Day 1 implementation baseline and reconciliation
 
-**Evidence snapshot:** 7 December 2026; source code and CI evaluated against JARVIS PR #214 head `baf01f16d188329c6f76263b7f383295d99460dd`, with the test-only correction subsequently committed as `2f3c5cf395992428cba336622964c56a25825d35`.
+**Evidence snapshot:** 7 December 2026; source code and CI evaluated against JARVIS PR #214 head `734701c1a4866c72c3bec387ef0986a8e07f8413`. The code correction is commit `2f3c5cf395992428cba336622964c56a25825d35`; the current head adds an empty commit solely to produce a fresh PR synchronization event. GitHub confirms the empty commit adds zero files and the tree is identical to the corrected code commit.
 
 ### 1. Resolve the apparent phase-order conflict
 
@@ -1053,7 +1053,13 @@ The test now compares the later prediction's `learning_key` to the exact `learne
 - Original failing assertion: `experience_to_behavior_suite.cpp:132`.
 - Correction commit: `2f3c5cf395992428cba336622964c56a25825d35`.
 - Scope: test-only; no production source changed.
-- CI status at the time this note was written: awaiting a workflow run for the corrected head. Do not mark the blocker verified until the corrected head completes the relevant CI, including normal and sanitizer suites.
+- CI verification: complete on current PR head `734701c1a4866c72c3bec387ef0986a8e07f8413`.
+- Native Brain Build: PASS (`47801626953`).
+- JARVIS Brain Tests: PASS (`47801626796`); standard and sanitizer jobs each passed 46/46 tests.
+- Brain CI: PASS (`47801626900`); native and ASan/UBSan jobs each passed 46/46 tests.
+- Brain ThreadSanitizer: PASS (`47801626840`); 45/45 tests passed, with `jarvis_process_isolation_suite` explicitly excluded by the workflow.
+- `jarvis_experience_to_behavior_suite` passed in every applicable test job. The former blocker is closed at builder/CI level.
+- Non-blocking compiler warnings remain in `evolution_rollback.cpp:23` for omitted `EvolutionHistoryRecord::reason` and `parent_experiment_id` initializers. These are outside the test-only correction and were not changed here.
 
 ### 4. Day 1 exit evidence
 
@@ -1064,9 +1070,14 @@ The test now compares the later prediction's `learning_key` to the exact `learne
 | Inventory implemented cognitive subsystems | Source inventory complete; behavior not certified | Source/test audit; each subsystem still needs contract-level validation |
 | Diagnose PR #214 failure | Root cause identified | Stable learning key is `temperature`, not `.temperature` |
 | Correct failing test | Implemented | Commit `2f3c5cf395992428cba336622964c56a25825d35` |
-| Verify corrected test and full CI | Pending | No run for corrected head was visible at the time of this update |
-| Independent review / blind fresh test | Not started | Must follow builder verification |
+| Verify corrected test and full CI | Complete — CI PASS | Current head `734701c...`; Native Build, Brain Tests, Brain CI, and ThreadSanitizer all succeeded; 46/46 or 45/45 tests as documented above |
+| Builder self-review of correction and CI evidence | Complete | Diff confirms test-only correction; CI logs confirm the target suite passes in standard and sanitizer jobs |
+| Independent reviewer / blind fresh tester | Outstanding | Must be requested/performed before PR acceptance; no independent clearance is claimed |
 
-### 5. Boundaries
+### 5. Boundaries and next execution gate
 
-This reconciliation does not approve a new architecture, mark any cognitive layer complete, merge a PR, or authorize changes to runtime architecture. It preserves the existing design and records the evidence needed for the next Director decision. If corrected CI exposes a production defect, fix that defect at its source rather than adjusting tests to hide it.
+Day 1 builder work is complete: architecture/dependency conflict reconciled, source inventory recorded, the PR #214 test defect corrected, and the current head passed the required build/test/sanitizer workflows. This is not independent review, blind-test clearance, architecture acceptance, or proof of general intelligence. PR #214 remains draft and unmerged.
+
+The next bounded build objective is to validate memory and world-model semantics against their claimed contracts. The source audit has identified investigation targets requiring explicit tests: memory journal/metadata recovery behavior, world-state historical ordering/checkpoint semantics, and causal-model inference from co-changing beliefs. These are not yet accepted defects. Establish invariants, write failing tests for demonstrated violations, and only then implement the smallest correction. Do not expand into unrelated layers.
+
+No architecture is approved, no cognitive layer is marked complete, no PR is merged, and no runtime architecture is changed by this research checkpoint.
