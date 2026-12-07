@@ -1,6 +1,7 @@
 #include "jarvis/core/world_state.hpp"
 
 #include <cassert>
+#include <stdexcept>
 
 using namespace jarvis::core;
 
@@ -24,6 +25,32 @@ int main() {
     assert(chronology.at(1)->facts.front().updated_sequence == 1);
     assert(chronology.at(2).has_value());
     assert(chronology.at(2)->facts.front().updated_sequence == 2);
+
+    // Event application is append-only: duplicate or out-of-order sequence
+    // numbers must not corrupt the chronology assumed by at(sequence).
+    WorldState ordered;
+    ordered.apply(Event{2, 200, "sensor", "observation", {{"temperature", 20.0}}});
+    bool rejected_older = false;
+    try {
+        ordered.apply(Event{1, 100, "sensor", "observation", {{"temperature", 10.0}}});
+    } catch (const std::invalid_argument&) {
+        rejected_older = true;
+    }
+    assert(rejected_older);
+    bool rejected_duplicate = false;
+    try {
+        ordered.apply(Event{2, 201, "sensor", "observation", {{"temperature", 30.0}}});
+    } catch (const std::invalid_argument&) {
+        rejected_duplicate = true;
+    }
+    assert(rejected_duplicate);
+    assert(ordered.history().size() == 1);
+    assert(ordered.snapshot().facts.front().value == 20.0);
+    assert(ordered.at(2)->facts.front().value == 20.0);
+    ordered.apply(Event{3, 300, "sensor", "observation", {{"temperature", 30.0}}});
+    assert(ordered.history().size() == 2);
+    assert(ordered.at(2)->facts.front().value == 20.0);
+    assert(ordered.at(3)->facts.front().value == 30.0);
 
     Event first{1, 100, "sensor", "observation", {{"temperature", 25.0}}};
     world.apply(first);
