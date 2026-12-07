@@ -128,7 +128,7 @@ int main() {
         assert(selected(feedback_adjusted).action.name == "conservative");
         const auto adjusted_temperature_prediction = std::find_if(
             feedback_adjusted.context.predictions.begin(), feedback_adjusted.context.predictions.end(),
-            [](const Prediction& prediction) { return prediction.learning_key.ends_with(".temperature"); });
+            [&](const Prediction& prediction) { return prediction.learning_key == learned_prediction_learning_key; });
         assert(adjusted_temperature_prediction != feedback_adjusted.context.predictions.end());
         assert(adjusted_temperature_prediction->confidence < temperature_prediction->confidence);
         const auto initial_efficient = std::find_if(
