@@ -63,6 +63,9 @@ int main() {
     const auto non_finite_effect = engine.infer(
         {enabled}, {{"system.enabled=true", "system.poisoned=nan", 0.9, 1}}, 8);
     assert(non_finite_effect.size() == 1);
+    const auto infinite_effect = engine.infer(
+        {enabled}, {{"system.enabled=true", "system.poisoned=inf", 0.9, 1}}, 8);
+    assert(infinite_effect.size() == 1);
 
     return 0;
 }
