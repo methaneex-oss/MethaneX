@@ -109,12 +109,6 @@ int main() {
             brain.prediction_reliability(learned_prediction_learning_key);
         assert(learned_prediction_reliability < 1.0);
 
-        // Prediction IDs are cycle-scoped, but feedback must transfer to a later
-        // prediction of the same semantic variable without requiring new evidence.
-        const auto feedback_adjusted = cycle.run(input_for(state(30.0, true), goal_id));
-        assert(feedback_adjusted.context.prediction_confidence < initial_prediction_confidence);
-        assert(selected(feedback_adjusted).action.name == "conservative");
-
         // Execute the selected action through the existing authorization/execution
         // boundary and record its verified outcome.
         const auto assessment = first.context.action_assessments.front();
@@ -126,6 +120,21 @@ int main() {
             [](const CandidateAction&) { return true; });
         assert(executed.status == ActionExecutionStatus::verified);
         assert(executed.verified);
+
+        // Prediction IDs are cycle-scoped, but feedback must transfer to a later
+        // prediction of the same semantic variable without requiring new evidence.
+        const auto feedback_adjusted = cycle.run(input_for(state(30.0, true), goal_id));
+        assert(feedback_adjusted.context.prediction_confidence < initial_prediction_confidence);
+        assert(selected(feedback_adjusted).action.name == "conservative");
+        const auto initial_efficient = std::find_if(
+            first.context.decisions.begin(), first.context.decisions.end(),
+            [](const Decision& decision) { return decision.action.name == "efficient"; });
+        const auto feedback_efficient = std::find_if(
+            feedback_adjusted.context.decisions.begin(), feedback_adjusted.context.decisions.end(),
+            [](const Decision& decision) { return decision.action.name == "efficient"; });
+        assert(initial_efficient != first.context.decisions.end());
+        assert(feedback_efficient != feedback_adjusted.context.decisions.end());
+        assert(feedback_efficient->score < initial_efficient->score);
 
         // New experience repeatedly contradicts the original temperature->fan
         // association. Causal confidence must strengthen from the observed
