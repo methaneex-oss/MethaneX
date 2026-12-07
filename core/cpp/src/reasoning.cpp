@@ -31,7 +31,10 @@ std::optional<ParsedLink> parse_link_side(const std::string& side) {
     try {
         std::size_t used = 0;
         const auto number = std::stod(encoded, &used);
-        if (used == encoded.size() && std::isfinite(number)) return ParsedLink{key, number};
+        if (used == encoded.size()) {
+            if (!std::isfinite(number)) return std::nullopt;
+            return ParsedLink{key, number};
+        }
     } catch (...) {}
     return ParsedLink{key, encoded};
 }
