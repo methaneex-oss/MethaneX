@@ -1390,3 +1390,17 @@ A test-first regression demonstrated that three finite weights at `std::numeric_
 Test-first commit: `3a1219ab5de1a2ac1a1634f4890b88c4e2c84746`. Final code/test head: `b8c3093002d1df4d2bc576f0b103f9ce385a16d9`.
 
 Exact-head CI: Native Brain Build PASS (`47939822985`); Brain CI PASS (`47939822892`, native and ASan/UBSan); JARVIS Brain Tests PASS (`47939823026`, 45/45 standard and sanitizer); ThreadSanitizer PASS (`47939822743`, 44/44 with process-isolation integration excluded only from TSan and retained in Native/ASan coverage). PR #229 remains draft/unmerged.
+
+---
+
+## Reasoning causal-input numeric validation — implemented and exact-head CI verified
+
+**PR #230:** [Reject non-finite causal evidence in reasoning](https://github.com/methaneex-oss/MethaneX/pull/230)
+
+Source audit found that `std::stod()` accepts NaN/infinity tokens and the reasoning parser could turn them into non-finite `Scalar` effects. `ReasoningEngine::infer()` also accepted NaN/infinite causal-link strength because `NaN <= 0.0` is false; this could create conclusions with non-finite confidence. Numeric parse overflow could also fall back to a string token.
+
+The correction rejects non-finite parsed numeric tokens, rejects numeric parse overflow, and skips non-finite/non-positive causal-link strengths before inference. Tests cover NaN/infinite strengths and NaN/infinite/overflowing encoded effect values. This is input validation only; it does not make the existing observational causal heuristic into causal discovery.
+
+Test-first commit: `8e325857deed8608b2c180923d27a6643c9f51d6`. Final code/test head: `a677783e2d2dfc4ee2f5f1c4a160f23e5498f39f`.
+
+Exact-head CI: Native Brain Build PASS (`47940399055`); Brain CI PASS (`47940399297`, native and ASan/UBSan); JARVIS Brain Tests PASS (`47940398554`, 45/45 standard and sanitizer); ThreadSanitizer PASS (`47940398648`, 44/44 with process-isolation integration excluded only from TSan and retained in Native/ASan coverage). PR #230 remains draft/unmerged.
