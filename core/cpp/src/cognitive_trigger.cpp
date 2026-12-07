@@ -37,13 +37,18 @@ CognitiveTriggerDecision CognitiveTriggerPolicy::evaluate(
     const double novelty_weight = positive_weight(config_.novelty_weight);
     const double urgency_weight = positive_weight(config_.urgency_weight);
     const double uncertainty_weight = positive_weight(config_.uncertainty_weight);
-    const double total_weight = novelty_weight + urgency_weight + uncertainty_weight;
+    // Normalize by the largest weight first. This keeps both the
+    // denominator and weighted numerator finite for extreme finite weights.
+    const double scale = std::max({novelty_weight, urgency_weight, uncertainty_weight});
 
     double priority = 0.0;
-    if (total_weight > 0.0) {
-        priority = (novelty * novelty_weight + urgency * urgency_weight +
-                    uncertainty * uncertainty_weight) /
-                   total_weight;
+    if (scale > 0.0) {
+        const double novelty_scaled = novelty_weight / scale;
+        const double urgency_scaled = urgency_weight / scale;
+        const double uncertainty_scaled = uncertainty_weight / scale;
+        const double total_weight = novelty_scaled + urgency_scaled + uncertainty_scaled;
+        priority = (novelty * novelty_scaled + urgency * urgency_scaled +
+                    uncertainty * uncertainty_scaled) / total_weight;
     }
     return {true, bounded(priority)};
 }
