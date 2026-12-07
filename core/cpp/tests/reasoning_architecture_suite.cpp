@@ -66,6 +66,9 @@ int main() {
     const auto infinite_effect = engine.infer(
         {enabled}, {{"system.enabled=true", "system.poisoned=inf", 0.9, 1}}, 8);
     assert(infinite_effect.size() == 1);
+    const auto overflow_effect = engine.infer(
+        {enabled}, {{"system.enabled=true", "system.poisoned=1e9999", 0.9, 1}}, 8);
+    assert(overflow_effect.size() == 1);
 
     return 0;
 }
