@@ -98,10 +98,15 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
             }
         }
         if (frontier.empty()) break;
+        bool progressed = false;
         for (const auto& belief : frontier) {
             if (ambiguous_keys.find(belief.key) != ambiguous_keys.end()) continue;
-            if (known.emplace(belief.key, belief.value).second) result.push_back(belief);
+            if (known.emplace(belief.key, belief.value).second) {
+                result.push_back(belief);
+                progressed = true;
+            }
         }
+        if (!progressed) break;
     }
     return result;
 }
