@@ -1330,3 +1330,29 @@ Do not invent a reward mapping or mutate the architecture in this audit. A Brain
 - how actual novelty and recency enter candidate focus ranking.
 
 Until that contract is reviewed and implemented with replay/restart tests, describe attention as **feature-driven scoring with stand-alone adaptive primitives**, not as a completed Brain-level attention-learning loop.
+
+---
+
+## Attention numeric-integrity correction — implemented and exact-head CI verified
+
+**PR #227:** [Guard attention policy against non-finite inputs](https://github.com/methaneex-oss/MethaneX/pull/227)
+
+A test-first regression showed that NaN in novelty, belief confidence or urgency could propagate into `AttentionSignal::salience`; NaN feedback could also poison adaptive policy weights. Public `AttentionState` ingestion and feedback accepted non-finite salience/urgency/reward/penalty values as well.
+
+The correction:
+- Sanitizes `AttentionModel` constructor and `set_policy()` weights to finite, non-negative values.
+- Bounds scoring features; treats invalid novelty/urgency as neutral zero and invalid belief confidence as neutral zero uncertainty.
+- Scales weights before normalization to prevent overflow from extreme finite weights.
+- Ignores non-finite reinforcement/suppression inputs and uses saturating finite weight addition.
+- Rejects non-finite `AttentionState` salience/urgency ingestion and ignores non-finite state feedback.
+- Adds regressions for NaN, infinity, negative policy values, invalid feedback, and extreme finite policy weights.
+
+The initial test-only commit `a24749747812f51de0ec8638e2d442a2a2455999` failed at the new salience-finiteness assertion, reproducing the defect. Final code/test head: `2cd4c88a6973fe2e9ecf17fb2ae698675c219968`.
+
+Exact-head CI:
+- Native Brain Build PASS — `47938031693`.
+- Brain CI PASS — `47938031604`, native and ASan/UBSan jobs.
+- JARVIS Brain Tests PASS — `47938031764`, 45/45 standard and sanitizer.
+- ThreadSanitizer PASS — `47938031683`, 44/44; the process-isolation integration test is excluded only from TSan because it fails in that runner, and remains covered by Native and ASan/UBSan suites.
+
+This closes numeric input integrity for the existing attention scoring and state primitives. It does **not** connect attention feedback to the Brain, establish reward attribution or persistence, or correct the existing `focus()` novelty heuristic. Those remain open design/integration work; no architecture approval is implied. PR #227 remains draft and unmerged.
