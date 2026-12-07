@@ -1124,3 +1124,39 @@ If validation fails, the loader retains journal-derived defaults rather than app
 **Implemented and CI-verified at builder level.** PR #222 remains draft and unmerged. Independent review and blind fresh testing are not complete. This closes only the atomic metadata recovery defect; it does not certify the entire memory architecture, journal integrity, world model, or cognitive system.
 
 The next memory audit should separately test concurrent access to public memory APIs and journal-tail recovery. Do not combine those investigations with this completed metadata correction or claim them fixed.
+
+
+---
+
+## Day 2 implementation checkpoint — memory tier read synchronization
+
+**Scope:** separate concurrency defect in the public `Memory::tier_of()` API, tracked in PR #223.
+
+### Defect established by ThreadSanitizer
+
+The public `tier_of()` method read `learned_tiers_` without locking, while `promote()` mutated that unordered map under the exclusive memory mutex.
+
+- Test-only commit: `e34f4d5e817e5e80eb6979dc113a30642427d214`.
+- A concurrent reader/writer regression repeatedly called `tier_of()` while promoting the same event.
+- ThreadSanitizer reported data races at `memory.cpp:254–256` (reader) and `memory.cpp:362` (writer).
+- Native build and non-TSan CI passed on the test-only head; TSan provided the decisive failure evidence.
+
+### Correction implemented
+
+Current PR #223 head: `5c931624dc10798816c8b18ec246fb2dfcf28c3d`.
+
+- Public `tier_of()` now acquires a shared lock.
+- Private `tier_of_unlocked()` supports `append()`, which already holds the exclusive lock; this avoids recursive locking.
+- Tier selection and persistence semantics are unchanged.
+
+### Exact-head verification
+
+- Native Brain Build: PASS — `47928930727`.
+- JARVIS Brain Tests: PASS — `47928930596`; standard and sanitizer jobs each passed 45/45.
+- Brain CI: PASS — `47928930609`; native and ASan/UBSan jobs each passed 45/45.
+- Brain ThreadSanitizer: PASS — `47928930726`; 44/44 passed, with process-isolation suite excluded by workflow configuration.
+- The concurrency regression passes and TSan reports no data race.
+
+### Status and boundaries
+
+**Implemented and CI-verified at builder level.** PR #223 remains draft and unmerged. Independent review and blind fresh testing are outstanding. This does not certify all Memory methods as thread-safe; the remaining audit must test other public reads/writes and journal-tail recovery separately.
