@@ -1228,3 +1228,36 @@ Both `WorldState::apply()` and `Brain::replay()` now initialize first-seen and u
 ### Status and boundaries
 
 **Implemented and CI-verified at builder level.** PR #225 remains draft and unmerged. This fixes event provenance for the two audited event-to-fact paths; it does not certify the full world model, out-of-order history handling, or causal inference.
+
+
+---
+
+## World-model audit — causal inference boundary identified
+
+A source-level audit of `CausalModel::observe_transition()` found that the current mechanism is an observational co-change heuristic, not a causal identification method.
+
+### Direct implementation evidence
+
+- For each belief whose value changed, the implementation creates a directed `CausalLink` to every other belief in the post-transition state, including beliefs that did not change.
+- A first observed link is assigned strength `0.55` with one observation.
+- `simulate()` accepts links at strength `>= 0.5`, so one co-occurrence is enough to generate a prediction.
+- The algorithm can create reciprocal links for variables that change in the same observation batch.
+- `Brain::replay()` invokes this transition learner on ordinary observation/learning events.
+- The separate `AssociationModel` already records co-changing variables, but the causal model does not currently require intervention evidence, temporal precedence, controlled comparisons, counterfactual evaluation, confounder handling, or calibrated uncertainty.
+
+### Engineering interpretation
+
+The current implementation can produce a transition-conditioned prediction from observed co-occurrence. It cannot establish that one variable caused another. An unchanged post-state variable is not an observed effect, and simultaneous changes do not establish causal direction.
+
+This is an acceptance boundary, not a code fix to improvise. Replacing or redefining the model would change the cognitive architecture and could affect PR #214's planning behavior. No runtime changes are made in this checkpoint.
+
+### Required decision before causal-model redesign
+
+A future causal-learning design must define:
+- which evidence qualifies as intervention or causal attribution;
+- how observational associations remain distinct from causal links;
+- how confounders and alternative explanations are represented;
+- how evidence counts, confidence calibration, contradiction and distribution shift affect predictions;
+- how the system avoids promoting a single co-occurrence into a causal claim.
+
+Until that design is reviewed and approved, describe the existing component as an observational transition heuristic. Do not claim validated causal reasoning or causal discovery.
