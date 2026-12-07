@@ -1007,3 +1007,66 @@ The recommended path is not to add every fashionable AI technique. It is to cons
 **Recommended first implementation gate after Director approval:** reconcile the canonical phase/dependency graph and repair the currently failing PR #214 behavioural integration test. Then validate the memory/world-model/prediction contracts before adding new high-level capabilities.
 
 **Current status:** research package proposed; architecture not approved; no runtime code changed by this research task; no PR merged; no independent research verdict claimed; no Director acceptance claimed.
+
+
+
+---
+
+## Day 1 implementation baseline and reconciliation
+
+**Evidence snapshot:** 7 December 2026; source code and CI evaluated against JARVIS PR #214 head `baf01f16d188329c6f76263b7f383295d99460dd`, with the test-only correction subsequently committed as `2f3c5cf395992428cba336622964c56a25825d35`.
+
+### 1. Resolve the apparent phase-order conflict
+
+The two documents describe different things but currently present them as if they were the same construction sequence:
+
+- `docs/JARVIS_BRAIN_MASTER_BLUEPRINT.md` defines a **conceptual dependency order** and says Layer 1 (Self-State/Self-Model) is next after Layer 0.
+- `docs/JARVIS_PHASE_2_COMPLETION.md` records a **historical delivery milestone**: Perception & Representation completed, with World Model named as the next phase.
+
+These statements cannot both be used as the single authoritative "next implementation" instruction. The phase record is evidence of a delivered milestone, not proof that every dependency in the master blueprint was built in that order. Conversely, the blueprint's layer numbering is a proposed architecture order, not proof that the repository has no later subsystems.
+
+**Reconciliation rule for this build:** use the master blueprint to express conceptual dependencies; use phase records and source/tests to express delivery history. Do not infer completion or implementation priority from a phase number alone. Before a phase is called complete, verify its contracts and behavioral evidence in code and tests. The immediate Day 1 implementation order is therefore based on observed blockers and dependency checks, not on blindly following either document's "next phase" sentence.
+
+### 2. Source-backed implementation inventory
+
+The inspected C++20 core already contains source-level implementations and test targets for:
+- persistent event journal, Brain state, beliefs, prediction records, and replay;
+- perception/representation contracts and input handling;
+- world-state and causal/association models;
+- memory architecture and knowledge memory;
+- self-model and self-state;
+- attention and threat assessment;
+- reasoning, intent, goals, strategy, planning, and decisions;
+- action authorization, capability evaluation/execution, and action verification;
+- learning/adaptation and prediction feedback;
+- self-testing, healing, resilience, and evolution;
+- cognitive workspace/runtime and cognitive-cycle orchestration.
+
+This inventory means the repository is not an empty Layer 0 foundation. It also does **not** establish that these systems meet their behavioral exit criteria. Existing suite names and compilable APIs are not acceptance evidence. The research audit found no model weights, training datasets, training scripts, or model-serving manifests in the audited main-tree snapshot; therefore this C++ cognitive substrate must not be described as a trained general-purpose model.
+
+### 3. PR #214 blocker: root cause and correction
+
+The failing test was not evidence that the production prediction path had lost the temperature prediction. The test searched the stable semantic `Prediction.learning_key` for a suffix `.temperature`, while the cognitive cycle deliberately supplies the causal variable key itself (for this prediction, exactly `temperature`) as the stable learning key. The unique, cycle-scoped prediction ID has the `cycle.<sequence>.temperature` form; the stable learning key does not.
+
+The test now compares the later prediction's `learning_key` to the exact `learned_prediction_learning_key` captured from the original prediction. This preserves the intended behavioral assertion: feedback from one cycle must be found on a later prediction of the same semantic variable. The correction changes only the test lookup; it does not weaken the confidence/adaptation assertions or alter production behavior.
+
+- Original failing assertion: `experience_to_behavior_suite.cpp:132`.
+- Correction commit: `2f3c5cf395992428cba336622964c56a25825d35`.
+- Scope: test-only; no production source changed.
+- CI status at the time this note was written: awaiting a workflow run for the corrected head. Do not mark the blocker verified until the corrected head completes the relevant CI, including normal and sanitizer suites.
+
+### 4. Day 1 exit evidence
+
+| Item | Status | Evidence / remaining gate |
+|---|---|---|
+| Identify architecture-document conflict | Complete | Master blueprint vs Phase 2 completion record inspected |
+| Separate conceptual layers from historical delivery phases | Complete as a reconciliation rule | Recorded above; canonical-doc rewrite still requires Director acceptance |
+| Inventory implemented cognitive subsystems | Source inventory complete; behavior not certified | Source/test audit; each subsystem still needs contract-level validation |
+| Diagnose PR #214 failure | Root cause identified | Stable learning key is `temperature`, not `.temperature` |
+| Correct failing test | Implemented | Commit `2f3c5cf395992428cba336622964c56a25825d35` |
+| Verify corrected test and full CI | Pending | No run for corrected head was visible at the time of this update |
+| Independent review / blind fresh test | Not started | Must follow builder verification |
+
+### 5. Boundaries
+
+This reconciliation does not approve a new architecture, mark any cognitive layer complete, merge a PR, or authorize changes to runtime architecture. It preserves the existing design and records the evidence needed for the next Director decision. If corrected CI exposes a production defect, fix that defect at its source rather than adjusting tests to hide it.
