@@ -63,6 +63,12 @@ int main() {
         {cause_left, cause_right},
         {conflicting_effects[1], conflicting_effects[0]}, 1);
     assert(reversed_ambiguous.size() == 2);
+    const auto agreeing_effects = engine.infer(
+        {cause_left, cause_right},
+        {{"cause.left=true", "system.mode=ready", 0.9, 2},
+         {"cause.right=true", "system.mode=ready", 0.8, 2}}, 1);
+    assert(agreeing_effects.size() == 3);
+    assert(agreeing_effects.back().key == "system.mode");
 
     return 0;
 }
