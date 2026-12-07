@@ -69,6 +69,13 @@ int main() {
          {"cause.right=true", "system.mode=ready", 0.8, 2}}, 1);
     assert(agreeing_effects.size() == 3);
     assert(agreeing_effects.back().key == "system.mode");
+    assert(agreeing_effects.back().confidence == 0.9);
+    const auto reversed_agreeing_effects = engine.infer(
+        {cause_left, cause_right},
+        {{"cause.right=true", "system.mode=ready", 0.8, 2},
+         {"cause.left=true", "system.mode=ready", 0.9, 2}}, 1);
+    assert(reversed_agreeing_effects.size() == 3);
+    assert(reversed_agreeing_effects.back().confidence == agreeing_effects.back().confidence);
 
     return 0;
 }
