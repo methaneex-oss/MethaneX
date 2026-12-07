@@ -1191,3 +1191,37 @@ Current PR #224 head: `2a0445e3c2f4ec3c1e9dd4d0b6ebc39cf52c4c36`.
 ### Status and boundaries
 
 **Existing torn-tail recovery behavior is now tested through append and a second replay.** PR #224 is test-only, draft and unmerged. This does not establish recovery from arbitrary interior corruption, disk-write failures during truncation, or power-loss durability/fsync semantics. Those remain separate persistence questions.
+
+
+---
+
+## Day 3 implementation checkpoint — world-fact temporal provenance
+
+**Scope:** event-to-world-state provenance, tracked separately in PR #225.
+
+### Defect established test-first
+
+`WorldState::apply()` created facts using only the first five aggregate fields. It left `Fact::first_sequence` and `Fact::updated_sequence` at their default value of zero, discarding the source event's chronology.
+
+- Test-only commit: `4e327f415990ee70586098400b30218b4e264f0d`.
+- Regression applies same-value observations at event sequences 1 and 2.
+- The test failed at `world_state_suite.cpp:15` because the first fact's `first_sequence` was zero instead of 1.
+- The failure appeared in JARVIS Brain Tests, Brain CI and ThreadSanitizer; native compilation passed.
+
+### Correction implemented
+
+Current PR #225 head: `545e21be41486c768cddb371bdd09b66d4c71aea`.
+
+Event-derived facts now initialize both first-seen and updated sequence from `event.sequence`, including the empty-data fallback fact. Repeated same-value observations preserve first sequence, advance updated sequence, and increment observations. No conflict-resolution policy or architecture changed.
+
+### Exact-head verification
+
+- Native Brain Build: PASS — `47930401689`.
+- JARVIS Brain Tests: PASS — `47930401686`; standard and sanitizer jobs each passed 45/45.
+- Brain CI: PASS — `47930401787`; native and ASan/UBSan jobs each passed 45/45.
+- Brain ThreadSanitizer: PASS — `47930401725`; 44/44 passed, with process-isolation suite excluded by workflow configuration.
+- `jarvis_world_state_suite` passed in every applicable test job.
+
+### Status and boundaries
+
+**Implemented and CI-verified at builder level.** PR #225 remains draft and unmerged. This fixes event chronology for facts created through `WorldState::apply()`; it does not certify the full world model, causal inference, or historical ordering for arbitrary out-of-order direct calls.
