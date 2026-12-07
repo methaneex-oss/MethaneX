@@ -1,3 +1,7 @@
+#ifdef NDEBUG
+#error "JARVIS test targets must compile with assertions enabled"
+#endif
+
 #include "jarvis/core/brain.hpp"
 
 #include <cassert>
