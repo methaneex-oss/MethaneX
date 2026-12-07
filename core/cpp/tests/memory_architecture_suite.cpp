@@ -1,7 +1,9 @@
 #include "jarvis/core/memory.hpp"
 
 #include <cassert>
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 using namespace jarvis::core;
@@ -56,5 +58,42 @@ int main() {
 
     std::filesystem::remove(path, ec);
     std::filesystem::remove(metadata_path, ec);
+
+    // A truncated metadata snapshot must be rejected as a whole. Applying its
+    // valid prefix would leave memory in a mixed, partially restored state.
+    const auto corrupt_path = std::filesystem::temp_directory_path() / "jarvis_memory_corrupt_metadata.bin";
+    const auto corrupt_metadata_path = std::filesystem::path(corrupt_path.string() + ".meta");
+    std::filesystem::remove(corrupt_path, ec);
+    std::filesystem::remove(corrupt_metadata_path, ec);
+    {
+        Memory writer(4, corrupt_path);
+        assert(writer.append(Event{0, 1, "sensor", "observation", {{"topic", std::string("temperature")}}}) == 1);
+        assert(writer.append(Event{0, 2, "brain", "learning", {{"topic", std::string("physics")}}}) == 2);
+    }
+    {
+        std::ofstream out(corrupt_metadata_path, std::ios::binary | std::ios::trunc);
+        const std::uint64_t magic = 0x4a41525649534d31ULL;
+        const std::uint64_t count = 2;
+        const std::uint64_t first_sequence = 1;
+        const std::uint8_t semantic_tier = static_cast<std::uint8_t>(MemoryTier::Semantic);
+        const double salience = 0.95;
+        const double confidence = 0.8;
+        const std::uint64_t truncated_second_sequence = 2;
+        out.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
+        out.write(reinterpret_cast<const char*>(&count), sizeof(count));
+        out.write(reinterpret_cast<const char*>(&first_sequence), sizeof(first_sequence));
+        out.write(reinterpret_cast<const char*>(&semantic_tier), sizeof(semantic_tier));
+        out.write(reinterpret_cast<const char*>(&salience), sizeof(salience));
+        out.write(reinterpret_cast<const char*>(&confidence), sizeof(confidence));
+        // Deliberately truncate the second record after its sequence field.
+        out.write(reinterpret_cast<const char*>(&truncated_second_sequence), sizeof(truncated_second_sequence));
+    }
+    {
+        Memory recovered(4, corrupt_path);
+        assert(recovered.salient(1, MemoryTier::Semantic).empty());
+        assert(recovered.tier_of(Event{0, 0, "sensor", "observation", {}}) == MemoryTier::Episodic);
+    }
+    std::filesystem::remove(corrupt_path, ec);
+    std::filesystem::remove(corrupt_metadata_path, ec);
     return 0;
 }
