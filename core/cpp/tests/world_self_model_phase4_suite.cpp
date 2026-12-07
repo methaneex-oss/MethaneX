@@ -38,7 +38,17 @@ int main() {
 
     Brain brain(path);
     brain.observe(Event{0, 1, "sensor", "observation", {{"temperature", 20.0}}});
-    assert(brain.world().query("sensor", "temperature").has_value());
+    const auto first_world_fact = brain.world().query("sensor", "temperature");
+    assert(first_world_fact.has_value());
+    assert(first_world_fact->first_sequence == 1);
+    assert(first_world_fact->updated_sequence == 1);
+
+    brain.observe(Event{0, 2, "sensor", "observation", {{"temperature", 20.0}}});
+    const auto updated_world_fact = brain.world().query("sensor", "temperature");
+    assert(updated_world_fact.has_value());
+    assert(updated_world_fact->first_sequence == 1);
+    assert(updated_world_fact->updated_sequence == 2);
+    assert(updated_world_fact->observations == 2);
 
     assert(brain.create_goal(Goal{"g1", "stabilize", 0.8, 0.0, 0, 0, GoalStatus::pending, {}, {}}));
     assert(brain.activate_goal("g1"));
