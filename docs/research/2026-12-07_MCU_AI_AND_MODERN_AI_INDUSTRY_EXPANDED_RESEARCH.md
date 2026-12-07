@@ -1197,3 +1197,200 @@ The gap is not a criticism of the current foundational work. It is the factual d
 - Rust runtime: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/runtime/rust/src/lib.rs
 - TypeScript brain contract: https://github.com/methaneex-oss/MethaneX/blob/4f07d772beae03c99a8dd58b174201a3aa3074b2/interfaces/typescript/src/brain.ts
 
+
+
+---
+
+# Research Addendum E — How non-text AI models are built
+
+A JARVIS-class assistant is multimodal. The industry’s model-making process is not limited to next-token language modelling. Speech, vision, image/video generation, spatial perception, and robotics use different data representations, objectives, architectures, and evaluation methods.
+
+## E1. Computer vision and visual foundation models
+
+### E1.1 Main training paradigms
+
+- **Supervised classification/detection:** images paired with labels, boxes, masks or keypoints; optimise cross-entropy, localisation or segmentation losses.
+- **Contrastive vision-language learning:** align image and text embeddings so matching pairs are close and non-matching pairs are separated. CLIP is a foundational example.
+- **Self-supervised representation learning:** create learning signals from the image itself through augmentation, teacher/student distillation, masked prediction or feature consistency. DINO-style models are important examples.
+- **Masked image modelling:** hide image patches and train the model to reconstruct or predict missing content.
+- **Segmentation foundation models:** train on large collections of masks, points, boxes and interactive prompts to generalise across object categories.
+- **Video understanding:** add temporal sampling, frame/clip encoders, temporal attention, action labels, narration and event-level supervision.
+- **Spatial perception:** use depth, pose, stereo, point clouds, LiDAR, IMU and camera calibration to ground visual features in geometry.
+
+### E1.2 What these models can and cannot do
+
+A vision-language model may answer “what is in this image?” without being reliable at:
+- metric distance estimation;
+- persistent identity tracking across occlusion;
+- 3D geometry and coordinate transforms;
+- precise object pose;
+- safe grasp-point selection;
+- causal understanding of physical interactions;
+- real-time state estimation under changing illumination and motion.
+
+For JARVIS, vision should be split into perception services with explicit outputs and uncertainty: OCR, object detection, segmentation, tracking, pose/depth, scene graphs, and high-level image/video interpretation. The assistant should not treat a fluent image description as a calibrated sensor reading.
+
+## E2. Image generation models
+
+Modern image generation commonly uses diffusion or flow-based generative modelling, often in a compressed latent space.
+
+1. An image encoder/autoencoder compresses pixels into a latent representation.
+2. Training samples a clean latent and progressively corrupts it with noise or another stochastic process.
+3. A neural denoiser learns to predict noise, a score, velocity or another target that allows the reverse process to recover a plausible latent.
+4. A text encoder or multimodal conditioning pathway represents the prompt and optional reference images.
+5. The denoising network—often a U-Net or Diffusion Transformer—generates the latent over multiple steps.
+6. A decoder converts the latent back to pixels.
+7. Post-training may add preference tuning, aesthetic/quality reward models, prompt adherence, safety filtering and distillation for faster sampling.
+
+Flow matching and rectified-flow approaches learn vector fields that transform a simple noise distribution into the target data distribution. They can reduce sampling steps and provide different training/inference trade-offs. Consistency and distillation methods aim to generate high-quality images in fewer steps.
+
+Image models are trained on image-text pairs and curated visual corpora. Data provenance, copyright, consent, duplicate leakage, synthetic-data contamination, watermarking, memorisation and safety filtering are important issues. A model that generates a visually plausible image is not necessarily a model of physical truth.
+
+## E3. Video generation and understanding
+
+Video models add a temporal dimension and are harder than image models because they must maintain:
+- object identity across frames;
+- consistent scene geometry;
+- coherent motion and physical interactions;
+- temporal causality;
+- camera movement and viewpoint continuity;
+- long-range story and event consistency.
+
+Common techniques include spatiotemporal latent compression, video tokenisation, diffusion/flow models over space-time patches, autoregressive next-frame or next-video-token prediction, temporal attention, and hybrid systems. Training data may include video-text pairs, captions, action labels, camera metadata, synthetic sequences and human preference feedback.
+
+Video generation quality is not evidence that the model can infer an accurate world state. A generated clip can look plausible while violating object permanence, conservation laws, contact mechanics or causal order. For JARVIS, video generation is less important than video understanding, tracking and event detection; both require separate validation.
+
+## E4. Speech and audio model families
+
+### E4.1 Automatic speech recognition (ASR)
+
+ASR models convert audio into text. Training approaches include:
+- supervised audio/transcript pairs;
+- self-supervised pretraining on unlabelled audio;
+- CTC objectives, encoder-decoder sequence prediction, transducer models, or decoder-only audio-token prediction;
+- multilingual and domain adaptation;
+- diarisation and speaker-attribution objectives;
+- noise, accent, far-field, overlap and code-switch augmentation.
+
+Whisper is a large-scale multilingual supervised ASR example; wav2vec 2.0 and HuBERT are influential self-supervised speech representation methods.
+
+### E4.2 Text-to-speech (TTS)
+
+TTS converts text into speech. Pipelines may include:
+- text normalisation and phoneme/grapheme processing;
+- speaker/style embeddings;
+- acoustic token or mel-spectrogram prediction;
+- neural vocoder or codec decoder;
+- prosody, emotion, duration and pronunciation control.
+
+Newer systems may generate discrete neural audio codec tokens with an autoregressive or diffusion/flow-based model. Voice cloning and speaker similarity introduce consent, impersonation, biometric privacy and provenance risks.
+
+### E4.3 Speech-to-speech and native audio models
+
+A speech-to-speech model can take audio input and generate audio output without forcing every internal representation through a text transcript. It may preserve timing, prosody, interruption cues and non-verbal information better than a strict ASR→LLM→TTS cascade, but may be harder to inspect, transcribe and constrain.
+
+A production voice assistant needs:
+- streaming input and output;
+- voice activity detection;
+- echo cancellation and noise suppression;
+- speaker diarisation;
+- interruption and barge-in;
+- turn-taking and endpointing;
+- transcript/audio alignment;
+- latency and jitter management;
+- local mute and visible recording state;
+- explicit retention and deletion controls.
+
+Speech generation is not identity verification. Voice biometrics can be spoofed and must not be the only authorisation factor for consequential actions.
+
+## E5. Robotics and vision-language-action (VLA) models
+
+A VLA model receives visual observations and language instructions, often with proprioception or other sensors, and outputs actions or action chunks. It usually combines a pretrained vision-language backbone with an action-generation head or policy.
+
+### E5.1 Training sources
+
+- teleoperation demonstrations from human operators;
+- robot trajectories with images, language instructions and proprioceptive state;
+- simulation-generated trajectories;
+- human videos mapped to inferred actions;
+- synthetic demonstrations and scripted task environments;
+- offline reinforcement-learning datasets;
+- online reinforcement learning and reward-based refinement.
+
+### E5.2 Training objectives
+
+- **Behavioural cloning / imitation learning:** predict the demonstrated action given observation and instruction.
+- **Action-token prediction:** quantise actions into tokens and train a sequence model to predict them.
+- **Continuous action regression:** predict joint targets, end-effector pose, velocities or control signals.
+- **Diffusion/flow action policies:** model a distribution of possible action sequences and sample an action chunk.
+- **Offline RL:** learn from a fixed dataset of actions and outcomes.
+- **Online RL:** collect new environment experience and optimise a reward or success signal.
+- **Model-based RL:** learn environment dynamics and plan using predicted consequences.
+- **Sim-to-real transfer:** use domain randomisation, system identification, calibration and real-world fine-tuning to reduce the simulation gap.
+
+### E5.3 The action interface matters
+
+The same VLA model can behave very differently depending on whether it outputs:
+- symbolic actions;
+- discrete action tokens;
+- joint positions;
+- joint velocities;
+- end-effector poses;
+- gripper commands;
+- torque or low-level motor commands;
+- action chunks over a fixed horizon.
+
+A high-level assistant should not directly generate raw actuator commands. A safer stack uses a model to propose a task/action, a deterministic planner and controller to execute bounded commands, independent safety monitors to enforce force/speed/workspace constraints, and feedback to verify outcomes.
+
+### E5.4 Real-world limitations
+
+The 2026 VLA survey literature identifies persistent problems with visual grounding, action degeneration, embodiment mismatch, long-horizon breakdown, contact-rich manipulation, data diversity and sim-to-real transfer. Current generalist VLA models should be considered research-to-early-deployment technology, not human-equivalent domestic autonomy.
+
+## E6. World models and interactive environment learning
+
+World models learn predictive representations of how an environment changes. They may predict future latent states, observations, rewards, or action consequences. Some are trained from video without action labels and infer latent actions; others use trajectories from agents or robots.
+
+Google DeepMind’s Genie line illustrates the idea of generative interactive environments: a spatiotemporal tokenizer, autoregressive dynamics model and latent action model learn controllable virtual environments from video. A world model can be used for planning, simulation, synthetic data generation and policy training.
+
+However:
+- video prediction is not necessarily action-conditioned causal prediction;
+- a latent action may not map to a real motor command;
+- simulator fidelity is not proof of real-world transfer;
+- errors compound over long horizons;
+- uncertainty calibration is essential before planning with predicted futures.
+
+## E7. Multimodal model evaluation
+
+Use different measures for different modalities:
+- **Vision:** detection/segmentation mAP, IoU, calibration, tracking IDF1/HOTA, pose error, depth error and robustness.
+- **Video:** temporal consistency, object permanence, event localisation, action recognition, tracking and causal/physical consistency.
+- **ASR:** word error rate, character error rate, diarisation error, latency, accent/noise robustness and multilingual performance.
+- **TTS:** intelligibility, naturalness, speaker similarity, prosody, pronunciation, latency and safety/consent.
+- **Speech dialogue:** interruption recovery, turn-taking, false activation, tool-call correctness and end-to-end task completion.
+- **Robotics:** task success, contact/force violations, collision rate, recovery, action latency, generalisation across embodiments and real-vs-sim performance.
+- **World models:** multi-step prediction error, uncertainty, action-conditioned counterfactual validity and planning success.
+
+A single aggregate “multimodal score” conceals important failure modes. Evaluation must be task-specific and include safety and cost.
+
+### Additional sources for Addendum E
+
+123. Ho et al., “Denoising Diffusion Probabilistic Models” (2020): https://arxiv.org/abs/2006.11239
+124. Rombach et al., “High-Resolution Image Synthesis with Latent Diffusion Models” (2022): https://arxiv.org/abs/2112.10752
+125. Peebles and Xie, “Scalable Diffusion Models with Transformers” (2022): https://arxiv.org/abs/2212.09748
+126. Lipman et al., “Flow Matching for Generative Modeling” (2023): https://arxiv.org/abs/2210.02747
+127. Radford et al., “Learning Transferable Visual Models From Natural Language Supervision” (CLIP, 2021): https://arxiv.org/abs/2103.00020
+128. Oquab et al., “DINOv2: Learning Robust Visual Features without Supervision” (2023): https://arxiv.org/abs/2304.07193
+129. Meta, DINOv3 research and model release: https://ai.meta.com/research/publications/dinov3/
+130. Meta, Segment Anything Model 3 (SAM 3) research: https://ai.meta.com/research/sam3/
+131. Radford et al., “Robust Speech Recognition via Large-Scale Weak Supervision” (Whisper, 2022): https://arxiv.org/abs/2212.04356
+132. Baevski et al., “wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations” (2020): https://arxiv.org/abs/2006.11477
+133. Hsu et al., “HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units” (2021): https://arxiv.org/abs/2106.07447
+134. Zeghidour et al., “SoundStream: An End-to-End Neural Audio Codec” (2021): https://arxiv.org/abs/2107.03312
+135. Défossez et al., “High Fidelity Neural Audio Compression” (EnCodec, 2022): https://arxiv.org/abs/2210.13438
+136. Bruce et al., “Genie: Generative Interactive Environments” (2024): https://deepmind.google/research/publications/60474/
+137. Google DeepMind, “Gemini Robotics 2.5 accelerates real-world general dexterity” (10 November 2026): https://deepmind.google/blog/gemini-robotics-2-5-accelerates-real-world-physical-intelligence/
+138. “Vision-Language-Action Models for Embodied Artificial Intelligence: A Comprehensive Survey” (26 August 2026): https://onlinelibrary.wiley.com/doi/10.1002/rob.70340
+139. Wang et al., “Vision-Language-Action in Robotics: A Survey of Datasets, Benchmarks, and Data Engines” (24 April 2026): https://arxiv.org/abs/2604.23001
+140. “A Survey of Learning-Based Robot Policy Generation: Imitation Learning, Generative Action Policies, and Reinforcement Learning” (14 November 2026): https://doi.org/10.1016/j.neucom.2026.135684
+141. “Large language model agent evaluation and benchmarking: a systematic survey, meta-taxonomy, and critical research roadmap” (15 September 2026): https://link.springer.com/article/10.1007/s10462-026-11678-4
+142. “A Survey on Evaluation of LLM-based Agents” (Findings of ACL 2026): https://aclanthology.org/2026.findings-acl.1330/
