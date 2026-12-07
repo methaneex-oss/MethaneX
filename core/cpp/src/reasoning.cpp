@@ -82,6 +82,12 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
                 // Multiple applicable links disagree about one effect key.
                 // Withhold the conclusion instead of choosing by link order.
                 ambiguous_keys.insert(effect->key);
+            } else {
+                // For agreeing values, retain the strongest single support
+                // rather than summing potentially correlated evidence.
+                auto& retained = frontier[existing->second];
+                retained.confidence = std::max(retained.confidence, candidate.confidence);
+                retained.observations = std::max(retained.observations, candidate.observations);
             }
         }
         if (frontier.empty()) break;
