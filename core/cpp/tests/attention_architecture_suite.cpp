@@ -65,6 +65,17 @@ void test_non_finite_inputs_cannot_poison_attention_policy() {
     assert(invalid.salience == 0.0);
     assert(invalid.uncertainty == 0.0);
 
+    const double maximum = std::numeric_limits<double>::max();
+    AttentionModel large_weights(AttentionPolicy{maximum, maximum, maximum});
+    const auto stable = large_weights.score(event_with_urgency(1.0), 1.0, 0.0);
+    assert(std::isfinite(stable.salience));
+    assert(stable.salience == 1.0);
+    large_weights.reinforce(stable, 1.0);
+    const auto bounded_weights = large_weights.policy();
+    assert(std::isfinite(bounded_weights.novelty_weight));
+    assert(std::isfinite(bounded_weights.uncertainty_weight));
+    assert(std::isfinite(bounded_weights.urgency_weight));
+
     const AttentionPolicy malformed{nan, infinity, -1.0};
     AttentionModel sanitized(malformed);
     const auto initial = sanitized.policy();
