@@ -7,6 +7,24 @@ using namespace jarvis::core;
 int main() {
     WorldState world;
 
+    // Facts created from events must retain the event's temporal provenance.
+    WorldState chronology;
+    chronology.apply(Event{1, 100, "sensor", "observation", {{"temperature", 25.0}}});
+    auto first_fact = chronology.snapshot().facts;
+    assert(first_fact.size() == 1);
+    assert(first_fact.front().first_sequence == 1);
+    assert(first_fact.front().updated_sequence == 1);
+
+    chronology.apply(Event{2, 200, "sensor", "observation", {{"temperature", 25.0}}});
+    const auto updated_fact = chronology.snapshot().facts.front();
+    assert(updated_fact.first_sequence == 1);
+    assert(updated_fact.updated_sequence == 2);
+    assert(updated_fact.observations == 2);
+    assert(chronology.at(1).has_value());
+    assert(chronology.at(1)->facts.front().updated_sequence == 1);
+    assert(chronology.at(2).has_value());
+    assert(chronology.at(2)->facts.front().updated_sequence == 2);
+
     Event first{1, 100, "sensor", "observation", {{"temperature", 25.0}}};
     world.apply(first);
     auto current = world.snapshot();
