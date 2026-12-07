@@ -7,6 +7,7 @@
 #include <string>
 #include <stdexcept>
 #include <unordered_map>
+#include <unordered_set>
 #include <variant>
 
 namespace jarvis::core {
@@ -66,6 +67,8 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
     for (std::size_t step = 0; step < max_steps; ++step) {
         const auto snapshot = known;
         std::vector<Belief> frontier;
+        std::unordered_map<std::string, std::size_t> candidate_indices;
+        std::unordered_set<std::string> ambiguous_keys;
         for (const auto& link : causal_links) {
             const auto cause = parse_link_side(link.cause);
             const auto effect = parse_link_side(link.effect);
@@ -74,12 +77,29 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
             if (known_cause == snapshot.end() || !same_value(known_cause->second, cause->value)) continue;
             if (snapshot.find(effect->key) != snapshot.end()) continue;
             if (known.find(effect->key) != known.end()) continue;
-            frontier.push_back(Belief{effect->key, effect->value,
-                                      std::clamp(link.strength, 0.0, 1.0),
-                                      link.observations, 0});
+
+            const Belief candidate{effect->key, effect->value,
+                                   std::clamp(link.strength, 0.0, 1.0),
+                                   link.observations, 0};
+            const auto existing = candidate_indices.find(effect->key);
+            if (existing == candidate_indices.end()) {
+                candidate_indices.emplace(effect->key, frontier.size());
+                frontier.push_back(candidate);
+            } else if (!same_value(frontier[existing->second].value, candidate.value)) {
+                // Multiple applicable links disagree about one effect key.
+                // Withhold the conclusion instead of choosing by link order.
+                ambiguous_keys.insert(effect->key);
+            } else {
+                // For agreeing values, retain the strongest single support
+                // rather than summing potentially correlated evidence.
+                auto& retained = frontier[existing->second];
+                retained.confidence = std::max(retained.confidence, candidate.confidence);
+                retained.observations = std::max(retained.observations, candidate.observations);
+            }
         }
         if (frontier.empty()) break;
         for (const auto& belief : frontier) {
+            if (ambiguous_keys.find(belief.key) != ambiguous_keys.end()) continue;
             if (known.emplace(belief.key, belief.value).second) result.push_back(belief);
         }
     }
