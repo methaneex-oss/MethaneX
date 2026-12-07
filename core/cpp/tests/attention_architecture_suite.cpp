@@ -85,6 +85,19 @@ void test_non_finite_inputs_cannot_poison_attention_policy() {
     assert(after_invalid_penalty.uncertainty_weight == before.uncertainty_weight);
     assert(after_invalid_penalty.urgency_weight == before.urgency_weight);
 
+    AttentionState state;
+    state.ingest(AttentionSignal{"invalid", nan, 0.5, 0.5, 0.5}, 1);
+    assert(state.get("invalid") == nullptr);
+    state.ingest(AttentionSignal{"valid", 0.4, 0.2, 0.3, 0.5}, 2);
+    const auto* valid_context = state.get("valid");
+    assert(valid_context != nullptr);
+    const double priority_before = valid_context->priority;
+    const double salience_before = valid_context->salience;
+    state.reinforce("valid", nan);
+    state.suppress("valid", infinity);
+    assert(state.get("valid")->priority == priority_before);
+    assert(state.get("valid")->salience == salience_before);
+
     sanitized.set_policy(AttentionPolicy{nan, -2.0, infinity});
     const auto replaced = sanitized.policy();
     assert(std::isfinite(replaced.novelty_weight) && replaced.novelty_weight >= 0.0);
