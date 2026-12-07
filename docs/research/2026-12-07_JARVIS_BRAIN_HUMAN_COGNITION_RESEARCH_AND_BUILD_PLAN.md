@@ -1197,31 +1197,34 @@ Current PR #224 head: `2a0445e3c2f4ec3c1e9dd4d0b6ebc39cf52c4c36`.
 
 ## Day 3 implementation checkpoint — world-fact temporal provenance
 
-**Scope:** event-to-world-state provenance, tracked separately in PR #225.
+**Scope:** event-to-world-state provenance in both standalone `WorldState` and the real `Brain::replay()` path, tracked in PR #225.
 
 ### Defect established test-first
 
-`WorldState::apply()` created facts using only the first five aggregate fields. It left `Fact::first_sequence` and `Fact::updated_sequence` at their default value of zero, discarding the source event's chronology.
+Two event-to-fact producers omitted `Fact::first_sequence` and `Fact::updated_sequence`:
+- `WorldState::apply()` initialized only the first five aggregate fields.
+- `Brain::replay()` bypasses `WorldState::apply()` and directly called `world_.observe(Fact{...})` with the same omitted fields.
 
-- Test-only commit: `4e327f415990ee70586098400b30218b4e264f0d`.
-- Regression applies same-value observations at event sequences 1 and 2.
-- The test failed at `world_state_suite.cpp:15` because the first fact's `first_sequence` was zero instead of 1.
-- The failure appeared in JARVIS Brain Tests, Brain CI and ThreadSanitizer; native compilation passed.
+As a result, real Brain observations also produced facts with zero temporal provenance.
+
+- Test-only commit `4e327f415990ee70586098400b30218b4e264f0d` failed at `world_state_suite.cpp:15`.
+- A second Brain-path regression in `cfd711b2fb7693f8038294ac3ef4f3cd3709dafe` failed at `world_self_model_phase4_suite.cpp:43`.
+- Failures appeared in JARVIS Brain Tests, Brain CI and ThreadSanitizer; native compilation passed.
 
 ### Correction implemented
 
-Current PR #225 head: `545e21be41486c768cddb371bdd09b66d4c71aea`.
+Current PR #225 head: `cbad0e3553a4a92ee909c3ce2cc9e2b8b414255b`.
 
-Event-derived facts now initialize both first-seen and updated sequence from `event.sequence`, including the empty-data fallback fact. Repeated same-value observations preserve first sequence, advance updated sequence, and increment observations. No conflict-resolution policy or architecture changed.
+Both `WorldState::apply()` and `Brain::replay()` now initialize first-seen and updated sequence from `event.sequence`. Repeated same-value observations preserve first sequence and advance updated sequence. Tests cover direct WorldState use, live Brain observation, and reconstruction in a fresh Brain from the journal.
 
 ### Exact-head verification
 
-- Native Brain Build: PASS — `47930401689`.
-- JARVIS Brain Tests: PASS — `47930401686`; standard and sanitizer jobs each passed 45/45.
-- Brain CI: PASS — `47930401787`; native and ASan/UBSan jobs each passed 45/45.
-- Brain ThreadSanitizer: PASS — `47930401725`; 44/44 passed, with process-isolation suite excluded by workflow configuration.
-- `jarvis_world_state_suite` passed in every applicable test job.
+- Native Brain Build: PASS — `47931871185`.
+- JARVIS Brain Tests: PASS — `47931871689`; standard and sanitizer jobs each passed 45/45.
+- Brain CI: PASS — `47931871219`; native and ASan/UBSan jobs each passed 45/45.
+- Brain ThreadSanitizer: PASS — `47931871270`; 44/44 passed, with process-isolation suite excluded by workflow configuration.
+- `jarvis_world_state_suite` and `jarvis_world_self_model_phase4_suite` passed in every applicable test job.
 
 ### Status and boundaries
 
-**Implemented and CI-verified at builder level.** PR #225 remains draft and unmerged. This fixes event chronology for facts created through `WorldState::apply()`; it does not certify the full world model, causal inference, or historical ordering for arbitrary out-of-order direct calls.
+**Implemented and CI-verified at builder level.** PR #225 remains draft and unmerged. This fixes event provenance for the two audited event-to-fact paths; it does not certify the full world model, out-of-order history handling, or causal inference.
