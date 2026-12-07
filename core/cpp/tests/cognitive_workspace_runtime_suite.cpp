@@ -34,6 +34,31 @@ int main() {
     assert(workspace.cycle == brain.state().cycle);
 
     runtime.stop();
+
+    // With drain_on_stop=false, stop must discard queued work rather than
+    // processing the entire backlog before returning.
+    const auto discard_path = std::filesystem::temp_directory_path() / "jarvis_workspace_runtime_discard_suite.bin";
+    std::filesystem::remove(discard_path, ec);
+    Brain discard_brain(discard_path);
+    CognitiveRuntime discard_runtime(discard_brain, CognitiveRuntimeConfig{512, 0, false});
+    assert(discard_runtime.start());
+    constexpr std::uint64_t submitted = 256;
+    for (std::uint64_t i = 0; i < submitted; ++i) {
+        CognitiveCycleInput queued;
+        queued.observation = Event{0, i + 1, "test", "discard", {{"value", static_cast<std::int64_t>(i)}}};
+        queued.planning_horizon = 1;
+        queued.memory_limit = 0;
+        queued.reasoning_steps = 0;
+        assert(discard_runtime.submit(std::move(queued), 1.0));
+    }
+    discard_runtime.stop();
+    const auto discard_metrics = discard_runtime.metrics();
+    assert(discard_metrics.accepted == submitted);
+    assert(discard_metrics.processed + discard_metrics.dropped_inputs == submitted);
+    assert(discard_metrics.dropped_inputs > 0);
+    assert(discard_runtime.pending_inputs() == 0);
+    assert(!discard_runtime.running());
+    std::filesystem::remove(discard_path, ec);
     std::filesystem::remove(path, ec);
     return 0;
 }
