@@ -12,8 +12,8 @@ double normalized_weight(double value) noexcept {
     return std::isfinite(value) ? std::max(0.0, value) : 0.0;
 }
 
-double finite_feature(double value) noexcept {
-    return std::isfinite(value) ? std::clamp(value, 0.0, 1.0) : 0.0;
+double finite_feature(double value, double fallback = 0.0) noexcept {
+    return std::isfinite(value) ? std::clamp(value, 0.0, 1.0) : fallback;
 }
 
 bool finite_signal(const AttentionSignal& signal) noexcept {
@@ -42,7 +42,7 @@ AttentionModel::AttentionModel(AttentionPolicy policy) noexcept
 AttentionSignal AttentionModel::score(const Event& event, double novelty,
                                       double strongest_belief) const {
     const double bounded_novelty = finite_feature(novelty);
-    const double uncertainty = 1.0 - finite_feature(strongest_belief);
+    const double uncertainty = 1.0 - finite_feature(strongest_belief, 1.0);
     double urgency = 0.0;
     if (const auto it = event.data.find("urgency"); it != event.data.end()) {
         if (const auto p = std::get_if<double>(&it->second)) urgency = finite_feature(*p);
