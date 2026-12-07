@@ -18,10 +18,10 @@ void WorldState::checkpoint(std::uint64_t sequence, std::uint64_t timestamp_ns) 
 
 void WorldState::apply(const Event& event) {
     for (const auto& [key, value] : event.data) {
-        model_.observe(Fact{event.source, key, value, 0.5, 1});
+        model_.observe(Fact{event.source, key, value, 0.5, 1, event.sequence, event.sequence, false});
     }
     if (event.data.empty()) {
-        model_.observe(Fact{event.source, event.kind, event.kind, 0.5, 1});
+        model_.observe(Fact{event.source, event.kind, event.kind, 0.5, 1, event.sequence, event.sequence, false});
     }
     history_.push_back(WorldEvent{event.sequence, event.timestamp_ns, event.source, event.kind});
     checkpoint(event.sequence, event.timestamp_ns);
