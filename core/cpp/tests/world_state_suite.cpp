@@ -50,7 +50,7 @@ int main() {
     assert(std::get<double>(ordered.at(2)->facts.front().value) == 20.0);
     ordered.apply(Event{3, 300, "sensor", "observation", {{"temperature", 30.0}}});
     assert(ordered.history().size() == 2);
-    assert(ordered.at(2)->facts.front().value == 20.0);
+    assert(std::get<double>(ordered.at(2)->facts.front().value) == 20.0);
     assert(std::get<double>(ordered.at(3)->facts.front().value) == 30.0);
 
     Event first{1, 100, "sensor", "observation", {{"temperature", 25.0}}};
