@@ -1284,8 +1284,9 @@ Until that design is reviewed and approved, describe the existing component as a
 - Regression-test commit: `28dbd0529d7aa4b115dfaf8c9cff5ab94af908f0`.
 - Production guard commit: `dabbe8a8baac7ec2950db01002a8c354ccc05a84`.
 - API contract documentation commit: `88c1b7cdc790264659e3e6fb94c89da2e744c711`.
-- Current PR #225 head: `88c1b7cdc790264659e3e6fb94c89da2e744c711`.
-- The earlier temporal-provenance implementation passed the four CI workflows recorded in the preceding checkpoint at head `cbad0e3553a4a92ee909c3ce2cc9e2b8b414255b`. No workflow runs or commit status checks have yet been returned for the new head, so this continuation is **implemented but not yet CI-verified**. Do not transfer the earlier head's CI result to this new code.
+- Final PR #225 code/test head: `a9e51a7ba95994bb9d5c8c53c3aac593a361adc9`.
+- Exact-head verification passed after two test-only corrections: Native Brain Build run `47935516472`; Brain CI run `47935516435`; JARVIS Brain Tests run `47935516469` (45/45 standard and sanitizer); ThreadSanitizer run `47935516530` (44/44; process-isolation suite excluded by workflow configuration).
+- The test now checks historical sequence metadata using a repeated same-value event; it deliberately does not assume an equal-confidence conflicting fact wins.
 
 ### Remaining boundaries
 
