@@ -1298,3 +1298,34 @@ The first ordering-test revision exposed two test-authoring defects, not product
 - A subsequent assertion expected a changed value to win a confidence tie. The existing `WorldModel::observe()` contract instead marks equal-confidence conflicting values disputed and retains the current value. The chronology regression now uses a repeated same-value event and asserts the historical `updated_sequence` remains 2 at sequence 2 and advances to 3 at sequence 3. It no longer assumes or changes conflict-resolution policy.
 
 Latest regression correction commit: `a9e51a7ba95994bb9d5c8c53c3aac593a361adc9`. Exact-head CI passed: Native Brain Build run `47935516472`; Brain CI run `47935516435`; JARVIS Brain Tests run `47935516469` (45/45 standard and sanitizer); ThreadSanitizer run `47935516530` (44/44, with the process-isolation suite excluded by workflow configuration).
+
+---
+
+## Attention subsystem audit — scoring exists; Brain-level feedback learning is not connected
+
+**Scope:** source and test audit only. No runtime or API changes.
+
+### Implemented behavior found
+
+- `AttentionModel::score()` combines bounded novelty, uncertainty and urgency features using the configured policy weights.
+- Urgency accepts numeric/bool event attributes and is clamped to [0, 1].
+- `AttentionModel::reinforce()` and `suppress()` adjust the three weights.
+- `AttentionState` separately aggregates per-key salience/priority and can rank contexts.
+- The standalone `attention_architecture_suite` tests feature-driven salience, direct policy adjustment and basic context ranking.
+
+### Integration gap
+
+The inspected `Brain` owns a private `AttentionModel`, but the only call found in `Brain::replay()` is `attention_model_.score(...)` for observation events. No Brain-level call path invokes `reinforce()` or `suppress()`; the public Brain header exposes the current `AttentionSignal` but no feedback operation. The separate `AttentionState` class is not owned or updated by Brain. The standalone `AttentionModel::focus()` also assigns novelty=1.0 to every candidate event, so it cannot rank candidates by their actual historical novelty.
+
+Consequently, the repository demonstrates feature-based attention scoring and stand-alone weight adjustment, but not durable, experience-driven attention-policy learning inside the Brain. The existing standalone test does not prove end-to-end feedback integration.
+
+### Boundary and next requirement
+
+Do not invent a reward mapping or mutate the architecture in this audit. A Brain-level attention-learning contract must first specify:
+- which outcomes provide valid attention feedback and who is authorised to provide it;
+- whether feedback reinforces or suppresses novelty, uncertainty and urgency separately;
+- how policy changes are journaled, replayed and validated after restart;
+- bounds, finite-value handling and protection against unbounded weight growth;
+- how actual novelty and recency enter candidate focus ranking.
+
+Until that contract is reviewed and implemented with replay/restart tests, describe attention as **feature-driven scoring with stand-alone adaptive primitives**, not as a completed Brain-level attention-learning loop.
