@@ -66,10 +66,12 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
             if (projected.key.empty()) continue;
+            const double prediction_confidence = std::clamp(
+                projected.confidence * brain_.prediction_reliability(projected.key), 0.0, 1.0);
             const auto prediction = brain_.predict(
                 prefix + projected.key,
                 projected.value,
-                std::clamp(projected.confidence, 0.0, 1.0),
+                prediction_confidence,
                 projected.key);
             if (!prediction.key.empty()) result.context.predictions.push_back(prediction);
         }
