@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <stdexcept>
 #include <unordered_map>
 #include <variant>
 
@@ -35,6 +36,8 @@ std::optional<ParsedLink> parse_link_side(const std::string& side) {
             if (!std::isfinite(number)) return std::nullopt;
             return ParsedLink{key, number};
         }
+    } catch (const std::out_of_range&) {
+        return std::nullopt;
     } catch (...) {}
     return ParsedLink{key, encoded};
 }
