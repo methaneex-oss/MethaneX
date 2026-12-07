@@ -4,6 +4,7 @@
 #include <cassert>
 #include <chrono>
 #include <filesystem>
+#include <limits>
 #include <thread>
 
 using namespace jarvis::core;
@@ -39,6 +40,17 @@ int main() {
     weighted.uncertainty_weight = 0.0;
     CognitiveTriggerPolicy weighted_policy(weighted);
     assert(weighted_policy.evaluate({0.1, 0.8, 0.1}).priority == 0.8);
+
+
+    const double maximum = std::numeric_limits<double>::max();
+    CognitiveTriggerConfig extreme;
+    extreme.novelty_weight = maximum;
+    extreme.urgency_weight = maximum;
+    extreme.uncertainty_weight = maximum;
+    const auto extreme_decision = CognitiveTriggerPolicy(extreme).evaluate({1.0, 1.0, 1.0});
+    assert(extreme_decision.should_cognize);
+    assert(std::isfinite(extreme_decision.priority));
+    assert(extreme_decision.priority == 1.0);
 
     const auto journal = std::filesystem::temp_directory_path() / "jarvis_cognitive_trigger_suite.bin";
     std::error_code ec;
