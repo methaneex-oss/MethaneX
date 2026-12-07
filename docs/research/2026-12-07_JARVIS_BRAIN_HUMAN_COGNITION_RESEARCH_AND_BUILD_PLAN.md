@@ -1160,3 +1160,34 @@ Current PR #223 head: `5c931624dc10798816c8b18ec246fb2dfcf28c3d`.
 ### Status and boundaries
 
 **Implemented and CI-verified at builder level.** PR #223 remains draft and unmerged. Independent review and blind fresh testing are outstanding. This does not certify all Memory methods as thread-safe; the remaining audit must test other public reads/writes and journal-tail recovery separately.
+
+
+---
+
+## Day 2 implementation checkpoint — journal continuation after torn-tail recovery
+
+**Scope:** strengthen the existing journal recovery contract in PR #224; test-only.
+
+### Test coverage added
+
+The existing failure suite already verified that a three-byte torn final record is discarded and that the valid prefix and next sequence are retained. The new regression extends this through a complete recovery cycle:
+
+1. Record the valid journal size.
+2. Append a partial final record.
+3. Reopen and verify the journal is truncated to the valid prefix and next sequence is unchanged.
+4. Append a new event after recovery and verify it receives sequence 2.
+5. Reopen again and verify both events survive replay and next sequence is 3.
+
+Current PR #224 head: `2a0445e3c2f4ec3c1e9dd4d0b6ebc39cf52c4c36`.
+
+### Exact-head verification
+
+- Native Brain Build: PASS — `47929511757`.
+- JARVIS Brain Tests: PASS — `47929511827`; standard and sanitizer jobs each passed 45/45.
+- Brain CI: PASS — `47929511795`; native and ASan/UBSan jobs each passed 45/45.
+- Brain ThreadSanitizer: PASS — `47929511792`; 44/44 passed, with process-isolation suite excluded by workflow configuration.
+- `jarvis_brain_failure_suite` passed in all applicable test jobs.
+
+### Status and boundaries
+
+**Existing torn-tail recovery behavior is now tested through append and a second replay.** PR #224 is test-only, draft and unmerged. This does not establish recovery from arbitrary interior corruption, disk-write failures during truncation, or power-loss durability/fsync semantics. Those remain separate persistence questions.
