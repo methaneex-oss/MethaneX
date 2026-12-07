@@ -113,6 +113,7 @@ int main() {
     const auto dropped_metrics = drop_runtime.metrics();
     assert(drop_runtime.pending_inputs() == 0);
     assert(dropped_metrics.processed < dropped_metrics.accepted);
+    assert(dropped_metrics.dropped_inputs == dropped_metrics.accepted - dropped_metrics.processed);
 
     std::filesystem::remove(drop_journal, ec);
     std::filesystem::remove(journal, ec);
