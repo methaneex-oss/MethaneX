@@ -1290,3 +1290,11 @@ Until that design is reviewed and approved, describe the existing component as a
 ### Remaining boundaries
 
 This guard validates event sequence order, not timestamp monotonicity, event authenticity, duplicate delivery idempotency, or consistency between direct `observe()/relate()` mutations and event-sourced history. Those require separate contracts and must not be inferred from this fix. PR #225 remains draft and unmerged; independent review, blind fresh testing and Director acceptance remain outstanding.
+
+### Follow-up CI correction
+
+The first ordering-test revision exposed two test-authoring defects, not production defects:
+- The test compared the `Scalar` variant directly with a `double`; corrected to use `std::get<double>()`.
+- A subsequent assertion expected a changed value to win a confidence tie. The existing `WorldModel::observe()` contract instead marks equal-confidence conflicting values disputed and retains the current value. The chronology regression now uses a repeated same-value event and asserts the historical `updated_sequence` remains 2 at sequence 2 and advances to 3 at sequence 3. It no longer assumes or changes conflict-resolution policy.
+
+Latest regression correction commit: `a9e51a7ba95994bb9d5c8c53c3aac593a361adc9`. Current CI for this exact head is still running; no pass is claimed.
