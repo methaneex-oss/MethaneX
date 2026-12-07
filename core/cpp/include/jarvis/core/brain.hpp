@@ -74,6 +74,8 @@ public:
         const auto prediction_it = predictions_.find(key);
         if (prediction_it == predictions_.end() || prediction_it->second.resolved) return cycle;
 
+        const std::string& learning_key = prediction_it->second.learning_key.empty()
+            ? key : prediction_it->second.learning_key;
         const auto predicted_number = scalar_numeric_value(prediction_it->second.predicted);
         const auto observed_number = scalar_numeric_value(actual);
         if ((predicted_number.has_value() && !std::isfinite(*predicted_number)) ||
@@ -92,7 +94,8 @@ public:
         };
         const double bounded_fitness = std::clamp(fitness, -1.0, 1.0);
         Event outcome{0, now_ns(), "brain", "prediction_outcome",
-                      {{"key", key}, {"actual", actual}, {"error", error},
+                      {{"key", key}, {"learning_key", learning_key},
+                       {"actual", actual}, {"error", error},
                        {"fitness", bounded_fitness}}};
         outcome.sequence = memory_.append(outcome);
         if (outcome.sequence == 0) return cycle;
@@ -103,14 +106,14 @@ public:
 
         if (predicted_number.has_value() && observed_number.has_value()) {
             cycle = learning_loop_.process(
-                LearningFeedback{key, std::clamp(*predicted_number, 0.0, 1.0),
+                LearningFeedback{learning_key, std::clamp(*predicted_number, 0.0, 1.0),
                                   std::clamp(*observed_number, 0.0, 1.0), bounded_fitness},
                 adaptation_, evolution_);
         } else {
             // Categorical predictions cannot update the numeric adaptive estimator,
             // but their explicitly supplied fitness still belongs to the evolution
             // model. The same value is journaled above and replayed on restart.
-            evolution_.observe_fitness(key, bounded_fitness);
+            evolution_.observe_fitness(learning_key, bounded_fitness);
             cycle.proposals = evolution_.propose();
         }
 
@@ -118,7 +121,8 @@ public:
         return cycle;
     }
     std::vector<Belief> beliefs() const;
-    Prediction predict(std::string key, Scalar value, double confidence);
+    Prediction predict(std::string key, Scalar value, double confidence,
+                       std::string learning_key = {});
     bool resolve_prediction(const std::string& key, const Scalar& actual);
     std::vector<std::pair<std::string, Scalar>> simulate(const std::vector<Belief>& assumptions) const;
     SimulationResult simulate(const std::vector<Belief>& assumptions, std::size_t horizon) const;
@@ -161,6 +165,9 @@ public:
     const KnowledgeMetric* knowledge_source(const std::string& source) const noexcept;
     const AdaptiveMetric* learning_metric(const std::string& key) const noexcept;
     double learning_confidence(const std::string& key) const noexcept;
+    // Empirical error complement for reusing feedback across related predictions;
+    // this is not a calibrated probability. No observations are treated neutrally.
+    double prediction_reliability(const std::string& key) const noexcept;
     const StrategyParameter* evolution_parameter(const std::string& key) const noexcept {
         std::shared_lock lock(mutex_);
         return evolution_.parameter(key);
