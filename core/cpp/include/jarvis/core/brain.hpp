@@ -121,8 +121,9 @@ public:
         return cycle;
     }
     std::vector<Belief> beliefs() const;
+    Prediction predict(std::string key, Scalar value, double confidence);
     Prediction predict(std::string key, Scalar value, double confidence,
-                       std::string learning_key = {});
+                       std::string learning_key);
     bool resolve_prediction(const std::string& key, const Scalar& actual);
     std::vector<std::pair<std::string, Scalar>> simulate(const std::vector<Belief>& assumptions) const;
     SimulationResult simulate(const std::vector<Belief>& assumptions, std::size_t horizon) const;
