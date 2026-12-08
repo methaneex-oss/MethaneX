@@ -301,8 +301,6 @@ int main() {
         assert(held_out.episodes.size() == 2);
         // Episode writes must not advance the stable session checkpoint.
         assert(read_file_bytes(evaluation_checkpoint) == training_journal_before);
-        const auto evaluation_metadata_path =
-            std::filesystem::path(evaluation_checkpoint.string() + ".meta");
         assert(std::filesystem::exists(evaluation_metadata_path) ==
                training_metadata_existed_before);
         assert(read_file_bytes(evaluation_metadata_path) == training_metadata_before);
