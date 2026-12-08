@@ -85,7 +85,7 @@ public:
         // variants remain categorical and are never silently coerced.
         double error = scalar_equivalent(prediction_it->second.predicted, actual) ? 0.0 : 1.0;
         if (predicted_number.has_value() && observed_number.has_value()) {
-            error = std::clamp(std::abs(*observed_number - *predicted_number), 0.0, 1.0);
+            error = normalized_prediction_error(*predicted_number, *observed_number);
         }
 
         const auto now_ns = []() noexcept {
@@ -106,8 +106,7 @@ public:
 
         if (predicted_number.has_value() && observed_number.has_value()) {
             cycle = learning_loop_.process(
-                LearningFeedback{learning_key, std::clamp(*predicted_number, 0.0, 1.0),
-                                  std::clamp(*observed_number, 0.0, 1.0), bounded_fitness},
+                LearningFeedback{learning_key, *predicted_number, *observed_number, bounded_fitness},
                 adaptation_, evolution_);
         } else {
             // Categorical predictions cannot update the numeric adaptive estimator,
