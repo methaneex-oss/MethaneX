@@ -131,6 +131,23 @@ int main() {
         assert(trained_value.value > 0.1);
         assert(trained_value.confidence > 0.0);
 
+        // Probe transfer quality beyond the single near-context fixture:
+        // numeric distance should reduce support, and a categorical context
+        // mismatch should not inherit the same confidence as the training state.
+        const Attributes closer_context{{"load", 0.21}, {"mode", std::string("eco")}};
+        const Attributes farther_context{{"load", 0.35}, {"mode", std::string("eco")}};
+        const Attributes changed_mode_context{{"load", 0.20}, {"mode", std::string("performance")}};
+        const Attributes unseen_context{{"occupancy", std::string("unknown")}};
+        const auto closer_value = trained.action_value_estimate("adapt_power", closer_context);
+        const auto farther_value = trained.action_value_estimate("adapt_power", farther_context);
+        const auto changed_mode_value = trained.action_value_estimate("adapt_power", changed_mode_context);
+        const auto unseen_context_value = trained.action_value_estimate("adapt_power", unseen_context);
+        assert(closer_value.confidence > trained_value.confidence);
+        assert(trained_value.confidence > farther_value.confidence);
+        assert(farther_value.confidence > changed_mode_value.confidence);
+        assert(unseen_context_value.value == 0.0);
+        assert(unseen_context_value.confidence == 0.0);
+
         const auto baseline_bytes_before = file_bytes(baseline_path);
         const auto baseline_metadata_before = file_bytes(baseline_path.string() + ".meta");
         const auto trained_bytes_before = file_bytes(trained_path);
