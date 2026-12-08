@@ -186,6 +186,28 @@ int main() {
     assert(cold_value.confidence > 0.0);
     assert(warm_value.value > cold_value.value);
 
+
+    // The learned contextual estimate participates in the real CognitiveCycle
+    // ranking path: identical candidate actions can rank differently by state.
+    CognitiveCycle contextual_cycle(brain);
+    const auto preferred_action = [&](const Attributes& context) {
+        CognitiveCycleInput input;
+        input.observation = Event{0, 0, "contextual-evaluation", "observation", context};
+        input.goal_id = goal.id;
+        input.resource_budget = 10.0;
+        input.candidate_actions = {
+            CandidateAction{"turn_off_fan", 0.1, 0.1, 0.0, 1.0, 0.0,
+                            0.0, 0.0, DecisionOutcome::act, {}},
+            CandidateAction{"leave_fan_on", 0.0, 0.0, 0.0, 1.0, 0.0,
+                            0.0, 0.0, DecisionOutcome::act, {}}};
+        const auto ranked = contextual_cycle.run(input);
+        assert(ranked.status == CognitiveCycleStatus::completed);
+        assert(!ranked.context.decisions.empty());
+        return ranked.context.decisions.front().action.name;
+    };
+    assert(preferred_action(warm_context) == "turn_off_fan");
+    assert(preferred_action(cold_context) == "leave_fan_on");
+
     const auto health = brain.self_test();
     assert(health.healthy());
 
