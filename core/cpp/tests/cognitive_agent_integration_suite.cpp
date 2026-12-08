@@ -1,0 +1,120 @@
+#include "jarvis/core/cognitive_agent.hpp"
+
+#include <cassert>
+#include <filesystem>
+#include <string>
+
+using namespace jarvis::core;
+
+namespace {
+
+struct EnvironmentState {
+    bool fan_on{true};
+    bool finished{false};
+};
+
+Event observation(const EnvironmentState& state) {
+    return Event{0, 0, "test_environment", "observation",
+                 {{"temperature", 30.0}, {"fan", state.fan_on}}};
+}
+
+CandidateAction action(std::string name, double utility) {
+    return CandidateAction{std::move(name), utility, utility, 0.0, 1.0, 0.0,
+                           0.0, 0.0, DecisionOutcome::act, {}};
+}
+
+} // namespace
+
+int main() {
+    const auto journal = std::filesystem::temp_directory_path() /
+                         "jarvis_closed_loop_agent_suite.bin";
+    std::error_code ec;
+    std::filesystem::remove(journal, ec);
+    std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
+
+    Brain brain(journal);
+    Goal goal;
+    goal.id = "maintain-environment";
+    goal.description = "Maintain the environment using verified actions";
+    goal.priority = 0.8;
+    assert(brain.create_goal(goal));
+    assert(brain.activate_goal(goal.id));
+
+    // Seed an association through observed state transitions, not a rule in the
+    // agent: the same temperature has previously co-occurred with fan states.
+    assert(brain.observe(Event{0, 1, "sensor", "observation",
+                               {{"temperature", 20.0}, {"fan", false}}}).event.sequence != 0);
+    assert(brain.observe(Event{0, 2, "sensor", "observation",
+                               {{"temperature", 30.0}, {"fan", true}}}).event.sequence != 0);
+    assert(!brain.causal_links().empty());
+
+    EnvironmentState environment;
+    CognitiveEnvironment adapter;
+    adapter.observe = [&] { return observation(environment); };
+    adapter.available_actions = [] {
+        return std::vector<CandidateAction>{action("turn_off_fan", 2.0),
+                                             action("leave_fan_on", 0.1)};
+    };
+    adapter.execute = [&](const CandidateAction& selected) {
+        if (selected.name == "turn_off_fan") environment.fan_on = false;
+        else if (selected.name != "leave_fan_on") return false;
+        return true;
+    };
+    adapter.verify = [&](const CandidateAction& selected) {
+        return selected.name == "turn_off_fan" ? !environment.fan_on
+             : selected.name == "leave_fan_on" && environment.fan_on;
+    };
+    adapter.reward = [](const Event&, const ActionExecutionResult& execution,
+                        const Event& after) {
+        const auto fan = after.data.find("fan");
+        return execution.verified && fan != after.data.end() &&
+                       std::get_if<bool>(&fan->second) != nullptr &&
+                       !std::get<bool>(fan->second)
+            ? 1.0 : -1.0;
+    };
+    adapter.terminal = [&] { return environment.finished; };
+
+    CognitiveAgentConfig config;
+    config.goal_id = goal.id;
+    config.planning_horizon = 2;
+    config.resource_budget = 10.0;
+    CognitiveAgent agent(brain, std::move(adapter), config);
+
+    // The environment marks the episode complete after the selected action is
+    // executed and verified. The agent itself obtains the post-action state,
+    // resolves predictions against it, and persists feedback.
+    auto episode = agent.run_episode(4);
+    assert(episode.error.empty());
+    assert(episode.steps.size() == 1);
+    assert(episode.terminal);
+    assert(!episode.step_limit_reached);
+
+    const auto& step = episode.steps.front();
+    assert(step.cognition.status == CognitiveCycleStatus::completed);
+    assert(!step.cognition.context.memories.empty());
+    assert(!step.cognition.context.beliefs.empty());
+    assert(!step.cognition.context.causal_links.empty());
+    assert(!step.cognition.context.predictions.empty());
+    assert(step.execution.has_value());
+    assert(step.execution->authorized);
+    assert(step.execution->executed);
+    assert(step.execution->verified);
+    assert(step.execution->action.name == "turn_off_fan");
+    assert(step.next_observation.has_value());
+    assert(!environment.fan_on);
+    assert(step.reward == 1.0);
+    assert(episode.total_reward == 1.0);
+    assert(!step.feedback.empty());
+
+    const auto outcomes = brain.memory().by_kind("prediction_outcome");
+    assert(!outcomes.empty());
+    const auto action_evidence = brain.memory().by_kind("learning");
+    assert(!action_evidence.empty());
+
+    const auto health = brain.self_test();
+    assert(health.passed);
+
+    std::filesystem::remove(journal, ec);
+    std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
+    return 0;
+}
