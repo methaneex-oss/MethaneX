@@ -234,6 +234,15 @@ int main() {
     assert(std::none_of(distant.predictions.begin(), distant.predictions.end(),
         [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
 
+    CausalModel constant_scale;
+    constant_scale.observe_transition(numeric_20_before, numeric_20_after);
+    constant_scale.observe_transition(numeric_20_before, numeric_20_after);
+    const auto unsupported_neighbour = constant_scale.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 8}}, 1);
+    assert(std::none_of(unsupported_neighbour.predictions.begin(),
+                        unsupported_neighbour.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
     // Numeric storage types remain distinct; an integer scale must not be used
     // to generalize a floating-point observation.
     CausalModel integer_scale;
