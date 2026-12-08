@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <fstream>
 #include <string>
 #include <system_error>
 
@@ -103,6 +104,43 @@ int main() {
     }
     remove_checkpoint(metadata_source);
     remove_checkpoint(metadata_clone);
+
+
+    // Refuse an existing destination without deleting or replacing its bytes.
+    const auto collision_source = root / "jarvis_evaluation_collision_source.bin";
+    const auto collision_target = root / "jarvis_evaluation_collision_target.bin";
+    remove_checkpoint(collision_source);
+    remove_checkpoint(collision_target);
+    {
+        Memory collision_memory(16, collision_source);
+        {
+            std::ofstream sentinel(collision_target, std::ios::binary);
+            sentinel << "owned-by-another-process";
+        }
+        assert(!collision_memory.copy_checkpoint_to(collision_target));
+        assert(bytes(collision_target) == "owned-by-another-process");
+    }
+    remove_checkpoint(collision_source);
+    remove_checkpoint(collision_target);
+
+    // An orphaned metadata sidecar is an inconsistent checkpoint and must
+    // never be copied as if it represented an empty, valid Brain.
+    const auto orphan_source = root / "jarvis_evaluation_orphan_source.bin";
+    const auto orphan_target = root / "jarvis_evaluation_orphan_target.bin";
+    remove_checkpoint(orphan_source);
+    remove_checkpoint(orphan_target);
+    {
+        std::ofstream orphan(orphan_source.string() + ".meta", std::ios::binary);
+        orphan << "orphan-metadata";
+    }
+    {
+        Memory orphan_memory(16, orphan_source);
+        assert(!orphan_memory.copy_checkpoint_to(orphan_target));
+        assert(!std::filesystem::exists(orphan_target));
+        assert(bytes(orphan_source.string() + ".meta") == "orphan-metadata");
+    }
+    remove_checkpoint(orphan_source);
+    remove_checkpoint(orphan_target);
 
     return 0;
 }
