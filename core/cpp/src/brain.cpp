@@ -408,9 +408,26 @@ CapabilityExecutionResult Brain::execute_capability(
                 "capability_provider_mismatch"};
     }
 
+    if (record_execution_feedback) {
+        // Persist intent before invoking an external provider. If this append
+        // fails, no side effect is allowed to begin.
+        std::unique_lock lock(mutex_);
+        Event intent{0, now_ns(), "capability_executor", "capability_execution_started",
+                     {{"capability_id", capability.id},
+                      {"provider", provider.capability_id}}};
+        intent.sequence = memory_.append(intent);
+        if (intent.sequence == 0) {
+            return {CapabilityExecutionStatus::failed, capability.id, {}, provider.capability_id,
+                    "capability_execution_intent_persistence_failed"};
+        }
+        ++state_.events_seen;
+        state_.cycle = intent.sequence;
+        sync_self_state();
+    }
+
     CapabilityExecutionBoundary boundary;
     if (!boundary.register_provider(std::move(provider))) {
-        return {CapabilityExecutionStatus::rejected, capability.id, {}, {},
+        return {CapabilityExecutionStatus::rejected, capability.id, {},
                 "capability_provider_registration_failed"};
     }
 
@@ -432,9 +449,8 @@ CapabilityExecutionResult Brain::execute_capability(
                      {"reliability", reliability}}};
         event.sequence = memory_.append(event);
         if (event.sequence == 0) {
-            // The provider may already have performed an external side effect,
-            // but an unjournaled execution must never be reported as a verified
-            // success to the cognitive/learning loop.
+            // The durable started event remains as evidence that an external
+            // operation may have run; never pass unjournaled success to learning.
             return {CapabilityExecutionStatus::failed, capability.id, {}, result.provider,
                     "capability_execution_journal_persistence_failed"};
         }
