@@ -398,7 +398,7 @@ std::vector<CapabilityCandidate> Brain::evaluate_capabilities(
 CapabilityExecutionResult Brain::execute_capability(
     const CapabilityDescriptor& capability, std::string input,
     std::vector<std::string> granted_permissions, double maximum_risk,
-    CapabilityProvider provider) {
+    CapabilityProvider provider, bool record_execution_feedback) {
     if (provider.capability_id.empty() || !provider.execute) {
         return {CapabilityExecutionStatus::rejected, capability.id, {}, {},
                 "capability_provider_required"};
@@ -408,16 +408,35 @@ CapabilityExecutionResult Brain::execute_capability(
                 "capability_provider_mismatch"};
     }
 
+    std::uint64_t intent_sequence = 0;
+    if (record_execution_feedback) {
+        // Persist intent before invoking an external provider. If this append
+        // fails, no side effect is allowed to begin.
+        std::unique_lock lock(mutex_);
+        Event intent{0, now_ns(), "capability_executor", "capability_execution_started",
+                     {{"capability_id", capability.id},
+                      {"provider", provider.capability_id}}};
+        intent.sequence = memory_.append(intent);
+        if (intent.sequence == 0) {
+            return {CapabilityExecutionStatus::failed, capability.id, {}, provider.capability_id,
+                    "capability_execution_intent_persistence_failed"};
+        }
+        intent_sequence = intent.sequence;
+        ++state_.events_seen;
+        state_.cycle = intent.sequence;
+        sync_self_state();
+    }
+
     CapabilityExecutionBoundary boundary;
     if (!boundary.register_provider(std::move(provider))) {
-        return {CapabilityExecutionStatus::rejected, capability.id, {}, {},
+        return {CapabilityExecutionStatus::rejected, capability.id, {},
                 "capability_provider_registration_failed"};
     }
 
     const auto result = boundary.execute(
         CapabilityExecutionRequest{capability, std::move(input),
                                    std::move(granted_permissions), maximum_risk});
-    if (!capability.id.empty()) {
+    if (record_execution_feedback && !capability.id.empty()) {
         const double reliability =
             result.status == CapabilityExecutionStatus::succeeded ? 1.0 :
             result.status == CapabilityExecutionStatus::unavailable ? 0.25 : 0.0;
@@ -427,15 +446,20 @@ CapabilityExecutionResult Brain::execute_capability(
                     {{"capability_id", capability.id},
                      {"status", static_cast<std::int64_t>(result.status)},
                      {"provider", result.provider},
+                     {"intent_sequence", static_cast<std::int64_t>(intent_sequence)},
                      {"reason", result.reason},
                      {"output", result.output},
                      {"reliability", reliability}}};
         event.sequence = memory_.append(event);
-        if (event.sequence != 0) {
-            ++state_.events_seen;
-            state_.cycle = event.sequence;
-            sync_self_state();
+        if (event.sequence == 0) {
+            // The durable started event remains as evidence that an external
+            // operation may have run; never pass unjournaled success to learning.
+            return {CapabilityExecutionStatus::failed, capability.id, {}, result.provider,
+                    "capability_execution_journal_persistence_failed"};
         }
+        ++state_.events_seen;
+        state_.cycle = event.sequence;
+        sync_self_state();
     }
     return result;
 }

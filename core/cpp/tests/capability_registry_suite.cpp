@@ -1,6 +1,7 @@
 #include "jarvis/core/capability_registry.hpp"
 
 #include <cassert>
+#include <limits>
 
 using namespace jarvis::core;
 
@@ -43,6 +44,14 @@ int main() {
     assert(registry.discover(CapabilityAvailability::degraded).size() == 2);
 
     assert(!registry.register_capability(CapabilityDescriptor{}));
+    CapabilityDescriptor infinite_cost = inspect;
+    infinite_cost.id = "repo.infinite-cost";
+    infinite_cost.estimated_cost = std::numeric_limits<double>::infinity();
+    assert(!registry.register_capability(infinite_cost));
+    CapabilityDescriptor nan_reliability = inspect;
+    nan_reliability.id = "repo.nan-reliability";
+    nan_reliability.reliability = std::numeric_limits<double>::quiet_NaN();
+    assert(!registry.register_capability(nan_reliability));
     assert(!registry.unregister_capability("missing"));
     assert(registry.unregister_capability("repo.write"));
     assert(registry.size() == 1);

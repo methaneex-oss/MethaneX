@@ -1,6 +1,7 @@
 #include "jarvis/core/capability_registry.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <utility>
 
@@ -74,8 +75,9 @@ void CapabilityRegistry::clear() {
 
 bool CapabilityRegistry::valid(const CapabilityDescriptor& descriptor) {
     return !descriptor.id.empty() && !descriptor.name.empty() &&
+           std::isfinite(descriptor.reliability) &&
            descriptor.reliability >= 0.0 && descriptor.reliability <= 1.0 &&
-           descriptor.estimated_cost >= 0.0;
+           std::isfinite(descriptor.estimated_cost) && descriptor.estimated_cost >= 0.0;
 }
 
 bool CapabilityRegistry::meets_availability(CapabilityAvailability actual,

@@ -3,6 +3,7 @@
 
 #include <cassert>
 #include <filesystem>
+#include <fstream>
 #include <cstdint>
 #include <string>
 
@@ -44,6 +45,19 @@ int main() {
     assert(result.output == "repository_state=available");
     assert(result.provider == "provider.test");
 
+    CapabilityExecutionBoundary identity_boundary;
+    assert(identity_boundary.register_provider(CapabilityProvider{
+        capability.id,
+        [](const CapabilityExecutionRequest&) {
+            return CapabilityExecutionResult::success(
+                "system.delete", "must-not-be-accepted", "provider.test");
+        }}));
+    const auto identity_mismatch = identity_boundary.execute(request);
+    assert(identity_mismatch.status == CapabilityExecutionStatus::failed);
+    assert(identity_mismatch.capability_id == capability.id);
+    assert(identity_mismatch.output.empty());
+    assert(identity_mismatch.reason == "capability_execution_identity_mismatch");
+
     const auto denied = boundary.execute(
         CapabilityExecutionRequest{capability, "repository=MethaneX", {}, 0.5});
     assert(denied.status == CapabilityExecutionStatus::rejected);
@@ -65,12 +79,52 @@ int main() {
     assert(brain_result.status == CapabilityExecutionStatus::succeeded);
     assert(brain_result.output == "brain_provider_ok");
     assert(brain_result.provider == "provider.test");
-    assert(brain.memory().size() == 1);
+    assert(brain.memory().size() == 2);
+    assert(brain.memory().by_kind("capability_execution_started").size() == 1);
     const auto events = brain.memory().by_kind("capability_execution");
     assert(events.size() == 1);
     assert(std::get<std::string>(events.front().data.at("capability_id")) == "repo.inspect");
     assert(std::get<std::string>(events.front().data.at("provider")) == "provider.test");
     assert(std::get<std::int64_t>(events.front().data.at("status")) == static_cast<std::int64_t>(CapabilityExecutionStatus::succeeded));
+    const auto started = brain.memory().by_kind("capability_execution_started");
+    assert(started.size() == 1);
+    assert(std::get<std::string>(started.front().data.at("capability_id")) == capability.id);
+    assert(std::get<std::string>(started.front().data.at("provider")) == "repo.inspect");
+    assert(std::get<std::int64_t>(events.front().data.at("intent_sequence")) ==
+           static_cast<std::int64_t>(started.front().sequence));
     std::filesystem::remove(path, ec);
+
+    // A provider can complete an external operation even when the durable
+    // journal is unavailable. The Brain must not report that as a successful
+    // capability execution or allow the caller to learn from an unrecorded act.
+    const auto blocker = std::filesystem::temp_directory_path() /
+                         "jarvis_capability_execution_journal_blocker";
+    std::filesystem::remove_all(blocker, ec);
+    {
+        std::ofstream file(blocker);
+        assert(file.good());
+        file << "not a directory";
+    }
+    const auto blocked_journal = blocker / "brain.bin";
+    Brain blocked_brain(blocked_journal);
+    bool side_effect_occurred = false;
+    CapabilityProvider blocked_provider{
+        capability.id,
+        [&side_effect_occurred](const CapabilityExecutionRequest& request) {
+            side_effect_occurred = true;
+            return CapabilityExecutionResult::success(
+                request.capability.id, "side-effect-completed", "provider.test");
+        }};
+    const auto unjournaled = blocked_brain.execute_capability(
+        capability, "repository=MethaneX", {"repository.read"}, 0.5,
+        std::move(blocked_provider));
+    assert(!side_effect_occurred);
+    assert(unjournaled.status == CapabilityExecutionStatus::failed);
+    assert(unjournaled.output.empty());
+    assert(unjournaled.reason == "capability_execution_intent_persistence_failed");
+    assert(blocked_brain.memory().by_kind("capability_execution_started").empty());
+    assert(blocked_brain.memory().by_kind("capability_execution").empty());
+    assert(blocked_brain.self_test().healthy());
+    std::filesystem::remove(blocker, ec);
     return 0;
 }

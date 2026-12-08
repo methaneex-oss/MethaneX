@@ -21,6 +21,10 @@ struct CognitiveEnvironment {
     std::function<void()> reset;
     std::function<Event()> observe;
     std::function<std::vector<CandidateAction>()> available_actions;
+    // Capability input is prepared by the environment adapter; capability
+    // discovery, eligibility, action construction and ranking are Brain-owned.
+    std::function<std::string(const CapabilityDescriptor&, const Event&, const Goal&)> capability_input;
+    std::function<CapabilityProvider(const CapabilityDescriptor&)> capability_provider;
     std::function<bool(const CandidateAction&)> execute;
     std::function<bool(const CandidateAction&)> verify;
     // Measured reward for the transition, constrained to [-1,1].
@@ -37,6 +41,8 @@ struct CognitiveAgentConfig {
     double deadline_pressure{0.0};
     ActionConstraints action_constraints{};
     ActionAuthorizationContext authorization{};
+    std::shared_ptr<CapabilityRegistry> capability_registry;
+    CapabilityConstraints capability_constraints{};
     // Disable all outcome/reward reinforcement during held-out evaluation.
     bool learn_from_outcomes{true};
 };
@@ -46,6 +52,7 @@ struct CognitiveAgentStepResult {
     std::optional<Event> next_observation;
     CognitiveCycleResult cognition;
     std::optional<ActionExecutionResult> execution;
+    std::optional<CapabilityExecutionResult> capability_execution;
     std::vector<CognitiveFeedbackResult> feedback;
     double reward{0.0};
     bool reward_measured{false};
