@@ -24,7 +24,22 @@ int main() {
     std::error_code ignored;
 
     CognitiveAgentConfig config;
-
+    CapabilityDescriptor inspect{
+        .id = "repo.inspect",
+        .name = "Repository inspection",
+        .description = "Inspect repository state.",
+        .input_schema = {"target"},
+        .output_schema = {"repository_state"},
+        .permissions = {"repository.read"},
+        .estimated_cost = 0.1,
+        .risk = CapabilityRisk::low,
+        .reliability = 0.95,
+        .availability = CapabilityAvailability::available,
+        .reversible = true,
+    };
+    auto shared_registry = std::make_shared<CapabilityRegistry>();
+    assert(shared_registry->register_capability(inspect));
+    config.capability_registry = shared_registry;
 
     const auto collision_journal = std::filesystem::temp_directory_path() /
                                    "jarvis_capability_agent_collision.bin";
