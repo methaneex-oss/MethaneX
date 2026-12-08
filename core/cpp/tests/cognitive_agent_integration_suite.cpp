@@ -1,5 +1,6 @@
 #include "jarvis/core/cognitive_agent.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <filesystem>
