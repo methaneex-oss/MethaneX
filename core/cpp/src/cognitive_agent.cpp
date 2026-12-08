@@ -240,6 +240,15 @@ CognitiveEvaluationSession::CognitiveEvaluationSession(
     if (!evaluation_brain_) error_ = "evaluation_checkpoint_fork_failed";
 }
 
+CognitiveEvaluationSession::~CognitiveEvaluationSession() {
+    std::error_code ignored;
+    if (!evaluation_checkpoint_.empty()) {
+        std::filesystem::remove(evaluation_checkpoint_, ignored);
+        ignored.clear();
+        std::filesystem::remove(evaluation_checkpoint_.string() + ".meta", ignored);
+    }
+}
+
 CognitiveTrainingResult CognitiveEvaluationSession::run(
     std::size_t episodes, std::size_t maximum_steps_per_episode) {
     CognitiveTrainingResult result;
