@@ -86,4 +86,27 @@ private:
     std::optional<Observation> pending_observation_;
 };
 
+// Owns an isolated checkpoint fork and runs evaluation episodes exclusively
+// against that fork. Environment observations/rewards may update the evaluation
+// copy, but cannot enter the source training Brain or its journal.
+class CognitiveEvaluationSession {
+public:
+    CognitiveEvaluationSession(Brain& training_brain,
+                               std::filesystem::path evaluation_checkpoint,
+                               CognitiveEnvironment environment,
+                               CognitiveAgentConfig config = {});
+
+    bool ready() const noexcept { return static_cast<bool>(evaluation_brain_); }
+    const std::string& error() const noexcept { return error_; }
+    CognitiveTrainingResult run(std::size_t episodes,
+                                std::size_t maximum_steps_per_episode);
+    const Brain* evaluation_brain() const noexcept { return evaluation_brain_.get(); }
+
+private:
+    std::unique_ptr<Brain> evaluation_brain_;
+    CognitiveEnvironment environment_;
+    CognitiveAgentConfig config_;
+    std::string error_;
+};
+
 } // namespace jarvis::core
