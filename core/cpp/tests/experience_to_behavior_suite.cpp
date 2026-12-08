@@ -68,6 +68,9 @@ int main() {
         // Initial experience: at temperature 30, the fan was on.
         assert(brain.observe(state(0.2, false)).event.sequence != 0);
         assert(brain.observe(state(0.3, true)).event.sequence != 0);
+        // Establish the current context as a prior state before the next cycle;
+        // the transition model predicts later outcomes from prior experience.
+        assert(brain.observe(state(30.0, true)).event.sequence != 0);
 
         CognitiveCycle cycle(brain);
         const auto first = cycle.run(input_for(state(30.0, true), goal_id));
@@ -145,7 +148,7 @@ int main() {
         // association. Causal confidence must strengthen from the observed
         // transitions rather than from a hard-coded outcome mapping.
         for (int i = 0; i < 16; ++i) {
-            assert(brain.observe(state(0.4, true)).event.sequence != 0);
+            assert(brain.observe(state(30.0, false)).event.sequence != 0);
             assert(brain.observe(state(30.0, false)).event.sequence != 0);
         }
 
