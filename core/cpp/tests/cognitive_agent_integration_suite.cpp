@@ -185,6 +185,10 @@ int main() {
     assert(warm_value.confidence > 0.0);
     assert(cold_value.confidence > 0.0);
     assert(warm_value.value > cold_value.value);
+    const auto unseen_value = brain.action_value_estimate(
+        "turn_off_fan", Attributes{{"unrelated_feature", std::string("unknown")}});
+    assert(unseen_value.value == 0.0);
+    assert(unseen_value.confidence == 0.0);
 
 
     // The learned contextual estimate participates in the real CognitiveCycle
@@ -237,7 +241,7 @@ int main() {
         assert(std::abs(recovered.action_outcome_bias("persisted-action") - 0.75) < 1e-9);
         const auto restored_context_value = recovered.action_value_estimate(
             "persisted-action", Attributes{{"mode", std::string("quiet")}});
-        assert(std::abs(restored_context_value.value - 0.75) < 1e-9);
+        assert(std::abs(restored_context_value.value - 0.25) < 1e-9);
         assert(restored_context_value.observations == 1);
         assert(std::abs(recovered.attention_policy().uncertainty_weight -
                         expected_uncertainty_weight) < 1e-9);
