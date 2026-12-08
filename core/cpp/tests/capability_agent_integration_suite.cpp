@@ -141,6 +141,9 @@ int main() {
     evaluation_environment.terminal = [&evaluation_world] { return evaluation_world.executed; };
     auto evaluation_config = config;
     evaluation_config.goal_id = evaluation_goal.id;
+    evaluation_config.authorization.granted_permissions = {"repository.read"};
+    evaluation_config.authorization.maximum_risk = 0.34;
+    evaluation_config.authorization.require_reversible = true;
     evaluation_config.learn_from_outcomes = false;
     CognitiveAgent evaluator(evaluation_brain, std::move(evaluation_environment),
                              evaluation_config);
