@@ -38,7 +38,7 @@ int main() {
         for (std::size_t reader = 0; reader < 4; ++reader) {
             readers.emplace_back([&] {
                 while (!start.load(std::memory_order_acquire)) std::this_thread::yield();
-                while (!writers_done.load(std::memory_order_acquire)) {
+                do {
                     const auto current_size = memory.size();
                     const auto tail = memory.recent(16);
                     const auto outcomes = memory.by_kind("concurrent_outcome");
@@ -46,7 +46,7 @@ int main() {
                     assert(outcomes.size() <= current_size);
                     (void)memory.latest();
                     reader_observations.fetch_add(1, std::memory_order_relaxed);
-                }
+                } while (!writers_done.load(std::memory_order_acquire));
             });
         }
 
