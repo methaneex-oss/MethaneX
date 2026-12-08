@@ -100,6 +100,7 @@ public:
                                std::filesystem::path evaluation_checkpoint,
                                CognitiveEnvironment environment,
                                CognitiveAgentConfig config = {});
+    ~CognitiveEvaluationSession();
 
     bool ready() const noexcept { return static_cast<bool>(evaluation_brain_); }
     const std::string& error() const noexcept { return error_; }
