@@ -33,6 +33,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     }
 
     result.context.observation = brain_.observe(input.observation);
+    result.context.attention = brain_.attention();
+    result.context.strategy = brain_.strategy();
     result.context.memories = brain_.memory().recall_ranked(input.observation.data, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
     result.context.causal_links = brain_.causal_links();
@@ -101,7 +103,9 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // current causal model has weak predictive support.
     const double uncertainty = std::clamp(
         self_state.uncertainty * (1.0 - result.context.prediction_confidence), 0.0, 1.0);
-    const double deadline_pressure = std::clamp(input.deadline_pressure, 0.0, 1.0);
+    const double deadline_pressure = std::clamp(
+        std::max(input.deadline_pressure, result.context.strategy.planning.deadline_pressure),
+        0.0, 1.0);
 
     const PlanningContext planning_context{
         goal_priority,
