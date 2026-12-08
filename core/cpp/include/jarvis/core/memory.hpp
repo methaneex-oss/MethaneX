@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <optional>
 #include <memory>
+#include <optional>
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
@@ -34,6 +34,8 @@ struct MemoryRecord {
 // cognitive weights.
 class Memory {
 public:
+    // Acquires exclusive ownership of journal_path for this instance's lifetime.
+    // Throws std::system_error if the lock cannot be acquired.
     explicit Memory(std::size_t working_limit = 256,
                     std::filesystem::path journal_path = "data/brain/continuity.bin");
     ~Memory();
