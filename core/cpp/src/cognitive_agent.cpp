@@ -124,6 +124,28 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     }
                     const auto provider = capability_providers.find(action.name);
                     if (provider == capability_providers.end()) return false;
+
+                    // Discovery and execution are separated by planning. Re-read
+                    // the registry at the execution boundary so a revoked or
+                    // materially changed capability cannot run from a stale snapshot.
+                    const auto current = config_.capability_registry
+                        ? config_.capability_registry->find(action.name) : std::nullopt;
+                    const auto& discovered = capability->second;
+                    if (!current ||
+                        current->id != discovered.id ||
+                        current->name != discovered.name ||
+                        current->description != discovered.description ||
+                        current->input_schema != discovered.input_schema ||
+                        current->output_schema != discovered.output_schema ||
+                        current->permissions != discovered.permissions ||
+                        current->estimated_cost != discovered.estimated_cost ||
+                        current->risk != discovered.risk ||
+                        current->reliability != discovered.reliability ||
+                        current->availability != CapabilityAvailability::available ||
+                        current->reversible != discovered.reversible) {
+                        return false;
+                    }
+
                     const std::string payload = environment_.capability_input(
                         capability->second, result.observation,
                         result.cognition.context.selected_goal);
