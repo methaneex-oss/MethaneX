@@ -68,7 +68,7 @@ struct CognitiveTrainingResult {
 
 // Synchronous closed-loop controller. Call from one owning thread per agent;
 // Brain itself retains its internal synchronization. Repeated episodes reuse
-// the same Brain/journal, while callers must reset their environment explicitly.
+// the same Brain/journal; run_episode invokes the environment reset callback.
 class CognitiveAgent {
 public:
     CognitiveAgent(Brain& brain, CognitiveEnvironment environment,
