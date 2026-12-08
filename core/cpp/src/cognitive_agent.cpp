@@ -45,13 +45,35 @@ CognitiveAgentStepResult CognitiveAgent::step() {
         input.observation = result.observation;
         input.candidate_actions = environment_.available_actions
             ? environment_.available_actions() : std::vector<CandidateAction>{};
+
+        if (capability_path_ready) {
+            const auto registered = config_.capability_registry->discover(
+                CapabilityAvailability::unavailable);
+            std::unordered_set<std::string> registered_ids;
+            for (const auto& capability : registered) {
+                registered_ids.insert(capability.id);
+            }
+            // Environment-provided candidates cannot shadow a registered
+            // capability ID and bypass its descriptor permissions/risk.
+            input.candidate_actions.erase(
+                std::remove_if(input.candidate_actions.begin(), input.candidate_actions.end(),
+                    [&](const CandidateAction& action) {
+                        return registered_ids.contains(action.name);
+                    }),
+                input.candidate_actions.end());
+        }
         for (const auto& action : input.candidate_actions) candidate_names.insert(action.name);
 
         if (capability_path_ready) {
-            const auto discovered = config_.capability_registry->discover(
-                CapabilityAvailability::available);
+            std::vector<CapabilityDescriptor> available;
+            for (const auto& capability : config_.capability_registry->discover(
+                     CapabilityAvailability::unavailable)) {
+                if (capability.availability == CapabilityAvailability::available) {
+                    available.push_back(capability);
+                }
+            }
             const auto evaluated = brain_.evaluate_capabilities(
-                discovered, config_.capability_constraints);
+                available, config_.capability_constraints);
             for (const auto& candidate : evaluated) {
                 const auto& capability = candidate.capability;
                 if (!candidate.eligible || capability.id.empty() ||
