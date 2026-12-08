@@ -134,6 +134,10 @@ int main() {
     const auto ownership_lock = std::filesystem::path(ownership_journal.string() + ".lock");
     std::filesystem::remove(ownership_journal, ignored);
     ignored.clear();
+#ifndef _WIN32
+    std::filesystem::remove(std::filesystem::path(ownership_journal.string() + ".symlink"), ignored);
+    ignored.clear();
+#endif
     std::filesystem::remove(ownership_lock, ignored);
     {
         const auto alias_path = ownership_journal.parent_path() / "." / ownership_journal.filename();
@@ -161,24 +165,48 @@ int main() {
         // A stale metadata snapshot must not erase the first owner's promotion.
         assert(stale_owner.promote(2, MemoryTier::Procedural, 0.8, 0.85));
     }
+    std::size_t expected_ownership_events = 4;
+#ifndef _WIN32
+    // A symlink alias must resolve both journal and metadata paths, not just
+    // the lock path; otherwise promotions can silently split across sidecars.
+    const auto symlink_journal = std::filesystem::path(ownership_journal.string() + ".symlink");
+    std::filesystem::remove(symlink_journal, ignored);
+    ignored.clear();
+    std::filesystem::create_symlink(ownership_journal, symlink_journal, ignored);
+    if (!ignored) {
+        Memory symlink_owner(32, symlink_journal);
+        Event fifth{0, 14, "ownership-test", "action_outcome",
+                    {{"action", std::string("fifth")}, {"reward", 0.6}}};
+        assert(symlink_owner.append(fifth) == 5);
+        assert(symlink_owner.tier_of(fifth) == MemoryTier::Semantic);
+        expected_ownership_events = 5;
+    }
+    ignored.clear();
+#endif
     {
         Memory reopened(32, ownership_journal);
         const auto events = reopened.all();
-        assert(events.size() == 4);
+        assert(events.size() == expected_ownership_events);
         assert(events[0].sequence == 1);
         assert(events[1].sequence == 2);
         assert(events[2].sequence == 3);
         assert(events[3].sequence == 4);
-        assert(reopened.next_sequence() == 5);
-        const auto semantic = reopened.salient(4, MemoryTier::Semantic);
-        const auto procedural = reopened.salient(4, MemoryTier::Procedural);
-        assert(semantic.size() == 2);
+        if (expected_ownership_events == 5) assert(events[4].sequence == 5);
+        assert(reopened.next_sequence() == expected_ownership_events + 1);
+        const auto semantic = reopened.salient(8, MemoryTier::Semantic);
+        const auto procedural = reopened.salient(8, MemoryTier::Procedural);
+        assert(semantic.size() == (expected_ownership_events == 5 ? 3U : 2U));
         assert(std::any_of(semantic.begin(), semantic.end(), [](const MemoryRecord& record) {
             return record.event.sequence == 1;
         }));
         assert(std::any_of(semantic.begin(), semantic.end(), [](const MemoryRecord& record) {
             return record.event.sequence == 4;
         }));
+        if (expected_ownership_events == 5) {
+            assert(std::any_of(semantic.begin(), semantic.end(), [](const MemoryRecord& record) {
+                return record.event.sequence == 5;
+            }));
+        }
         assert(procedural.size() == 1 && procedural.front().event.sequence == 2);
     }
     std::filesystem::remove(ownership_journal, ignored);
