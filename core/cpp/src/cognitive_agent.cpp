@@ -241,6 +241,9 @@ CognitiveEvaluationSession::CognitiveEvaluationSession(
 }
 
 CognitiveEvaluationSession::~CognitiveEvaluationSession() {
+    // Release the Brain/Memory owner before removing its journal files. This
+    // also works on platforms that do not permit unlinking open files.
+    evaluation_brain_.reset();
     std::error_code ignored;
     if (!evaluation_checkpoint_.empty()) {
         std::filesystem::remove(evaluation_checkpoint_, ignored);
@@ -275,23 +278,27 @@ CognitiveTrainingResult CognitiveEvaluationSession::run(
         const auto episode_path = std::filesystem::path(
             evaluation_checkpoint_.string() + ".run." + std::to_string(run_sequence_) +
             ".episode." + std::to_string(index));
-        auto episode_brain = evaluation_brain_->fork_for_evaluation(episode_path);
-        if (!episode_brain) {
-            result.error = "evaluation_episode_checkpoint_fork_failed";
-            ++result.failed_episodes;
-            break;
-        }
-
-        CognitiveAgent evaluator(*episode_brain, environment_, evaluation_config);
-        auto episode = evaluator.run_episode(maximum_steps_per_episode);
-        bool measured = !episode.steps.empty();
-        for (const auto& step : episode.steps) {
-            if (!step.execution.has_value() || !step.execution->executed ||
-                !step.execution->verified || !step.reward_measured) {
-                measured = false;
+        CognitiveAgentEpisodeResult episode;
+        bool measured = false;
+        {
+            auto episode_brain = evaluation_brain_->fork_for_evaluation(episode_path);
+            if (!episode_brain) {
+                result.error = "evaluation_episode_checkpoint_fork_failed";
+                ++result.failed_episodes;
                 break;
             }
-        }
+
+            CognitiveAgent evaluator(*episode_brain, environment_, evaluation_config);
+            episode = evaluator.run_episode(maximum_steps_per_episode);
+            measured = !episode.steps.empty();
+            for (const auto& step : episode.steps) {
+                if (!step.execution.has_value() || !step.execution->executed ||
+                    !step.execution->verified || !step.reward_measured) {
+                    measured = false;
+                    break;
+                }
+            }
+        } // Destroy the episode Brain before unlinking its journal/sidecar.
 
         std::error_code ignored;
         std::filesystem::remove(episode_path, ignored);
