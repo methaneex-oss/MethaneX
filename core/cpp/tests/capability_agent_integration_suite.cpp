@@ -1,6 +1,7 @@
 #include "jarvis/core/cognitive_agent.hpp"
 
 #include <cassert>
+#include <cstdio>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -146,6 +147,7 @@ int main() {
     const auto rejected_training = evaluator.train(1, 1);
     assert(rejected_training.error == "training_requires_outcome_learning_enabled");
     const auto evaluation_episode = evaluator.run_episode(1);
+    if (!evaluation_episode.error.empty()) std::fprintf(stderr, "evaluation episode failed: %s\\n", evaluation_episode.error.c_str());
     assert(evaluation_episode.error.empty());
     assert(evaluation_episode.steps.size() == 1);
     assert(evaluation_episode.steps.front().execution->verified);
