@@ -1,6 +1,7 @@
 #include "jarvis/core/brain.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -80,5 +81,28 @@ int main() {
 
     remove_checkpoint(source_path);
     remove_checkpoint(clone_path);
+
+    // The memory sidecar is part of the checkpoint, not disposable metadata.
+    const auto metadata_source = root / "jarvis_evaluation_metadata_source.bin";
+    const auto metadata_clone = root / "jarvis_evaluation_metadata_clone.bin";
+    remove_checkpoint(metadata_source);
+    remove_checkpoint(metadata_clone);
+    {
+        Memory source_memory(16, metadata_source);
+        Event remembered{0, 3, "sensor", "episodic", {{"value", 7.0}}};
+        const auto sequence = source_memory.append(remembered);
+        assert(sequence != 0);
+        assert(source_memory.promote(sequence, MemoryTier::Semantic, 0.9, 0.8));
+        assert(source_memory.copy_checkpoint_to(metadata_clone));
+        Memory recovered_memory(16, metadata_clone);
+        const auto semantic = recovered_memory.salient(4, MemoryTier::Semantic);
+        assert(semantic.size() == 1);
+        assert(semantic.front().event.sequence == sequence);
+        assert(std::abs(semantic.front().salience - 0.9) < 1e-9);
+        assert(std::abs(semantic.front().confidence - 0.8) < 1e-9);
+    }
+    remove_checkpoint(metadata_source);
+    remove_checkpoint(metadata_clone);
+
     return 0;
 }
