@@ -1,6 +1,7 @@
 #include "jarvis/core/world_state.hpp"
 
 #include <algorithm>
+#include <stdexcept>
 
 namespace jarvis::core {
 
@@ -17,11 +18,14 @@ void WorldState::checkpoint(std::uint64_t sequence, std::uint64_t timestamp_ns) 
 }
 
 void WorldState::apply(const Event& event) {
+    if (!history_.empty() && event.sequence <= history_.back().sequence) {
+        throw std::invalid_argument("WorldState events must have strictly increasing sequence numbers");
+    }
     for (const auto& [key, value] : event.data) {
-        model_.observe(Fact{event.source, key, value, 0.5, 1});
+        model_.observe(Fact{event.source, key, value, 0.5, 1, event.sequence, event.sequence, false});
     }
     if (event.data.empty()) {
-        model_.observe(Fact{event.source, event.kind, event.kind, 0.5, 1});
+        model_.observe(Fact{event.source, event.kind, event.kind, 0.5, 1, event.sequence, event.sequence, false});
     }
     history_.push_back(WorldEvent{event.sequence, event.timestamp_ns, event.source, event.kind});
     checkpoint(event.sequence, event.timestamp_ns);
@@ -29,14 +33,16 @@ void WorldState::apply(const Event& event) {
 
 void WorldState::observe(const Fact& fact) {
     model_.observe(fact);
-    checkpoint(history_.empty() ? 0 : history_.back().sequence,
-               history_.empty() ? 0 : history_.back().timestamp_ns);
+    const auto sequence = fact.updated_sequence != 0
+        ? fact.updated_sequence : (history_.empty() ? 0 : history_.back().sequence);
+    checkpoint(sequence, history_.empty() ? 0 : history_.back().timestamp_ns);
 }
 
 void WorldState::relate(const Relation& relation) {
     model_.relate(relation);
-    checkpoint(history_.empty() ? 0 : history_.back().sequence,
-               history_.empty() ? 0 : history_.back().timestamp_ns);
+    const auto sequence = relation.updated_sequence != 0
+        ? relation.updated_sequence : (history_.empty() ? 0 : history_.back().sequence);
+    checkpoint(sequence, history_.empty() ? 0 : history_.back().timestamp_ns);
 }
 
 WorldSnapshot WorldState::snapshot() const {

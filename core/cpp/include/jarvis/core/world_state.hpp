@@ -26,6 +26,7 @@ struct WorldSnapshot {
 
 class WorldState {
 public:
+    // Events must be applied in strictly increasing sequence order; violations throw std::invalid_argument.
     void apply(const Event& event);
     void observe(const Fact& fact);
     void relate(const Relation& relation);
