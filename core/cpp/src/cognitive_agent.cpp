@@ -86,6 +86,9 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                             result.execution->action.name, result.reward);
                         result.attention_updated = brain_.feedback_attention(
                             result.cognition.context.observation.event.sequence, result.reward);
+                        if (!result.action_outcome_updated || !result.attention_updated) {
+                            throw std::runtime_error("measured_reward_feedback_persistence_failed");
+                        }
                     }
 
                     // Journal the resulting state now, including terminal outcomes.
