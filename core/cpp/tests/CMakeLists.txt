@@ -1,3 +1,5 @@
+find_package(Threads REQUIRED)
+
 if(MSVC)
     add_compile_options(/UNDEBUG)
 else()
@@ -153,7 +155,7 @@ add_executable(jarvis_memory_failure_injection_suite memory_failure_injection_su
 target_link_libraries(jarvis_memory_failure_injection_suite PRIVATE jarvis_core)
 target_compile_features(jarvis_memory_failure_injection_suite PRIVATE cxx_std_20)
 add_executable(jarvis_memory_concurrency_stress_suite memory_concurrency_stress_suite.cpp)
-target_link_libraries(jarvis_memory_concurrency_stress_suite PRIVATE jarvis_core)
+target_link_libraries(jarvis_memory_concurrency_stress_suite PRIVATE jarvis_core) Threads::Threads
 target_compile_features(jarvis_memory_concurrency_stress_suite PRIVATE cxx_std_20)
 add_executable(jarvis_brain_evaluation_fork_suite brain_evaluation_fork_suite.cpp)
 target_link_libraries(jarvis_brain_evaluation_fork_suite PRIVATE jarvis_core)
