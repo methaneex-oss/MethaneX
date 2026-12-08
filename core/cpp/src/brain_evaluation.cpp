@@ -21,6 +21,8 @@ std::unique_ptr<Brain> Brain::fork_for_evaluation(
         std::filesystem::remove(checkpoint_path, ignored);
         ignored.clear();
         std::filesystem::remove(checkpoint_path.string() + ".meta", ignored);
+        ignored.clear();
+        std::filesystem::remove(checkpoint_path.string() + ".lock", ignored);
         return {};
     }
 }
