@@ -70,10 +70,12 @@ int main() {
         stale_input_called = true;
         return "target=repository";
     };
-    revocation_environment.capability_provider = [&revocation_registry](
+    revocation_environment.capability_provider = [&revocation_registry, &stale_provider_called](
         const CapabilityDescriptor& descriptor) {
         assert(revocation_registry->unregister_capability(descriptor.id));
-        return CapabilityProvider{descriptor.id, [](const CapabilityExecutionRequest&) {
+        return CapabilityProvider{descriptor.id, [&stale_provider_called](
+            const CapabilityExecutionRequest&) {
+            stale_provider_called = true;
             return CapabilityExecutionResult::success(
                 "repo.inspect", "must-not-run", "revoked-provider");
         }};
