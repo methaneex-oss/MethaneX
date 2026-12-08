@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <exception>
+#include <stdexcept>
 #include <utility>
 
 namespace jarvis::core {
@@ -60,7 +61,11 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     if (environment_.reward) {
                         const double measured = environment_.reward(
                             result.observation, *result.execution, after);
-                        result.reward = std::isfinite(measured) ? measured : 0.0;
+                        if (!std::isfinite(measured) || measured < -1.0 || measured > 1.0) {
+                            throw std::runtime_error("environment_reward_must_be_finite_and_within_minus_one_to_one");
+                        }
+                        result.reward = measured;
+                        result.reward_measured = true;
                     }
 
                     // Prediction outcomes are grounded in the environment's measured
@@ -74,8 +79,12 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                             prediction.key, actual->second, std::nullopt, result.reward);
                         if (feedback.prediction_resolved) result.feedback.push_back(std::move(feedback));
                     }
-                    result.attention_updated = brain_.feedback_attention(
-                        result.cognition.context.observation.event.sequence, result.reward);
+                    if (result.reward_measured) {
+                        result.action_outcome_updated = brain_.record_action_outcome(
+                            result.execution->action.name, result.reward);
+                        result.attention_updated = brain_.feedback_attention(
+                            result.cognition.context.observation.event.sequence, result.reward);
+                    }
                 }
             }
         }
