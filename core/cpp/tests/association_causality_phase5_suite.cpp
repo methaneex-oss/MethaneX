@@ -310,6 +310,49 @@ int main() {
     std::filesystem::remove(partial_path, ec);
     std::filesystem::remove(std::filesystem::path(partial_path.string() + ".meta"), ec);
 
+    const auto numeric_path = std::filesystem::temp_directory_path() /
+                              "jarvis_phase5_numeric_generalization.bin";
+    std::filesystem::remove(numeric_path, ec);
+    std::filesystem::remove(std::filesystem::path(numeric_path.string() + ".meta"), ec);
+    {
+        Brain numeric_brain(numeric_path);
+        numeric_brain.observe(Event{0, 1, "sensor", "observation",
+                                    {{"temperature", 20.0}, {"fan", false}}});
+        numeric_brain.observe(Event{0, 2, "sensor", "observation",
+                                    {{"temperature", 20.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 3, "sensor", "observation",
+                                    {{"temperature", 20.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 4, "sensor", "observation",
+                                    {{"temperature", 22.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 5, "sensor", "observation",
+                                    {{"temperature", 22.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 6, "sensor", "observation",
+                                    {{"temperature", 24.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 7, "sensor", "observation",
+                                    {{"temperature", 24.0}, {"fan", true}}});
+        const auto held_out = numeric_brain.simulate(
+            {Belief{"temperature", 21.0, 0.9, 1, 8}}, 1);
+        const auto fan = std::find_if(held_out.predictions.begin(), held_out.predictions.end(),
+            [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+        assert(fan != held_out.predictions.end());
+        assert(std::get<bool>(fan->value));
+    }
+    {
+        Brain restored_numeric(numeric_path);
+        const auto held_out = restored_numeric.simulate(
+            {Belief{"temperature", 21.0, 0.9, 1, 8}}, 1);
+        const auto fan = std::find_if(held_out.predictions.begin(), held_out.predictions.end(),
+            [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+        assert(fan != held_out.predictions.end());
+        assert(std::get<bool>(fan->value));
+        const auto distant = restored_numeric.simulate(
+            {Belief{"temperature", 40.0, 0.9, 1, 9}}, 1);
+        assert(std::none_of(distant.predictions.begin(), distant.predictions.end(),
+            [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+    }
+    std::filesystem::remove(numeric_path, ec);
+    std::filesystem::remove(std::filesystem::path(numeric_path.string() + ".meta"), ec);
+
     const auto replay_path = std::filesystem::temp_directory_path() /
                              "jarvis_phase5_causal_replay.bin";
     std::filesystem::remove(replay_path, ec);
