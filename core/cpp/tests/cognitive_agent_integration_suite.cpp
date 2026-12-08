@@ -196,7 +196,7 @@ int main() {
         input.goal_id = goal.id;
         input.resource_budget = 10.0;
         input.candidate_actions = {
-            CandidateAction{"turn_off_fan", 0.1, 0.1, 0.0, 1.0, 0.0,
+            CandidateAction{"turn_off_fan", 0.1, 0.0, 0.0, 1.0, 0.0,
                             0.0, 0.0, DecisionOutcome::act, {}},
             CandidateAction{"leave_fan_on", 0.0, 0.0, 0.0, 1.0, 0.0,
                             0.0, 0.0, DecisionOutcome::act, {}}};
