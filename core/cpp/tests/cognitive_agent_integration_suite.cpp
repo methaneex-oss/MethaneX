@@ -3,6 +3,9 @@
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <vector>
 #include <string>
 #include <utility>
 
@@ -222,8 +225,17 @@ int main() {
                                        "jarvis_evaluation_isolation_checkpoint.bin";
     std::filesystem::remove(evaluation_checkpoint, ec);
     std::filesystem::remove(std::filesystem::path(evaluation_checkpoint.string() + ".meta"), ec);
+    const auto read_file_bytes = [](const std::filesystem::path& path) {
+        std::ifstream input(path, std::ios::binary);
+        if (!input) return std::vector<char>{};
+        return std::vector<char>(std::istreambuf_iterator<char>(input),
+                                 std::istreambuf_iterator<char>());
+    };
+    const auto training_journal_before = read_file_bytes(brain.memory().journal_path());
+    const auto training_metadata_before = read_file_bytes(brain.memory().metadata_path());
     const auto training_events_before_evaluation = brain.memory().size();
     const auto training_cycle_before_evaluation = brain.state().cycle;
+    const auto training_snapshot_before_evaluation = brain.snapshot();
     const auto training_action_value_before_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     const auto training_attention_before_evaluation = brain.attention_policy();
@@ -263,6 +275,11 @@ int main() {
                training_events_before_evaluation);
         assert(evaluation_checkpoint_brain->state().cycle ==
                training_cycle_before_evaluation);
+        // The fork must begin from byte-identical journal and metadata files,
+        // not merely matching event counts or selected learned values.
+        assert(read_file_bytes(evaluation_checkpoint) == training_journal_before);
+        assert(read_file_bytes(std::filesystem::path(evaluation_checkpoint.string() + ".meta")) ==
+               training_metadata_before);
         const auto checkpoint_action_value =
             evaluation_checkpoint_brain->action_value_estimate("turn_off_fan", warm_context);
         assert(checkpoint_action_value.observations ==
@@ -270,18 +287,19 @@ int main() {
         assert(std::abs(checkpoint_action_value.value -
                         training_action_value_before_evaluation.value) < 1e-12);
 
-        const auto held_out = evaluation.run(1, 1);
+        const auto held_out = evaluation.run(2, 1);
         assert(held_out.error.empty());
-        assert(held_out.completed_episodes == 1);
+        assert(held_out.completed_episodes == 2);
         assert(held_out.failed_episodes == 0);
-        assert(held_out.episodes.size() == 1);
-        assert(held_out.episodes.front().steps.size() == 1);
-        assert(held_out.episodes.front().steps.front().execution.has_value());
-        assert(held_out.episodes.front().steps.front().execution->verified);
-        assert(held_out.episodes.front().steps.front().execution->action.name ==
-               "held_out_action");
-        assert(held_out.episodes.front().steps.front().reward_measured);
-        assert(held_out.episodes.front().total_reward == 0.5);
+        assert(held_out.episodes.size() == 2);
+        for (const auto& episode : held_out.episodes) {
+            assert(episode.steps.size() == 1);
+            assert(episode.steps.front().execution.has_value());
+            assert(episode.steps.front().execution->verified);
+            assert(episode.steps.front().execution->action.name == "held_out_action");
+            assert(episode.steps.front().reward_measured);
+            assert(episode.total_reward == 0.5);
+        }
         // Episodes fork from the unchanged session checkpoint. The held-out
         // run's observations and reward live only in its disposable episode copy.
         assert(evaluation_checkpoint_brain->memory().size() ==
@@ -298,6 +316,23 @@ int main() {
 
     assert(brain.memory().size() == training_events_before_evaluation);
     assert(brain.state().cycle == training_cycle_before_evaluation);
+    // Compare durable source files byte-for-byte. This catches accidental
+    // writes that leave event counts or selected model metrics unchanged.
+    assert(read_file_bytes(brain.memory().journal_path()) == training_journal_before);
+    assert(read_file_bytes(brain.memory().metadata_path()) == training_metadata_before);
+    const auto training_snapshot_after_evaluation = brain.snapshot();
+    assert(training_snapshot_after_evaluation.state.cycle ==
+           training_snapshot_before_evaluation.state.cycle);
+    assert(training_snapshot_after_evaluation.state.events_seen ==
+           training_snapshot_before_evaluation.state.events_seen);
+    assert(training_snapshot_after_evaluation.beliefs.size() ==
+           training_snapshot_before_evaluation.beliefs.size());
+    assert(training_snapshot_after_evaluation.predictions.size() ==
+           training_snapshot_before_evaluation.predictions.size());
+    assert(training_snapshot_after_evaluation.causal_links.size() ==
+           training_snapshot_before_evaluation.causal_links.size());
+    assert(training_snapshot_after_evaluation.goals.size() ==
+           training_snapshot_before_evaluation.goals.size());
     const auto training_action_value_after_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     assert(training_action_value_after_evaluation.observations ==
