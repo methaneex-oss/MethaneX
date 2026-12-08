@@ -236,6 +236,10 @@ int main() {
     assert(evaluation_brain.memory().by_kind("action_outcome").empty());
     assert(evaluation_brain.memory().by_kind("attention_feedback").empty());
     assert(evaluation_brain.memory().by_kind("learning").empty());
+    const auto unreinforced_value = evaluation_brain.action_value_estimate(
+        "repo.inspect", Attributes{{"target", std::string("repository")},
+                                   {"mode", std::string("read-only")}});
+    assert(unreinforced_value.observations == 0);
     assert(evaluation_brain.self_test().healthy());
     std::filesystem::remove(evaluation_journal, ignored);
     ignored.clear();
