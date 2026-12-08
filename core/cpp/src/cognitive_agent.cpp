@@ -74,6 +74,8 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                             prediction.key, actual->second, std::nullopt, result.reward);
                         if (feedback.prediction_resolved) result.feedback.push_back(std::move(feedback));
                     }
+                    result.attention_updated = brain_.feedback_attention(
+                        result.cognition.context.observation.event.sequence, result.reward);
                 }
             }
         }
