@@ -10,8 +10,8 @@ namespace jarvis::core {
 double normalized_prediction_error(double predicted, double actual) noexcept;
 
 struct AdaptiveMetric {
-    double estimate{0.5};
-    double mean_error{1.0};
+    double estimate{0.5}; // Running mean in the source variable's native units.
+    double mean_error{1.0}; // Running mean scale-independent absolute error in [0,1].
     std::uint64_t observations{0};
 };
 
