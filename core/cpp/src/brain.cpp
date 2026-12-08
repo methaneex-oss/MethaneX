@@ -80,6 +80,19 @@ void Brain::replay(const Event& event) {
             !std::isfinite(predicted) || !std::isfinite(reward) ||
             reward < -1.0 || reward > 1.0) return;
         adaptation_.observe(*key, predicted, reward);
+
+        // Older journals predate explicit context schemas and are treated as
+        // legacy v0. Unknown or malformed future versions must not be silently
+        // interpreted using today's feature semantics.
+        std::int64_t context_schema_version = 0;
+        const auto schema_it = event.data.find("context_schema_version");
+        if (schema_it != event.data.end()) {
+            const auto* schema = std::get_if<std::int64_t>(&schema_it->second);
+            if (schema == nullptr || *schema < 0) return;
+            context_schema_version = *schema;
+        }
+        if (context_schema_version > ContextualActionValueModel::context_schema_version) return;
+
         Attributes context;
         constexpr const char* prefix = "context.";
         constexpr std::size_t prefix_size = 8;
@@ -276,7 +289,9 @@ bool Brain::record_action_outcome(const std::string& action, double reward,
     const double predicted = metric != nullptr && metric->observations != 0
         ? metric->estimate : 0.0;
     Attributes data{{"key", key}, {"action", action},
-                    {"predicted", predicted}, {"reward", reward}};
+                    {"predicted", predicted}, {"reward", reward},
+                    {"context_schema_version",
+                     ContextualActionValueModel::context_schema_version}};
     for (const auto& [feature, value] : context) {
         if (feature.empty()) continue;
         data.insert_or_assign("context." + feature, value);
