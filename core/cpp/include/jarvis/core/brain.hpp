@@ -173,6 +173,8 @@ public:
         return evolution_.parameter(key);
     }
     AttentionSignal attention() const;
+    AttentionPolicy attention_policy() const;
+    bool feedback_attention(std::uint64_t observation_sequence, double reward);
     ThreatAssessment threat() const;
     Intent intent() const {
         std::shared_lock lock(mutex_);
@@ -313,6 +315,7 @@ private:
     IntentModel intent_model_{};
     StrategyModel strategy_model_{};
     AttentionSignal attention_state_{};
+    std::uint64_t attention_sequence_{0};
     ThreatAssessment threat_state_{};
 };
 
