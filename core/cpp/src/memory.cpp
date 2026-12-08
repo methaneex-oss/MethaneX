@@ -19,6 +19,13 @@ constexpr std::uint64_t kMaxAttributes = 1ULL << 20;
 constexpr std::uint64_t kMetadataMagic = 0x4a41525649534d31ULL; // "JARVISM1"
 constexpr std::uint64_t kMaxMetadataRecords = 1ULL << 20;
 
+std::filesystem::path normalize_journal_path(const std::filesystem::path& path) {
+    if (path.empty()) return path;
+    std::error_code error;
+    const auto normalized = std::filesystem::weakly_canonical(path, error);
+    return error ? path : normalized;
+}
+
 void write_string(std::ostream& out, const std::string& value) {
     const auto size = static_cast<std::uint64_t>(value.size());
     out.write(reinterpret_cast<const char*>(&size), sizeof(size));
@@ -112,7 +119,7 @@ bool read_metadata_record(std::istream& in, std::uint64_t& sequence, MemoryTier&
 
 Memory::Memory(std::size_t working_limit, std::filesystem::path journal_path)
     : working_limit_(std::max<std::size_t>(1, working_limit)),
-      journal_path_(std::move(journal_path)),
+      journal_path_(normalize_journal_path(journal_path)),
       metadata_path_(journal_path_.string() + ".meta") {
     try {
         detail::JournalFileLock disk_lock(journal_path_);
@@ -129,6 +136,9 @@ std::uint64_t Memory::append(Event event) {
     try {
         detail::JournalFileLock disk_lock(journal_path_);
         if (!refresh_journal_unlocked()) return 0;
+        // Another Memory instance may have changed learned metadata without
+        // changing journal bytes. Refresh it before deriving this event's tier.
+        load_metadata_unlocked();
         if (event.sequence == 0 || event.sequence < next_sequence_) event.sequence = next_sequence_;
         const auto assigned_sequence = event.sequence;
         if (assigned_sequence == std::numeric_limits<std::uint64_t>::max()) return 0;
@@ -243,6 +253,13 @@ bool Memory::refresh_journal_unlocked() {
 }
 
 void Memory::load_metadata_unlocked() {
+    learned_tiers_.clear();
+    for (auto& record : metadata_) {
+        record.tier = MemoryTier::Episodic;
+        record.salience = default_salience(record.event);
+        record.confidence = default_confidence(record.event);
+    }
+
     std::ifstream in(metadata_path_, std::ios::binary);
     if (!in) return;
 
