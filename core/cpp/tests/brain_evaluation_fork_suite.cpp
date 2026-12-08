@@ -1,4 +1,4 @@
-#include "jarvis/core/brain.hpp"
+#include "jarvis/core/cognitive_agent.hpp"
 
 #include <cassert>
 #include <cmath>
