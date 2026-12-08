@@ -74,7 +74,6 @@ private:
     static double default_confidence(const Event& event) noexcept;
     static std::size_t tier_index(MemoryTier tier) noexcept;
 
-    std::unique_ptr<JournalLock> journal_lock_;
     mutable std::shared_mutex mutex_;
     std::vector<Event> continuity_;
     std::vector<MemoryRecord> metadata_;
@@ -82,6 +81,7 @@ private:
     std::uint64_t next_sequence_{1};
     std::filesystem::path journal_path_;
     std::filesystem::path metadata_path_;
+    std::unique_ptr<JournalLock> journal_lock_;
     std::unordered_map<std::string, std::array<double, 4>> learned_tiers_;
 };
 
