@@ -257,6 +257,19 @@ int main() {
         CognitiveEvaluationSession evaluation(
             brain, evaluation_checkpoint, std::move(held_out_adapter), config);
         assert(evaluation.ready());
+        const Brain* evaluation_checkpoint_brain = evaluation.evaluation_brain();
+        assert(evaluation_checkpoint_brain != nullptr);
+        assert(evaluation_checkpoint_brain->memory().size() ==
+               training_events_before_evaluation);
+        assert(evaluation_checkpoint_brain->state().cycle ==
+               training_cycle_before_evaluation);
+        const auto checkpoint_action_value =
+            evaluation_checkpoint_brain->action_value_estimate("turn_off_fan", warm_context);
+        assert(checkpoint_action_value.observations ==
+               training_action_value_before_evaluation.observations);
+        assert(std::abs(checkpoint_action_value.value -
+                        training_action_value_before_evaluation.value) < 1e-12);
+
         const auto held_out = evaluation.run(1, 1);
         assert(held_out.error.empty());
         assert(held_out.completed_episodes == 1);
@@ -265,10 +278,22 @@ int main() {
         assert(held_out.episodes.front().steps.size() == 1);
         assert(held_out.episodes.front().steps.front().execution.has_value());
         assert(held_out.episodes.front().steps.front().execution->verified);
+        assert(held_out.episodes.front().steps.front().execution->action.name ==
+               "held_out_action");
         assert(held_out.episodes.front().steps.front().reward_measured);
         assert(held_out.episodes.front().total_reward == 0.5);
-        // The session's retained evaluation checkpoint is a distinct Brain.
-        assert(evaluation.evaluation_brain() != nullptr);
+        // Episodes fork from the unchanged session checkpoint. The held-out
+        // run's observations and reward live only in its disposable episode copy.
+        assert(evaluation_checkpoint_brain->memory().size() ==
+               training_events_before_evaluation);
+        assert(evaluation_checkpoint_brain->state().cycle ==
+               training_cycle_before_evaluation);
+        const auto checkpoint_value_after =
+            evaluation_checkpoint_brain->action_value_estimate("turn_off_fan", warm_context);
+        assert(checkpoint_value_after.observations ==
+               training_action_value_before_evaluation.observations);
+        assert(std::abs(checkpoint_value_after.value -
+                        training_action_value_before_evaluation.value) < 1e-12);
     }
 
     assert(brain.memory().size() == training_events_before_evaluation);
