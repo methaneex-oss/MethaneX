@@ -8,7 +8,6 @@
 #include <limits>
 #include <mutex>
 #include <utility>
-#include <stdexcept>
 #include <system_error>
 
 #ifdef _WIN32
@@ -125,11 +124,13 @@ bool read_metadata_record(std::istream& in, std::uint64_t& sequence, MemoryTier&
 class Memory::JournalLock {
 public:
     explicit JournalLock(const std::filesystem::path& journal_path) {
-        const auto lock_path = std::filesystem::path(journal_path.string() + ".lock");
         std::error_code error;
-        if (!lock_path.parent_path().empty())
-            std::filesystem::create_directories(lock_path.parent_path(), error);
-        if (error) throw std::system_error(error, "cannot create memory journal lock directory");
+        if (!journal_path.parent_path().empty())
+            std::filesystem::create_directories(journal_path.parent_path(), error);
+        if (error) throw std::system_error(error, "cannot create memory journal directory");
+        const auto normalized_journal = std::filesystem::weakly_canonical(journal_path, error);
+        if (error) throw std::system_error(error, "cannot normalize memory journal path");
+        const auto lock_path = std::filesystem::path(normalized_journal.string() + ".lock");
 #ifdef _WIN32
         handle_ = CreateFileW(lock_path.c_str(), GENERIC_READ | GENERIC_WRITE,
                               FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
