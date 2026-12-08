@@ -3,19 +3,9 @@
 #include <cassert>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
-#include <string>
 #include <system_error>
 
 using namespace jarvis::core;
-
-namespace {
-std::string bytes(const std::filesystem::path& path) {
-    std::ifstream input(path, std::ios::binary);
-    return input ? std::string(std::istreambuf_iterator<char>(input),
-                               std::istreambuf_iterator<char>()) : std::string{};
-}
-}
 
 int main() {
     const auto root = std::filesystem::temp_directory_path();
