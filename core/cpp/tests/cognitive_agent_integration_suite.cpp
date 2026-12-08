@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <iostream>
 #include <string>
 #include <utility>
 
@@ -33,7 +34,7 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
         left.state.events_seen != right.state.events_seen ||
         left.state.novelty != right.state.novelty ||
         left.state.attention != right.state.attention ||
-        left.state.threat != right.state.threat) return false;
+        left.state.threat != right.state.threat) { std::cerr << "snapshot mismatch: BrainState\\n"; return false; }
 
     const auto& a = left.self_state;
     const auto& b = right.self_state;
@@ -43,7 +44,7 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
         a.health != b.health || a.workload != b.workload ||
         a.uncertainty != b.uncertainty ||
         a.active_goals != b.active_goals ||
-        a.resource_pressure != b.resource_pressure) return false;
+        a.resource_pressure != b.resource_pressure) { std::cerr << "snapshot mismatch: SelfState\\n"; return false; }
 
     const auto sort_by = [](auto& values, auto key) {
         std::sort(values.begin(), values.end(),
@@ -51,25 +52,25 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
     };
     sort_by(left.beliefs, [](const Belief& value) { return value.key; });
     sort_by(right.beliefs, [](const Belief& value) { return value.key; });
-    if (left.beliefs.size() != right.beliefs.size()) return false;
+    if (left.beliefs.size() != right.beliefs.size()) { std::cerr << "snapshot mismatch: belief count\\n"; return false; }
     for (std::size_t i = 0; i < left.beliefs.size(); ++i) {
         const auto& x = left.beliefs[i];
         const auto& y = right.beliefs[i];
         if (x.key != y.key || x.value != y.value ||
             x.confidence != y.confidence || x.observations != y.observations ||
-            x.updated_sequence != y.updated_sequence) return false;
+            x.updated_sequence != y.updated_sequence) { std::cerr << "snapshot mismatch: belief value\\n"; return false; }
     }
 
     sort_by(left.predictions, [](const Prediction& value) { return value.key; });
     sort_by(right.predictions, [](const Prediction& value) { return value.key; });
-    if (left.predictions.size() != right.predictions.size()) return false;
+    if (left.predictions.size() != right.predictions.size()) { std::cerr << "snapshot mismatch: prediction count\\n"; return false; }
     for (std::size_t i = 0; i < left.predictions.size(); ++i) {
         const auto& x = left.predictions[i];
         const auto& y = right.predictions[i];
         if (x.key != y.key || x.predicted != y.predicted ||
             x.confidence != y.confidence || x.created_sequence != y.created_sequence ||
             x.resolved != y.resolved || x.error != y.error ||
-            x.learning_key != y.learning_key) return false;
+            x.learning_key != y.learning_key) { std::cerr << "snapshot mismatch: prediction value\\n"; return false; }
     }
 
     sort_by(left.causal_links, [](const CausalLink& value) {
@@ -78,18 +79,18 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
     sort_by(right.causal_links, [](const CausalLink& value) {
         return std::pair{value.cause, value.effect};
     });
-    if (left.causal_links.size() != right.causal_links.size()) return false;
+    if (left.causal_links.size() != right.causal_links.size()) { std::cerr << "snapshot mismatch: causal count\\n"; return false; }
     for (std::size_t i = 0; i < left.causal_links.size(); ++i) {
         const auto& x = left.causal_links[i];
         const auto& y = right.causal_links[i];
         if (x.cause != y.cause || x.effect != y.effect ||
             x.strength != y.strength || x.observations != y.observations ||
-            x.contradictions != y.contradictions) return false;
+            x.contradictions != y.contradictions) { std::cerr << "snapshot mismatch: causal value\\n"; return false; }
     }
 
     sort_by(left.goals, [](const Goal& value) { return value.id; });
     sort_by(right.goals, [](const Goal& value) { return value.id; });
-    if (left.goals.size() != right.goals.size()) return false;
+    if (left.goals.size() != right.goals.size()) { std::cerr << "snapshot mismatch: goal count\\n"; return false; }
     for (std::size_t i = 0; i < left.goals.size(); ++i) {
         const auto& x = left.goals[i];
         const auto& y = right.goals[i];
@@ -97,7 +98,7 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
             x.priority != y.priority || x.progress != y.progress ||
             x.created_cycle != y.created_cycle || x.deadline_cycle != y.deadline_cycle ||
             x.status != y.status || x.prerequisites != y.prerequisites ||
-            x.subgoals != y.subgoals) return false;
+            x.subgoals != y.subgoals) { std::cerr << "snapshot mismatch: goal value\\n"; return false; }
     }
     return true;
 }
