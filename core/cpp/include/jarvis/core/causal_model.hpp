@@ -37,9 +37,9 @@ public:
 
 private:
     struct NumericScale {
-        std::uint64_t observations{0};
-        double mean{0.0};
-        double squared_deviation{0.0};
+        // A bounded rolling sample supports robust bandwidth estimation without
+        // allowing a single extreme observation to inflate numeric similarity.
+        std::vector<double> samples;
     };
 
     std::vector<CausalLink> links_;
