@@ -33,9 +33,9 @@ bool Memory::copy_checkpoint_to(const std::filesystem::path& destination) const 
     bool staged_meta = false;
     const auto cleanup = [&] {
         std::error_code ignored;
-        if (staged_journal) std::filesystem::remove(staged, ignored);
+        std::filesystem::remove(staged, ignored);
         ignored.clear();
-        if (staged_meta) std::filesystem::remove(staged_metadata, ignored);
+        std::filesystem::remove(staged_metadata, ignored);
         ignored.clear();
         std::filesystem::remove(target, ignored);
         ignored.clear();
@@ -52,6 +52,7 @@ bool Memory::copy_checkpoint_to(const std::filesystem::path& destination) const 
 
     const bool has_metadata = std::filesystem::exists(source_metadata, error);
     if (error) { cleanup(); return false; }
+    if (has_metadata && !has_journal) { cleanup(); return false; }
     if (has_metadata) {
         std::filesystem::copy_file(source_metadata, staged_metadata,
                                    std::filesystem::copy_options::none, error);
