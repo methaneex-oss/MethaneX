@@ -382,6 +382,161 @@ int main() {
         assert(restored.self_test().healthy());
     }
 
+    const auto transfer_journal = std::filesystem::temp_directory_path() /
+                                  "jarvis_capability_agent_restart_transfer.bin";
+    std::filesystem::remove(transfer_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(transfer_journal.string() + ".meta", ignored);
+
+    auto transfer_registry = std::make_shared<CapabilityRegistry>();
+    CapabilityDescriptor audit = inspect;
+    audit.id = "repo.audit";
+    audit.name = "Repository audit";
+    audit.reliability = 0.96;
+    assert(transfer_registry->register_capability(audit));
+    assert(transfer_registry->register_capability(inspect));
+
+    Goal transfer_goal;
+    transfer_goal.id = "capability-restart-transfer";
+    transfer_goal.description = "Choose the capability with the better measured contextual outcome";
+    transfer_goal.priority = 0.8;
+    {
+        Brain training_brain(transfer_journal);
+        assert(training_brain.create_goal(transfer_goal));
+        assert(training_brain.activate_goal(transfer_goal.id));
+
+        CapabilityWorld transfer_world;
+        CognitiveEnvironment transfer_environment;
+        transfer_environment.reset = [&transfer_world] {
+            transfer_world.executed = false;
+            transfer_world.executed_id.clear();
+        };
+        transfer_environment.observe = [] {
+            return Event{0, 0, "capability-transfer-world", "observation",
+                         {{"target", std::string("repository")},
+                          {"mode", std::string("read-only")}}};
+        };
+        transfer_environment.capability_input = [](
+            const CapabilityDescriptor&, const Event&, const Goal&) {
+            return "target=repository";
+        };
+        transfer_environment.capability_provider = [&transfer_world](
+            const CapabilityDescriptor& descriptor) {
+            return CapabilityProvider{descriptor.id, [&transfer_world](
+                const CapabilityExecutionRequest& request) {
+                transfer_world.executed = true;
+                transfer_world.executed_id = request.capability.id;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "executed=" + request.capability.id,
+                    "restart-transfer-provider");
+            }};
+        };
+        transfer_environment.reward = [](
+            const Event&, const ActionExecutionResult& execution, const Event&) {
+            return execution.verified && execution.action.name == "repo.audit" ? -1.0 :
+                   execution.verified && execution.action.name == "repo.inspect" ? 1.0 : 0.0;
+        };
+        transfer_environment.terminal = [&transfer_world] {
+            return transfer_world.executed;
+        };
+
+        CognitiveAgentConfig transfer_config;
+        transfer_config.goal_id = transfer_goal.id;
+        transfer_config.capability_registry = transfer_registry;
+        transfer_config.capability_constraints = CapabilityConstraints{
+            CapabilityRisk::low, 1.0, 0.5, true};
+        transfer_config.authorization.granted_permissions = {"repository.read"};
+        transfer_config.authorization.maximum_risk = 0.34;
+        transfer_config.authorization.require_reversible = true;
+
+        CognitiveAgent transfer_agent(training_brain, std::move(transfer_environment),
+                                      transfer_config);
+        const auto transfer_training = transfer_agent.train(1, 1);
+        assert(transfer_training.error.empty());
+        assert(transfer_training.completed_episodes == 1);
+        assert(transfer_training.episodes.front().steps.size() == 1);
+        assert(transfer_training.episodes.front().steps.front().execution->action.name ==
+               "repo.audit");
+        assert(transfer_training.episodes.front().steps.front().reward_measured);
+        assert(transfer_training.episodes.front().steps.front().reward == -1.0);
+        const auto learned_audit = training_brain.action_value_estimate(
+            "repo.audit", Attributes{{"target", std::string("repository")},
+                                     {"mode", std::string("read-only")}});
+        assert(learned_audit.observations == 1);
+        assert(learned_audit.value < 0.0);
+    }
+
+    // Restart the whole Brain. The same capability-generated candidate set is
+    // now ranked using the persisted negative outcome, so the selected action
+    // must change from repo.audit to repo.inspect without environment-supplied
+    // candidate actions or a hard-coded task-to-tool mapping.
+    {
+        Brain restored(transfer_journal);
+        const auto learned_audit = restored.action_value_estimate(
+            "repo.audit", Attributes{{"target", std::string("repository")},
+                                     {"mode", std::string("read-only")}});
+        assert(learned_audit.observations == 1);
+        assert(learned_audit.value < 0.0);
+
+        CapabilityWorld transfer_world;
+        CognitiveEnvironment transfer_environment;
+        transfer_environment.reset = [&transfer_world] {
+            transfer_world.executed = false;
+            transfer_world.executed_id.clear();
+        };
+        transfer_environment.observe = [] {
+            return Event{0, 0, "capability-transfer-world", "observation",
+                         {{"target", std::string("repository")},
+                          {"mode", std::string("read-only")}}};
+        };
+        transfer_environment.capability_input = [](
+            const CapabilityDescriptor&, const Event&, const Goal&) {
+            return "target=repository";
+        };
+        transfer_environment.capability_provider = [&transfer_world](
+            const CapabilityDescriptor& descriptor) {
+            return CapabilityProvider{descriptor.id, [&transfer_world](
+                const CapabilityExecutionRequest& request) {
+                transfer_world.executed = true;
+                transfer_world.executed_id = request.capability.id;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "executed=" + request.capability.id,
+                    "restart-transfer-provider");
+            }};
+        };
+        transfer_environment.reward = [](
+            const Event&, const ActionExecutionResult& execution, const Event&) {
+            return execution.verified && execution.action.name == "repo.inspect" ? 1.0 : -1.0;
+        };
+        transfer_environment.terminal = [&transfer_world] {
+            return transfer_world.executed;
+        };
+
+        CognitiveAgentConfig transfer_config;
+        transfer_config.goal_id = transfer_goal.id;
+        transfer_config.capability_registry = transfer_registry;
+        transfer_config.capability_constraints = CapabilityConstraints{
+            CapabilityRisk::low, 1.0, 0.5, true};
+        transfer_config.authorization.granted_permissions = {"repository.read"};
+        transfer_config.authorization.maximum_risk = 0.34;
+        transfer_config.authorization.require_reversible = true;
+
+        CognitiveAgent restored_agent(restored, std::move(transfer_environment),
+                                      transfer_config);
+        const auto next_decision = restored_agent.step();
+        assert(next_decision.cognition.status == CognitiveCycleStatus::completed);
+        assert(next_decision.execution.has_value());
+        assert(next_decision.execution->verified);
+        assert(next_decision.execution->action.name == "repo.inspect");
+        assert(next_decision.reward_measured);
+        assert(next_decision.reward == 1.0);
+        assert(restored.self_test().healthy());
+    }
+
+    std::filesystem::remove(transfer_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(transfer_journal.string() + ".meta", ignored);
+
     std::filesystem::remove(journal, ignored);
     ignored.clear();
     std::filesystem::remove(journal.string() + ".meta", ignored);
