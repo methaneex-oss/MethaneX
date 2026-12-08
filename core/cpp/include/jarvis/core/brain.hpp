@@ -175,6 +175,8 @@ public:
     AttentionSignal attention() const;
     AttentionPolicy attention_policy() const;
     bool feedback_attention(std::uint64_t observation_sequence, double reward);
+    bool record_action_outcome(const std::string& action, double reward);
+    double action_outcome_bias(const std::string& action) const noexcept;
     ThreatAssessment threat() const;
     Intent intent() const {
         std::shared_lock lock(mutex_);
