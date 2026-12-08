@@ -90,24 +90,39 @@ int main() {
             return Event{0, 4, "held-out-environment", "observation",
                          {{"temperature", 29.0}, {"mode", std::string("eco")}}};
         };
-        held_out.available_actions = [] { return std::vector<CandidateAction>{}; };
-        held_out.execute = [](const CandidateAction&) { return false; };
-        held_out.verify = [](const CandidateAction&) { return false; };
-        held_out.reward = [](const Event&, const ActionExecutionResult&, const Event&) { return 0.0; };
+        held_out.available_actions = [] {
+            return std::vector<CandidateAction>{
+                CandidateAction{"held-out-action", 1.0, 1.0, 0.0, 1.0, 0.0,
+                                0.0, 0.0, DecisionOutcome::act, {}}};
+        };
+        held_out.execute = [](const CandidateAction&) { return true; };
+        held_out.verify = [](const CandidateAction&) { return true; };
+        held_out.reward = [](const Event&, const ActionExecutionResult& execution,
+                             const Event&) {
+            return execution.verified ? 0.5 : -0.5;
+        };
         held_out.terminal = [] { return true; };
         const auto training_bytes_before_session = bytes(source_path);
         const auto training_cycle_before_session = training.state().cycle;
-        CognitiveEvaluationSession session(training, session_path, std::move(held_out));
+        CognitiveAgentConfig evaluation_config;
+        evaluation_config.goal_id = goal.id;
+        evaluation_config.resource_budget = 10.0;
+        CognitiveEvaluationSession session(training, session_path, std::move(held_out),
+                                           evaluation_config);
         assert(session.ready());
-        const auto evaluation_result = session.run(1, 1);
+        const auto evaluation_result = session.run(2, 1);
         assert(evaluation_result.error.empty());
-        assert(evaluation_result.completed_episodes == 1);
+        assert(evaluation_result.completed_episodes == 2);
+        assert(evaluation_result.failed_episodes == 0);
+        assert(std::abs(evaluation_result.mean_reward - 0.5) < 1e-9);
         assert(session.evaluation_brain() != nullptr);
-        assert(session.evaluation_brain()->memory().size() > source_size_before);
+        // The immutable evaluation snapshot remains unchanged across held-out
+        // episodes; each episode receives a fresh clone of that same checkpoint.
+        assert(session.evaluation_brain()->memory().size() == source_size_before);
+        assert(session.evaluation_brain()->action_outcome_bias("held-out-action") == 0.0);
         assert(bytes(source_path) == training_bytes_before_session);
         assert(training.state().cycle == training_cycle_before_session);
-        assert(training.action_outcome_bias("evaluation-only-action") == 0.0);
-        remove_checkpoint(session_path);
+        assert(training.action_outcome_bias("held-out-action") == 0.0);
     }
 
     remove_checkpoint(source_path);
