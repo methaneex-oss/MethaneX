@@ -5,18 +5,25 @@
 
 namespace jarvis::core {
 
+double normalized_prediction_error(double predicted, double actual) noexcept {
+    if (!std::isfinite(predicted) || !std::isfinite(actual)) return 1.0;
+    const double scale = std::max(1.0, std::max(std::abs(predicted), std::abs(actual)));
+    const double normalized_difference = std::abs(actual / scale - predicted / scale);
+    return std::clamp(normalized_difference, 0.0, 1.0);
+}
+
 AdaptiveMetric AdaptationModel::observe(const std::string& key, double predicted, double actual) {
     auto& metric = metrics_[key];
     if (!std::isfinite(predicted) || !std::isfinite(actual)) return metric;
-    const double p = std::clamp(predicted, 0.0, 1.0);
-    const double a = std::clamp(actual, 0.0, 1.0);
-    const double error = std::abs(a - p);
+
+    const double error = normalized_prediction_error(predicted, actual);
     ++metric.observations;
     const double rate = 1.0 / static_cast<double>(metric.observations);
     metric.mean_error += (error - metric.mean_error) * rate;
-    metric.estimate += (a - metric.estimate) * rate;
+    // Estimate remains in the source variable's native units. Weighted updates
+    // avoid overflowing the intermediate (actual - estimate) for large values.
+    metric.estimate = metric.estimate * (1.0 - rate) + actual * rate;
     metric.mean_error = std::clamp(metric.mean_error, 0.0, 1.0);
-    metric.estimate = std::clamp(metric.estimate, 0.0, 1.0);
     return metric;
 }
 
