@@ -31,15 +31,22 @@ bool Memory::copy_checkpoint_to(const std::filesystem::path& destination) const 
 
     bool staged_journal = false;
     bool staged_meta = false;
+    bool published_journal = false;
+    bool published_meta = false;
     const auto cleanup = [&] {
         std::error_code ignored;
         std::filesystem::remove(staged, ignored);
         ignored.clear();
         std::filesystem::remove(staged_metadata, ignored);
         ignored.clear();
-        std::filesystem::remove(target, ignored);
-        ignored.clear();
-        std::filesystem::remove(target_metadata, ignored);
+        if (published_journal) {
+            std::filesystem::remove(target, ignored);
+            ignored.clear();
+        }
+        if (published_meta) {
+            std::filesystem::remove(target_metadata, ignored);
+            ignored.clear();
+        }
     };
 
     const bool has_journal = std::filesystem::exists(source, error);
@@ -60,15 +67,22 @@ bool Memory::copy_checkpoint_to(const std::filesystem::path& destination) const 
         staged_meta = true;
     }
 
-    // Publish metadata first and the journal last. The destination is required
-    // to be new, so a failed second rename can safely roll back the first.
+    // Publish with hard links rather than rename: link creation is atomic and
+    // fails if another process created the destination after our preflight.
+    // Metadata is published first; the journal is the final visible marker.
     if (staged_meta) {
-        std::filesystem::rename(staged_metadata, target_metadata, error);
+        std::filesystem::create_hard_link(staged_metadata, target_metadata, error);
+        if (error) { cleanup(); return false; }
+        published_meta = true;
+        std::filesystem::remove(staged_metadata, error);
         if (error) { cleanup(); return false; }
         staged_meta = false;
     }
     if (staged_journal) {
-        std::filesystem::rename(staged, target, error);
+        std::filesystem::create_hard_link(staged, target, error);
+        if (error) { cleanup(); return false; }
+        published_journal = true;
+        std::filesystem::remove(staged, error);
         if (error) { cleanup(); return false; }
         staged_journal = false;
     }
