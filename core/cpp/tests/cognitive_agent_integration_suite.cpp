@@ -233,6 +233,7 @@ int main() {
     };
     const auto training_journal_before = read_file_bytes(brain.memory().journal_path());
     const auto training_metadata_before = read_file_bytes(brain.memory().metadata_path());
+    assert(!training_journal_before.empty());
     const auto training_events_before_evaluation = brain.memory().size();
     const auto training_cycle_before_evaluation = brain.state().cycle;
     const auto training_snapshot_before_evaluation = brain.snapshot();
@@ -292,6 +293,10 @@ int main() {
         assert(held_out.completed_episodes == 2);
         assert(held_out.failed_episodes == 0);
         assert(held_out.episodes.size() == 2);
+        // Episode writes must not advance the stable session checkpoint.
+        assert(read_file_bytes(evaluation_checkpoint) == training_journal_before);
+        assert(read_file_bytes(std::filesystem::path(evaluation_checkpoint.string() + ".meta")) ==
+               training_metadata_before);
         for (const auto& episode : held_out.episodes) {
             assert(episode.steps.size() == 1);
             assert(episode.steps.front().execution.has_value());
@@ -312,6 +317,15 @@ int main() {
                training_action_value_before_evaluation.observations);
         assert(std::abs(checkpoint_value_after.value -
                         training_action_value_before_evaluation.value) < 1e-12);
+    }
+
+    assert(!std::filesystem::exists(evaluation_checkpoint));
+    assert(!std::filesystem::exists(std::filesystem::path(evaluation_checkpoint.string() + ".meta")));
+    for (std::size_t episode_index = 0; episode_index < 2; ++episode_index) {
+        const auto episode_path = std::filesystem::path(
+            evaluation_checkpoint.string() + ".run.0.episode." + std::to_string(episode_index));
+        assert(!std::filesystem::exists(episode_path));
+        assert(!std::filesystem::exists(std::filesystem::path(episode_path.string() + ".meta")));
     }
 
     assert(brain.memory().size() == training_events_before_evaluation);
