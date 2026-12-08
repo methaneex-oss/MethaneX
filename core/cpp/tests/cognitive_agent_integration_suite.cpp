@@ -215,6 +215,74 @@ int main() {
     assert(preferred_action(warm_context) == "turn_off_fan");
     assert(preferred_action(cold_context) == "leave_fan_on");
 
+    // Evaluation must execute against an isolated checkpoint fork. Its
+    // observations, predictions and measured reward must not append to or
+    // reinforce the source training Brain.
+    const auto evaluation_checkpoint = std::filesystem::temp_directory_path() /
+                                       "jarvis_evaluation_isolation_checkpoint.bin";
+    std::filesystem::remove(evaluation_checkpoint, ec);
+    std::filesystem::remove(std::filesystem::path(evaluation_checkpoint.string() + ".meta"), ec);
+    const auto training_events_before_evaluation = brain.memory().size();
+    const auto training_cycle_before_evaluation = brain.state().cycle;
+    const auto training_action_value_before_evaluation =
+        brain.action_value_estimate("turn_off_fan", warm_context);
+    const auto training_attention_before_evaluation = brain.attention_policy();
+
+    EnvironmentState held_out_environment;
+    CognitiveEnvironment held_out_adapter;
+    held_out_adapter.reset = [&] {
+        held_out_environment.fan_on = true;
+        held_out_environment.temperature = 30.0;
+        held_out_environment.finished = false;
+    };
+    held_out_adapter.observe = [&] { return observation(held_out_environment); };
+    held_out_adapter.available_actions = [] {
+        return std::vector<CandidateAction>{action("held_out_action", 1.0)};
+    };
+    held_out_adapter.execute = [&](const CandidateAction& selected) {
+        if (selected.name != "held_out_action") return false;
+        held_out_environment.finished = true;
+        return true;
+    };
+    held_out_adapter.verify = [](const CandidateAction& selected) {
+        return selected.name == "held_out_action";
+    };
+    held_out_adapter.reward = [](const Event&, const ActionExecutionResult& execution,
+                                 const Event&) {
+        return execution.verified ? 0.5 : -0.5;
+    };
+    held_out_adapter.terminal = [&] { return held_out_environment.finished; };
+
+    {
+        CognitiveEvaluationSession evaluation(
+            brain, evaluation_checkpoint, std::move(held_out_adapter), config);
+        assert(evaluation.ready());
+        const auto held_out = evaluation.run(1, 1);
+        assert(held_out.error.empty());
+        assert(held_out.completed_episodes == 1);
+        assert(held_out.failed_episodes == 0);
+        assert(held_out.episodes.size() == 1);
+        assert(held_out.episodes.front().steps.size() == 1);
+        assert(held_out.episodes.front().steps.front().execution.has_value());
+        assert(held_out.episodes.front().steps.front().execution->verified);
+        assert(held_out.episodes.front().steps.front().reward_measured);
+        assert(held_out.episodes.front().total_reward == 0.5);
+        // The session's retained evaluation checkpoint is a distinct Brain.
+        assert(evaluation.evaluation_brain() != nullptr);
+    }
+
+    assert(brain.memory().size() == training_events_before_evaluation);
+    assert(brain.state().cycle == training_cycle_before_evaluation);
+    const auto training_action_value_after_evaluation =
+        brain.action_value_estimate("turn_off_fan", warm_context);
+    assert(training_action_value_after_evaluation.observations ==
+           training_action_value_before_evaluation.observations);
+    assert(std::abs(training_action_value_after_evaluation.value -
+                    training_action_value_before_evaluation.value) < 1e-12);
+    assert(std::abs(brain.attention_policy().uncertainty_weight -
+                    training_attention_before_evaluation.uncertainty_weight) < 1e-12);
+    assert(brain.self_test().healthy());
+
     const auto health = brain.self_test();
     assert(health.healthy());
 
