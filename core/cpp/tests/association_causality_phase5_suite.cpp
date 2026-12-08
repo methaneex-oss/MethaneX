@@ -220,6 +220,12 @@ int main() {
     assert(!brain.associated_with("temperature").empty());
     assert(!brain.causal_links().empty());
 
+    // Internal learning feedback is not a new environmental transition and
+    // must not contaminate the temporal world model with synthetic state.
+    const auto causal_links_before_learning = brain.causal_links().size();
+    assert(brain.learn(Evidence{"trusted", "temperature", Scalar{25.0}, 0.9}) >= 0.0);
+    assert(brain.causal_links().size() == causal_links_before_learning);
+
     const auto simulated = brain.simulate({Belief{"temperature", 20.0, 0.9, 1, 1}}, 2);
     assert(simulated.depth == 2);
     assert(!simulated.predictions.empty());
