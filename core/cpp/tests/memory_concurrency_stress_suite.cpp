@@ -42,8 +42,12 @@ int main() {
                     const auto current_size = memory.size();
                     const auto tail = memory.recent(16);
                     const auto outcomes = memory.by_kind("concurrent_outcome");
+                    assert(current_size <= expected);
                     assert(tail.size() <= 16);
-                    assert(outcomes.size() <= current_size);
+                    // Each API call is individually synchronized, but these
+                    // separate snapshots may legitimately observe different
+                    // points while writers are active.
+                    assert(outcomes.size() <= expected);
                     (void)memory.latest();
                     reader_observations.fetch_add(1, std::memory_order_relaxed);
                 } while (!writers_done.load(std::memory_order_acquire));
