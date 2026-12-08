@@ -50,6 +50,7 @@ int main() {
     const std::string goal_id = "maintain-environment";
 
     double initial_prediction_confidence = 0.0;
+    double initial_fan_prediction_confidence = 0.0;
     std::string initial_action;
     std::uint64_t initial_prediction_sequence = 0;
     std::string learned_prediction_key;
@@ -84,6 +85,12 @@ int main() {
         assert(!first.context.predictions.empty());
         assert(initial_prediction_confidence > 0.0);
         assert(initial_action == "conservative");
+        const auto initial_fan_prediction = std::find_if(
+            first.context.predictions.begin(), first.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.learning_key == "fan"; });
+        assert(initial_fan_prediction != first.context.predictions.end());
+        assert(std::get<bool>(initial_fan_prediction->predicted));
+        initial_fan_prediction_confidence = initial_fan_prediction->confidence;
 
         // The cycle must route prediction error into the learning loop, not only
         // mark a prediction as resolved.
@@ -100,7 +107,7 @@ int main() {
         assert(learned_prediction_learning_key != learned_prediction_key);
 
         const auto feedback = cycle.process_outcome(
-            temperature_prediction->key, Scalar{0.35}, std::nullopt, 0.7);
+            temperature_prediction->key, Scalar{29.8}, std::nullopt, 0.7);
         assert(feedback.prediction_resolved);
         assert(!feedback.prediction_correct);
         assert(feedback.learning.adaptation.observations == 1);
@@ -154,6 +161,12 @@ int main() {
 
         const auto learned = cycle.run(input_for(state(30.0, false), goal_id));
         assert(learned.context.prediction_confidence > initial_prediction_confidence);
+        const auto learned_fan_prediction = std::find_if(
+            learned.context.predictions.begin(), learned.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.learning_key == "fan"; });
+        assert(learned_fan_prediction != learned.context.predictions.end());
+        assert(!std::get<bool>(learned_fan_prediction->predicted));
+        assert(learned_fan_prediction->confidence > initial_fan_prediction_confidence);
         assert(selected(learned).action.name == "efficient");
         assert(selected(learned).action.name != initial_action);
         assert(learned.context.prediction_confidence > 0.80);
