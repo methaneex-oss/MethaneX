@@ -7,6 +7,7 @@
 #include <iterator>
 #include <string>
 #include <system_error>
+#include <utility>
 
 using namespace jarvis::core;
 
@@ -83,6 +84,23 @@ int main() {
         // while the training journal and Brain state remain byte-for-byte stable.
         const auto session_path = root / "jarvis_evaluation_session_clone.bin";
         remove_checkpoint(session_path);
+
+        // A failed session must not delete a checkpoint path it did not create.
+        const auto occupied_session_path = root / "jarvis_evaluation_existing_session.bin";
+        remove_checkpoint(occupied_session_path);
+        {
+            std::ofstream sentinel(occupied_session_path, std::ios::binary);
+            sentinel << "externally-owned-checkpoint";
+        }
+        {
+            CognitiveEnvironment rejected_environment;
+            CognitiveEvaluationSession rejected_session(
+                training, occupied_session_path, std::move(rejected_environment));
+            assert(!rejected_session.ready());
+            assert(rejected_session.error() == "evaluation_checkpoint_fork_failed");
+        }
+        assert(bytes(occupied_session_path) == "externally-owned-checkpoint");
+        remove_checkpoint(occupied_session_path);
         CognitiveEnvironment held_out;
         held_out.reset = [] {};
         held_out.observe = [] {

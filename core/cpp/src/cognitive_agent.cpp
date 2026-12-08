@@ -243,7 +243,7 @@ CognitiveEvaluationSession::CognitiveEvaluationSession(
 
 CognitiveEvaluationSession::~CognitiveEvaluationSession() {
     std::error_code ignored;
-    if (!evaluation_checkpoint_.empty()) {
+    if (evaluation_brain_ && !evaluation_checkpoint_.empty()) {
         std::filesystem::remove(evaluation_checkpoint_, ignored);
         ignored.clear();
         std::filesystem::remove(evaluation_checkpoint_.string() + ".meta", ignored);
