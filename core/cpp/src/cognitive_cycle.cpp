@@ -101,7 +101,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // change future planning and selection without a hard-coded action map.
     auto candidate_actions = input.candidate_actions;
     for (auto& action : candidate_actions) {
-        action.utility += brain_.action_outcome_bias(action.name);
+        action.utility += brain_.action_outcome_bias(action.name, input.observation.data);
     }
 
     const auto self_state = brain_.self_state_model().snapshot();
