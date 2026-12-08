@@ -80,6 +80,8 @@ int main() {
                 "repo.inspect", "must-not-run", "revoked-provider");
         }};
     };
+    revocation_environment.reward = [](
+        const Event&, const ActionExecutionResult&, const Event&) { return 0.0; };
     auto revocation_config = config;
     revocation_config.goal_id = revocation_goal.id;
     revocation_config.capability_registry = revocation_registry;
