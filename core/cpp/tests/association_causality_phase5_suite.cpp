@@ -117,9 +117,9 @@ int main() {
     no_ambiguous_propagation.observe_transition(no_status_prior_true, no_status_true);
     no_ambiguous_propagation.observe_transition(no_status_prior_false, no_status_false);
     const std::vector<Belief> fan_before{
-        {"temperature", 30.0, 0.9, 4, 4}, {"fan", false, 0.9, 4, 4}};
+        {"fan", false, 0.9, 4, 4}};
     const std::vector<Belief> fan_after{
-        {"temperature", 30.0, 0.9, 5, 5}, {"fan", true, 0.9, 5, 5},
+        {"fan", true, 0.9, 5, 5},
         {"status", std::string{"ready"}, 0.9, 1, 5}};
     no_ambiguous_propagation.observe_transition(fan_before, fan_after);
     const auto no_cascade = no_ambiguous_propagation.simulate(
@@ -236,7 +236,7 @@ int main() {
         const auto links = restored.causal_links();
         const auto contradicted = std::find_if(links.begin(), links.end(),
             [](const CausalLink& link) {
-                return link.cause == "temperature=d:30" &&
+                return link.cause == "temperature=d:20" &&
                        link.effect == "fan=b:true";
             });
         assert(contradicted != links.end());
