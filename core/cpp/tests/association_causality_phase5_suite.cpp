@@ -33,6 +33,29 @@ int main() {
     assert(!one_step.predictions.empty());
     assert(one_step.confidence >= 0.5);
 
+    // Partial observations must not turn stale retained beliefs into current
+    // outcomes or let older-than-previous-cycle features act as fresh causes.
+    CausalModel partial_observations;
+    const std::vector<Belief> partial_before{
+        {"temperature", 20.0, 0.9, 1, 1},
+        {"humidity", 40.0, 0.9, 1, 2},
+        {"fan", false, 0.9, 1, 2}};
+    const std::vector<Belief> partial_after{
+        {"temperature", 30.0, 0.9, 2, 3},
+        {"humidity", 40.0, 0.9, 1, 2},
+        {"fan", false, 0.9, 1, 2}};
+    partial_observations.observe_transition(partial_before, partial_after);
+    const auto partial_links = partial_observations.links();
+    assert(std::any_of(partial_links.begin(), partial_links.end(),
+        [](const CausalLink& link) {
+            return link.cause == "humidity=d:40" &&
+                   link.effect == "temperature=d:30";
+        }));
+    assert(std::none_of(partial_links.begin(), partial_links.end(),
+        [](const CausalLink& link) {
+            return link.effect == "fan=b:false";
+        }));
+
     const auto bounded = causal.simulate({Belief{"temperature", 20.0, 0.9, 1, 1}}, 100);
     assert(bounded.depth == 8);
 
