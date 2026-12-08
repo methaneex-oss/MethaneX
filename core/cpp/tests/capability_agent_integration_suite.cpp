@@ -73,7 +73,8 @@ int main() {
     CognitiveAgent collision_agent(collision_brain, std::move(collision_environment),
                                    collision_config);
     const auto collision_step = collision_agent.step();
-    assert(collision_step.cognition.status == CognitiveCycleStatus::completed);
+    assert(collision_step.cognition.status == CognitiveCycleStatus::failed);
+    assert(collision_step.cognition.error == "capability_action_execution_not_verified");
     assert(collision_step.execution.has_value());
     assert(!collision_step.execution->executed);
     assert(collision_step.execution->reason == "authorization_permission_denied");
