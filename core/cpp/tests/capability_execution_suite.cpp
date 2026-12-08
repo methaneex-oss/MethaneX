@@ -57,6 +57,22 @@ int main() {
     assert(identity_mismatch.output.empty());
     assert(identity_mismatch.reason == "capability_execution_identity_mismatch");
 
+    CapabilityExecutionBoundary provider_identity_boundary;
+    assert(provider_identity_boundary.register_provider(CapabilityProvider{
+        capability.id,
+        [](const CapabilityExecutionRequest& request) {
+            return CapabilityExecutionResult::success(
+                request.capability.id, "must-not-be-attributed-to-another-provider",
+                "provider.spoofed");
+        }}));
+    const auto provider_identity_mismatch = provider_identity_boundary.execute(request);
+    assert(provider_identity_mismatch.status == CapabilityExecutionStatus::failed);
+    assert(provider_identity_mismatch.capability_id == capability.id);
+    assert(provider_identity_mismatch.output.empty());
+    assert(provider_identity_mismatch.provider == capability.id);
+    assert(provider_identity_mismatch.reason ==
+           "capability_execution_provider_identity_mismatch");
+
     const auto denied = boundary.execute(
         CapabilityExecutionRequest{capability, "repository=MethaneX", {}, 0.5});
     assert(denied.status == CapabilityExecutionStatus::rejected);
