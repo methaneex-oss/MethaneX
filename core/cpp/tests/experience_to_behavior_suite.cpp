@@ -107,7 +107,7 @@ int main() {
         assert(learned_prediction_learning_key != learned_prediction_key);
 
         const auto feedback = cycle.process_outcome(
-            temperature_prediction->key, Scalar{29.8}, std::nullopt, 0.7);
+            temperature_prediction->key, Scalar{29.5}, std::nullopt, 0.7);
         assert(feedback.prediction_resolved);
         assert(!feedback.prediction_correct);
         assert(feedback.learning.adaptation.observations == 1);
