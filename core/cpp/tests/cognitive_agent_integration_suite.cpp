@@ -273,6 +273,23 @@ int main() {
     assert(!std::filesystem::exists(evaluation_checkpoint.string() + ".meta"));
     assert(!std::filesystem::exists(evaluation_checkpoint.string() + ".lock"));
 
+    // A failed fork must not transfer ownership of or delete a pre-existing
+    // caller path. An existing directory is rejected by checkpoint copying.
+    const auto rejected_checkpoint = std::filesystem::temp_directory_path() /
+                                     "jarvis_evaluation_checkpoint_rejected";
+    std::filesystem::remove_all(rejected_checkpoint, ec);
+    ec.clear();
+    assert(std::filesystem::create_directory(rejected_checkpoint, ec));
+    ec.clear();
+    {
+        CognitiveEnvironment rejected_environment;
+        CognitiveEvaluationSession rejected_session(
+            brain, rejected_checkpoint, std::move(rejected_environment));
+        assert(!rejected_session.ready());
+    }
+    assert(std::filesystem::is_directory(rejected_checkpoint));
+    std::filesystem::remove_all(rejected_checkpoint, ec);
+
     // The integrated learning mechanisms must survive process restart, not
     // merely update in-memory objects during one test run.
     const auto persistence_journal = std::filesystem::temp_directory_path() /
