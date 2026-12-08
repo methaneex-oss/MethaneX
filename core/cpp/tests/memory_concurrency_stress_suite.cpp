@@ -28,7 +28,7 @@ int main() {
     {
         Memory memory(64, journal);
         std::atomic<bool> start{false};
-        std::atomic<bool> writers_done{false};
+        std::atomic<std::size_t> readers_ready{0};
         std::atomic<std::size_t> reader_observations{0};
         std::mutex sequences_mutex;
         std::vector<std::uint64_t> sequences;
@@ -38,7 +38,8 @@ int main() {
         for (std::size_t reader = 0; reader < 4; ++reader) {
             readers.emplace_back([&] {
                 while (!start.load(std::memory_order_acquire)) std::this_thread::yield();
-                do {
+                readers_ready.fetch_add(1, std::memory_order_release);
+                for (std::size_t i = 0; i < 256; ++i) {
                     const auto current_size = memory.size();
                     const auto tail = memory.recent(16);
                     const auto outcomes = memory.by_kind("concurrent_outcome");
@@ -50,7 +51,7 @@ int main() {
                     assert(outcomes.size() <= expected);
                     (void)memory.latest();
                     reader_observations.fetch_add(1, std::memory_order_relaxed);
-                } while (!writers_done.load(std::memory_order_acquire));
+                }
             });
         }
 
@@ -58,6 +59,9 @@ int main() {
         for (std::size_t writer = 0; writer < writer_count; ++writer) {
             writers.emplace_back([&, writer] {
                 while (!start.load(std::memory_order_acquire)) std::this_thread::yield();
+                while (readers_ready.load(std::memory_order_acquire) != 4) {
+                    std::this_thread::yield();
+                }
                 std::vector<std::uint64_t> local;
                 local.reserve(events_per_writer);
                 for (std::size_t i = 0; i < events_per_writer; ++i) {
@@ -76,10 +80,9 @@ int main() {
 
         start.store(true, std::memory_order_release);
         for (auto& writer : writers) writer.join();
-        writers_done.store(true, std::memory_order_release);
         for (auto& reader : readers) reader.join();
 
-        assert(reader_observations.load(std::memory_order_relaxed) > 0);
+        assert(reader_observations.load(std::memory_order_relaxed) == 4 * 256);
         assert(memory.size() == expected);
         assert(memory.next_sequence() == expected + 1);
         assert(sequences.size() == expected);
