@@ -27,6 +27,79 @@ CandidateAction action(std::string name, double utility) {
                            0.0, 0.0, DecisionOutcome::act, {}};
 }
 
+bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
+    if (left.state.cycle != right.state.cycle ||
+        left.state.events_seen != right.state.events_seen ||
+        left.state.novelty != right.state.novelty ||
+        left.state.attention != right.state.attention ||
+        left.state.threat != right.state.threat) return false;
+
+    const auto& a = left.self_state;
+    const auto& b = right.self_state;
+    if (a.revision != b.revision || a.cycle != b.cycle ||
+        a.events_seen != b.events_seen || a.activity != b.activity ||
+        a.health != b.health || a.workload != b.workload ||
+        a.uncertainty != b.uncertainty ||
+        a.active_goals != b.active_goals ||
+        a.resource_pressure != b.resource_pressure) return false;
+
+    const auto sort_by = [](auto& values, auto key) {
+        std::sort(values.begin(), values.end(),
+                  [&](const auto& x, const auto& y) { return key(x) < key(y); });
+    };
+    sort_by(left.beliefs, [](const Belief& value) { return value.key; });
+    sort_by(right.beliefs, [](const Belief& value) { return value.key; });
+    if (left.beliefs.size() != right.beliefs.size()) return false;
+    for (std::size_t i = 0; i < left.beliefs.size(); ++i) {
+        const auto& x = left.beliefs[i];
+        const auto& y = right.beliefs[i];
+        if (x.key != y.key || x.value != y.value ||
+            x.confidence != y.confidence || x.observations != y.observations ||
+            x.updated_sequence != y.updated_sequence) return false;
+    }
+
+    sort_by(left.predictions, [](const Prediction& value) { return value.key; });
+    sort_by(right.predictions, [](const Prediction& value) { return value.key; });
+    if (left.predictions.size() != right.predictions.size()) return false;
+    for (std::size_t i = 0; i < left.predictions.size(); ++i) {
+        const auto& x = left.predictions[i];
+        const auto& y = right.predictions[i];
+        if (x.key != y.key || x.predicted != y.predicted ||
+            x.confidence != y.confidence || x.created_sequence != y.created_sequence ||
+            x.resolved != y.resolved || x.error != y.error ||
+            x.learning_key != y.learning_key) return false;
+    }
+
+    sort_by(left.causal_links, [](const CausalLink& value) {
+        return std::pair{value.cause, value.effect};
+    });
+    sort_by(right.causal_links, [](const CausalLink& value) {
+        return std::pair{value.cause, value.effect};
+    });
+    if (left.causal_links.size() != right.causal_links.size()) return false;
+    for (std::size_t i = 0; i < left.causal_links.size(); ++i) {
+        const auto& x = left.causal_links[i];
+        const auto& y = right.causal_links[i];
+        if (x.cause != y.cause || x.effect != y.effect ||
+            x.strength != y.strength || x.observations != y.observations ||
+            x.contradictions != y.contradictions) return false;
+    }
+
+    sort_by(left.goals, [](const Goal& value) { return value.id; });
+    sort_by(right.goals, [](const Goal& value) { return value.id; });
+    if (left.goals.size() != right.goals.size()) return false;
+    for (std::size_t i = 0; i < left.goals.size(); ++i) {
+        const auto& x = left.goals[i];
+        const auto& y = right.goals[i];
+        if (x.id != y.id || x.description != y.description ||
+            x.priority != y.priority || x.progress != y.progress ||
+            x.created_cycle != y.created_cycle || x.deadline_cycle != y.deadline_cycle ||
+            x.status != y.status || x.prerequisites != y.prerequisites ||
+            x.subgoals != y.subgoals) return false;
+    }
+    return true;
+}
+
 } // namespace
 
 int main() {
@@ -224,6 +297,7 @@ int main() {
     std::filesystem::remove(std::filesystem::path(evaluation_checkpoint.string() + ".meta"), ec);
     const auto training_events_before_evaluation = brain.memory().size();
     const auto training_cycle_before_evaluation = brain.state().cycle;
+    const auto training_snapshot_before_evaluation = brain.snapshot();
     const auto training_action_value_before_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     const auto training_attention_before_evaluation = brain.attention_policy();
@@ -259,6 +333,10 @@ int main() {
         assert(evaluation.ready());
         const Brain* evaluation_checkpoint_brain = evaluation.evaluation_brain();
         assert(evaluation_checkpoint_brain != nullptr);
+        const auto evaluation_checkpoint_snapshot_before =
+            evaluation_checkpoint_brain->snapshot();
+        assert(same_snapshot(training_snapshot_before_evaluation,
+                             evaluation_checkpoint_snapshot_before));
         assert(evaluation_checkpoint_brain->memory().size() ==
                training_events_before_evaluation);
         assert(evaluation_checkpoint_brain->state().cycle ==
@@ -294,8 +372,11 @@ int main() {
                training_action_value_before_evaluation.observations);
         assert(std::abs(checkpoint_value_after.value -
                         training_action_value_before_evaluation.value) < 1e-12);
+        assert(same_snapshot(evaluation_checkpoint_snapshot_before,
+                             evaluation_checkpoint_brain->snapshot()));
     }
 
+    assert(same_snapshot(training_snapshot_before_evaluation, brain.snapshot()));
     assert(brain.memory().size() == training_events_before_evaluation);
     assert(brain.state().cycle == training_cycle_before_evaluation);
     const auto training_action_value_after_evaluation =
