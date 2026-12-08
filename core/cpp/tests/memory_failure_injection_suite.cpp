@@ -10,32 +10,27 @@ using namespace jarvis::core;
 int main() {
     const auto root = std::filesystem::temp_directory_path();
     const auto blocker = root / "jarvis_memory_failure_injection_blocker";
-    const auto journal = blocker / "journal.bin";
+    const auto journal = blocker;
     std::error_code ignored;
     std::filesystem::remove_all(blocker, ignored);
+    std::filesystem::create_directory(blocker, ignored);
+    assert(!ignored);
     {
-        // A regular file where the journal directory must exist deterministically
-        // injects a filesystem persistence failure without production test hooks.
-        std::ofstream obstruction(blocker, std::ios::binary);
-        obstruction << "not-a-directory";
-    }
-
-    {
+        // A directory at the journal-file path deterministically injects a
+        // persistence failure after exclusive ownership has been acquired.
         Memory memory(32, journal);
         Event event{0, 1, "failure-injection", "action_outcome",
                     {{"action", std::string("adapt_power")}, {"reward", 1.0}}};
         assert(memory.append(event) == 0);
         assert(memory.size() == 0);
         assert(memory.next_sequence() == 1);
-        assert(!std::filesystem::exists(journal));
+        assert(std::filesystem::is_directory(journal));
     }
 
     // Remove the injected fault and verify the same Memory contract recovers:
     // failed persistence must not consume sequence numbers or mutate memory.
-    std::filesystem::remove(blocker, ignored);
+    std::filesystem::remove_all(blocker, ignored);
     ignored.clear();
-    std::filesystem::create_directories(blocker, ignored);
-    assert(!ignored);
     {
         Memory memory(32, journal);
         Event event{0, 2, "failure-injection", "action_outcome",
@@ -122,5 +117,45 @@ int main() {
     std::filesystem::remove(metadata_path, ignored);
     ignored.clear();
     std::filesystem::remove(temporary_metadata, ignored);
+
+    // Exclusive ownership prevents two independently constructed instances
+    // from loading the same next_sequence and appending duplicate sequence IDs.
+    const auto ownership_journal = root / "jarvis_memory_exclusive_ownership.bin";
+    const auto ownership_lock = std::filesystem::path(ownership_journal.string() + ".lock");
+    std::filesystem::remove(ownership_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(ownership_lock, ignored);
+    {
+        Memory owner(32, ownership_journal);
+        Event first{0, 10, "ownership-test", "action_outcome",
+                    {{"action", std::string("first")}, {"reward", 1.0}}};
+        assert(owner.append(first) == 1);
+        bool rejected = false;
+        try {
+            Memory competing(32, ownership_journal);
+        } catch (const std::system_error&) {
+            rejected = true;
+        }
+        assert(rejected);
+        assert(owner.size() == 1);
+    }
+    {
+        Memory next_owner(32, ownership_journal);
+        Event second{0, 11, "ownership-test", "action_outcome",
+                     {{"action", std::string("second")}, {"reward", 0.5}}};
+        assert(next_owner.append(second) == 2);
+    }
+    {
+        Memory reopened(32, ownership_journal);
+        const auto events = reopened.all();
+        assert(events.size() == 2);
+        assert(events[0].sequence == 1);
+        assert(events[1].sequence == 2);
+        assert(reopened.next_sequence() == 3);
+    }
+    std::filesystem::remove(ownership_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(ownership_lock, ignored);
+
     return 0;
 }
