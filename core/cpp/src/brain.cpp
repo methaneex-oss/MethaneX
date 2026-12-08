@@ -231,7 +231,7 @@ bool Brain::resolve_prediction(const std::string& key, const Scalar& actual) {
     double error = scalar_equivalent(it->second.predicted, actual) ? 0.0 : 1.0;
     if (predicted_number.has_value() && observed_number.has_value()) {
         if (!std::isfinite(*predicted_number) || !std::isfinite(*observed_number)) return false;
-        error = std::clamp(std::abs(*observed_number - *predicted_number), 0.0, 1.0);
+        error = normalized_prediction_error(*predicted_number, *observed_number);
     }
     const std::string& learning_key = it->second.learning_key.empty()
         ? key : it->second.learning_key;
