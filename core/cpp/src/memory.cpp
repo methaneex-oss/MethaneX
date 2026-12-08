@@ -220,7 +220,10 @@ bool Memory::refresh_journal_unlocked() {
         const auto position = in.tellg();
         if (position < 0) break;
         valid_end = static_cast<std::uintmax_t>(position);
-        if (previous_sequence == std::numeric_limits<std::uint64_t>::max()) break;
+        if (previous_sequence == std::numeric_limits<std::uint64_t>::max()) {
+            next_sequence_ = previous_sequence;
+            break;
+        }
         next_sequence_ = std::max(next_sequence_, previous_sequence + 1);
     }
     in.close();
