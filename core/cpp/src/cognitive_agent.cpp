@@ -124,6 +124,10 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                 result.execution = brain_.execute_action(
                     *permitted, execute, verify, {}, config_.authorization,
                     config_.learn_from_outcomes);
+                if (generated_capabilities.contains(permitted->action.name) &&
+                    (!result.execution->executed || !result.execution->verified)) {
+                    throw std::runtime_error("capability_action_execution_not_verified");
+                }
 
                 if (result.execution->executed) {
                     Event after = environment_.observe();
