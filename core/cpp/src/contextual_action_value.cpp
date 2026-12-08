@@ -50,7 +50,9 @@ ContextualActionValueEstimate ContextualActionValueModel::estimate(
     result.value = prior;
 
     const auto found = samples_.find(action);
-    if (found == samples_.end() || context.empty()) return result;
+    // Context-free callers retain the global estimate. A non-empty but unseen
+    // context must not inherit a potentially misleading global action reward.
+    if (context.empty() || found == samples_.end()) return result;
 
     double weighted_reward = 0.0;
     for (const auto& sample : found->second) {
@@ -64,12 +66,13 @@ ContextualActionValueEstimate ContextualActionValueModel::estimate(
         ++result.observations;
     }
 
-    // Two effective observations of prior strength keep sparse contexts
-    // conservative; confidence rises only as relevant measured evidence grows.
+    // Context-conditioned estimates shrink toward neutral utility, not the
+    // global action mean. This prevents an unrelated/unseen state inheriting
+    // reward from another context. Two effective observations establish full
+    // support; the global prior remains available only to context-free callers.
     constexpr double prior_strength = 2.0;
     const double denominator = result.effective_support + prior_strength;
-    result.value = std::clamp(
-        (weighted_reward + prior_strength * prior) / denominator, -1.0, 1.0);
+    result.value = std::clamp(weighted_reward / denominator, -1.0, 1.0);
     result.confidence = std::clamp(
         result.effective_support / denominator, 0.0, 1.0);
     return result;
