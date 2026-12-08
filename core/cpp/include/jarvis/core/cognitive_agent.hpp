@@ -36,6 +36,8 @@ struct CognitiveAgentConfig {
     double deadline_pressure{0.0};
     ActionConstraints action_constraints{};
     ActionAuthorizationContext authorization{};
+    // Disable all outcome/reward reinforcement during held-out evaluation.
+    bool learn_from_outcomes{true};
 };
 
 struct CognitiveAgentStepResult {
