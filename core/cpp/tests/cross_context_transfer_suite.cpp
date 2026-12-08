@@ -256,7 +256,7 @@ int main() {
         assert(battery_estimate.confidence > 0.0);
         assert(battery_estimate.confidence < 0.2);
 
-        const auto make_battery_environment = [](EnvironmentState& state) {
+        const auto make_battery_environment = [battery_context](EnvironmentState& state) {
             CognitiveEnvironment environment;
             environment.reset = [&state] {
                 state.finished = false;
@@ -301,7 +301,10 @@ int main() {
         assert(baseline_battery_result.failed_episodes == 0);
         assert(std::abs(baseline_battery_result.mean_reward - (-0.75)) < 1e-9);
         for (const auto& episode : baseline_battery_result.episodes) {
+            assert(episode.steps.size() == 1);
+            assert(episode.steps.front().execution.has_value());
             assert(episode.steps.front().execution->action.name == "hold_power");
+            assert(episode.steps.front().reward_measured);
         }
 
         EnvironmentState trained_battery_state;
@@ -316,6 +319,8 @@ int main() {
         assert(trained_battery_result.failed_episodes == 0);
         assert(std::abs(trained_battery_result.mean_reward - 0.75) < 1e-9);
         for (const auto& episode : trained_battery_result.episodes) {
+            assert(episode.steps.size() == 1);
+            assert(episode.steps.front().execution.has_value());
             assert(episode.steps.front().execution->action.name == "adapt_power");
             assert(episode.steps.front().reward_measured);
         }
