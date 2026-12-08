@@ -57,10 +57,17 @@ int main() {
                        {{"action", std::string("must_not_append")}, {"reward", 1.0}}};
         assert(contender.append(rejected) == 0);
         assert(contender.size() == 0);
+        assert(!contender.promote(1, MemoryTier::Semantic, 0.9, 0.9));
+        assert(!contender.forget_working());
+        assert(!contender.copy_checkpoint_to(journal.string() + ".rejected-copy"));
         Event accepted{0, 26, "cross-instance", "action_outcome",
                        {{"action", std::string("owner_append")}, {"reward", 1.0}}};
         assert(owner.append(accepted) == 2);
     }
+    // The persistent lock file is deliberately left in place. A subsequent
+    // owner must acquire the kernel lock rather than mistake the file for a
+    // stale ownership marker requiring unsafe deletion.
+    assert(std::filesystem::exists(journal.string() + ".lock"));
     {
         Memory reopened_after_owner(32, journal);
         assert(reopened_after_owner.storage_available());
