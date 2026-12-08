@@ -72,6 +72,11 @@ CapabilityExecutionResult CapabilityExecutionBoundary::execute(
         auto result = provider.execute(request);
         if (result.capability_id.empty()) {
             result.capability_id = request.capability.id;
+        } else if (result.capability_id != request.capability.id) {
+            // A provider must not be able to report a successful execution
+            // under a different capability identity.
+            return {CapabilityExecutionStatus::failed, request.capability.id, {},
+                    provider.capability_id, "capability_execution_identity_mismatch"};
         }
         if (result.provider.empty()) {
             result.provider = provider.capability_id;
