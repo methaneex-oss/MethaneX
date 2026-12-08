@@ -100,8 +100,12 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // persisted empirical reward for each action so verified experience can
     // change future planning and selection without a hard-coded action map.
     auto candidate_actions = input.candidate_actions;
+    result.context.action_value_evidence.reserve(candidate_actions.size());
     for (auto& action : candidate_actions) {
-        action.utility += brain_.action_outcome_bias(action.name, input.observation.data);
+        const auto estimate = brain_.action_value_estimate(action.name, input.observation.data);
+        action.utility += estimate.value;
+        result.context.action_value_evidence.push_back(
+            CognitiveActionValueEvidence{action.name, estimate});
     }
 
     const auto self_state = brain_.self_state_model().snapshot();
