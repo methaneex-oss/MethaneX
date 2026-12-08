@@ -71,6 +71,15 @@ void Brain::replay(const Event& event) {
         }
         return;
     }
+    if (event.kind == "action_outcome") {
+        const auto* key = string_value(event.data, "key");
+        const double predicted = double_value(event.data, "predicted");
+        const double reward = double_value(event.data, "reward");
+        if (key == nullptr || key->empty() || !std::isfinite(predicted) ||
+            !std::isfinite(reward) || reward < -1.0 || reward > 1.0) return;
+        adaptation_.observe(*key, predicted, reward);
+        return;
+    }
     if (event.kind == "evolution_evaluated") {
         const auto* id = string_value(event.data, "experiment_id");
         const auto* key = string_value(event.data, "key");
@@ -237,6 +246,35 @@ bool Brain::feedback_attention(std::uint64_t observation_sequence, double reward
     replay(feedback);
     sync_self_state();
     return true;
+}
+
+bool Brain::record_action_outcome(const std::string& action, double reward) {
+    std::unique_lock lock(mutex_);
+    if (action.empty() || !std::isfinite(reward) || reward < -1.0 || reward > 1.0) return false;
+    const std::string key = "action_reward:" + action;
+    const auto* metric = adaptation_.metric(key);
+    const double predicted = metric != nullptr && metric->observations != 0
+        ? metric->estimate : 0.0;
+    Event outcome{0, now_ns(), "brain", "action_outcome",
+                  {{"key", key}, {"action", action},
+                   {"predicted", predicted}, {"reward", reward}}};
+    outcome.sequence = memory_.append(outcome);
+    if (outcome.sequence == 0) return false;
+    ++state_.events_seen;
+    state_.cycle = outcome.sequence;
+    replay(outcome);
+    sync_self_state();
+    return true;
+}
+
+double Brain::action_outcome_bias(const std::string& action) const noexcept {
+    if (action.empty()) return 0.0;
+    std::shared_lock lock(mutex_);
+    const auto* metric = adaptation_.metric("action_reward:" + action);
+    if (metric == nullptr || metric->observations == 0 || !std::isfinite(metric->estimate)) {
+        return 0.0;
+    }
+    return std::clamp(metric->estimate, -1.0, 1.0);
 }
 
 AttentionPolicy Brain::attention_policy() const {
