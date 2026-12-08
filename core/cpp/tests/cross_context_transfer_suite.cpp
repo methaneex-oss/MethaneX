@@ -91,7 +91,10 @@ int main() {
     const auto trained_path = root / "jarvis_cross_context_trained.bin";
     const auto baseline_eval_path = root / "jarvis_cross_context_baseline_eval.bin";
     const auto trained_eval_path = root / "jarvis_cross_context_trained_eval.bin";
-    for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path}) {
+    const auto baseline_eval_path_2 = root / "jarvis_cross_context_baseline_eval_2.bin";
+    const auto trained_eval_path_2 = root / "jarvis_cross_context_trained_eval_2.bin";
+    for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path,
+                             baseline_eval_path_2, trained_eval_path_2}) {
         remove_checkpoint(path);
     }
 
@@ -196,9 +199,50 @@ int main() {
                 assert(scalar_equivalent(load->second, Scalar{0.20}));
             }
         }
+
+        // Second, independently held-out numeric context. Both baseline and
+        // trained brains are evaluated from isolated forks; this broadens the
+        // integrated benchmark beyond one held-out point without exposing the
+        // new context or its reward to training.
+        const Attributes second_held_out_context{
+            {"load", 0.22}, {"mode", std::string("eco")}};
+        EnvironmentState baseline_eval_state_2;
+        auto baseline_environment_2 = make_environment(
+            baseline_eval_state_2, "held-out-environment-2",
+            second_held_out_context, 0.8, 0.9);
+        CognitiveEvaluationSession baseline_evaluation_2(
+            baseline, baseline_eval_path_2, std::move(baseline_environment_2), config);
+        assert(baseline_evaluation_2.ready());
+        const auto baseline_result_2 = baseline_evaluation_2.run(5, 1);
+        assert(baseline_result_2.error.empty());
+        assert(baseline_result_2.completed_episodes == 5);
+        assert(std::abs(baseline_result_2.mean_reward - (-1.0)) < 1e-9);
+
+        EnvironmentState trained_eval_state_2;
+        auto trained_environment_2 = make_environment(
+            trained_eval_state_2, "held-out-environment-2",
+            second_held_out_context, 0.8, 0.9);
+        CognitiveEvaluationSession trained_evaluation_2(
+            trained, trained_eval_path_2, std::move(trained_environment_2), config);
+        assert(trained_evaluation_2.ready());
+        const auto trained_result_2 = trained_evaluation_2.run(5, 1);
+        assert(trained_result_2.error.empty());
+        assert(trained_result_2.completed_episodes == 5);
+        assert(trained_result_2.failed_episodes == 0);
+        assert(std::abs(trained_result_2.mean_reward - 1.0) < 1e-9);
+        for (const auto& episode : trained_result_2.episodes) {
+            assert(episode.steps.size() == 1);
+            assert(episode.steps.front().execution->action.name == "adapt_power");
+            assert(episode.steps.front().reward_measured);
+        }
+        assert(file_bytes(trained_path) == trained_bytes_before);
+        assert(file_bytes(trained_path.string() + ".meta") == trained_metadata_before);
+        assert(trained.state().cycle == trained_cycle_before);
+        assert(trained.memory().size() == trained_size_before);
     }
 
-    for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path}) {
+    for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path,
+                             baseline_eval_path_2, trained_eval_path_2}) {
         remove_checkpoint(path);
     }
     return 0;

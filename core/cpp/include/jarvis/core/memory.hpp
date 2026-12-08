@@ -59,6 +59,7 @@ public:
     bool copy_checkpoint_to(const std::filesystem::path& destination) const;
 
 private:
+    MemoryTier tier_of_unlocked(const Event& event) const noexcept;
     void load();
     void load_metadata();
     bool persist(const Event& event) const;
