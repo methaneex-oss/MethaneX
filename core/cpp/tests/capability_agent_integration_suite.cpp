@@ -128,6 +128,8 @@ int main() {
     evaluation_config.learn_from_outcomes = false;
     CognitiveAgent evaluator(evaluation_brain, std::move(evaluation_environment),
                              evaluation_config);
+    const auto rejected_training = evaluator.train(1, 1);
+    assert(rejected_training.error == "training_requires_outcome_learning_enabled");
     const auto evaluation_episode = evaluator.run_episode(1);
     assert(evaluation_episode.error.empty());
     assert(evaluation_episode.steps.size() == 1);
