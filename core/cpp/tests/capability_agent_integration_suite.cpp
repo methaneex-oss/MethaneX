@@ -6,7 +6,6 @@
 #include <string>
 #include <system_error>
 #include <utility>
-#include <utility>
 
 using namespace jarvis::core;
 
@@ -24,6 +23,7 @@ int main() {
                          "jarvis_capability_agent_integration.bin";
     std::error_code ignored;
 
+    CognitiveAgentConfig config;
 
 
     const auto collision_journal = std::filesystem::temp_directory_path() /
@@ -317,7 +317,6 @@ int main() {
     };
     environment.terminal = [&world] { return world.executed; };
 
-    CognitiveAgentConfig config;
     config.goal_id = goal.id;
     config.planning_horizon = 2;
     config.resource_budget = 1.0;
