@@ -159,6 +159,13 @@ int main() {
     const auto action_outcomes = brain.memory().by_kind("action_outcome");
     assert(action_outcomes.size() == 2);
 
+    CognitiveEnvironment unmeasured_environment;
+    CognitiveAgent unmeasured_agent(brain, std::move(unmeasured_environment), config);
+    const auto unmeasured_training = unmeasured_agent.train(1, 1);
+    assert(unmeasured_training.completed_episodes == 0);
+    assert(unmeasured_training.failed_episodes == 0);
+    assert(unmeasured_training.error == "training_requires_measured_environment_reward");
+
     const auto idempotency_observation = brain.observe(Event{
         0, 0, "sensor", "observation", {{"temperature", 40.0}, {"fan", false}}});
     assert(idempotency_observation.event.sequence != 0);
