@@ -55,6 +55,8 @@ public:
     std::uint64_t next_sequence() const noexcept;
     const std::filesystem::path& journal_path() const noexcept { return journal_path_; }
     const std::filesystem::path& metadata_path() const noexcept { return metadata_path_; }
+    // Copy a consistent journal + metadata checkpoint to a new, unused path.
+    bool copy_checkpoint_to(const std::filesystem::path& destination) const;
 
 private:
     void load();
