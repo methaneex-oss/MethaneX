@@ -233,6 +233,31 @@ int main() {
     std::filesystem::remove(path, ec);
     std::filesystem::remove(std::filesystem::path(path.string() + ".meta"), ec);
 
+    const auto partial_path = std::filesystem::temp_directory_path() /
+                              "jarvis_phase5_partial_observation.bin";
+    std::filesystem::remove(partial_path, ec);
+    std::filesystem::remove(std::filesystem::path(partial_path.string() + ".meta"), ec);
+    {
+        Brain partial(partial_path);
+        partial.observe(Event{0, 1, "sensor", "observation",
+                              {{"temperature", 20.0}, {"fan", false}, {"humidity", 40.0}}});
+        partial.observe(Event{0, 2, "sensor", "observation",
+                              {{"temperature", 30.0}}});
+        const auto links = partial.causal_links();
+        assert(std::none_of(links.begin(), links.end(), [](const CausalLink& link) {
+            return link.effect == "fan=b:false";
+        }));
+    }
+    {
+        Brain restored_partial(partial_path);
+        const auto links = restored_partial.causal_links();
+        assert(std::none_of(links.begin(), links.end(), [](const CausalLink& link) {
+            return link.effect == "fan=b:false";
+        }));
+    }
+    std::filesystem::remove(partial_path, ec);
+    std::filesystem::remove(std::filesystem::path(partial_path.string() + ".meta"), ec);
+
     const auto replay_path = std::filesystem::temp_directory_path() /
                              "jarvis_phase5_causal_replay.bin";
     std::filesystem::remove(replay_path, ec);
