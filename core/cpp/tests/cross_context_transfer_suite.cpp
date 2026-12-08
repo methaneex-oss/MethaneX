@@ -93,8 +93,11 @@ int main() {
     const auto trained_eval_path = root / "jarvis_cross_context_trained_eval.bin";
     const auto baseline_eval_path_2 = root / "jarvis_cross_context_baseline_eval_2.bin";
     const auto trained_eval_path_2 = root / "jarvis_cross_context_trained_eval_2.bin";
+    const auto baseline_battery_eval_path = root / "jarvis_cross_task_baseline_eval.bin";
+    const auto trained_battery_eval_path = root / "jarvis_cross_task_trained_eval.bin";
     for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path,
-                             baseline_eval_path_2, trained_eval_path_2}) {
+                             baseline_eval_path_2, trained_eval_path_2,
+                             baseline_battery_eval_path, trained_battery_eval_path}) {
         remove_checkpoint(path);
     }
 
@@ -239,10 +242,107 @@ int main() {
         assert(file_bytes(trained_path.string() + ".meta") == trained_metadata_before);
         assert(trained.state().cycle == trained_cycle_before);
         assert(trained.memory().size() == trained_size_before);
+
+        // A distinct but related battery-buffering task adds task-specific
+        // context dimensions and supplies its own measured reward contract.
+        // Brain receives no task mapping or reward function; it only reuses
+        // the action-value evidence learned from the grid-power task.
+        const Attributes battery_context{
+            {"load", 0.22}, {"mode", std::string("eco")},
+            {"task", std::string("battery-buffering")}, {"battery_temperature", 35.0}};
+        const auto battery_estimate =
+            trained.action_value_estimate("adapt_power", battery_context);
+        assert(battery_estimate.value > 0.08);
+        assert(battery_estimate.confidence > 0.0);
+        assert(battery_estimate.confidence < 0.2);
+
+        const auto make_battery_environment = [battery_context](EnvironmentState& state) {
+            CognitiveEnvironment environment;
+            environment.reset = [&state] {
+                state.finished = false;
+                state.executed_action.clear();
+            };
+            environment.observe = [&state, battery_context] {
+                return Event{0, 0, "battery-buffering-task", "observation", battery_context};
+            };
+            environment.available_actions = [] {
+                return std::vector<CandidateAction>{
+                    CandidateAction{"adapt_power", 0.8, 0.0, 0.0, 1.0, 0.0,
+                                    0.0, 0.0, DecisionOutcome::act, {}},
+                    CandidateAction{"hold_power", 0.85, 0.0, 0.0, 1.0, 0.0,
+                                    0.0, 0.0, DecisionOutcome::act, {}}};
+            };
+            environment.execute = [&state](const CandidateAction& selected) {
+                state.executed_action = selected.name;
+                state.finished = true;
+                return true;
+            };
+            environment.verify = [&state](const CandidateAction& selected) {
+                return state.finished && state.executed_action == selected.name;
+            };
+            environment.reward = [](const Event&, const ActionExecutionResult& execution,
+                                    const Event&) {
+                return execution.verified && execution.action.name == "adapt_power"
+                    ? 0.75 : -0.75;
+            };
+            environment.terminal = [&state] { return state.finished; };
+            return environment;
+        };
+
+        EnvironmentState baseline_battery_state;
+        auto baseline_battery_environment = make_battery_environment(baseline_battery_state);
+        CognitiveEvaluationSession baseline_battery_evaluation(
+            baseline, baseline_battery_eval_path,
+            std::move(baseline_battery_environment), config);
+        assert(baseline_battery_evaluation.ready());
+        const auto baseline_battery_result = baseline_battery_evaluation.run(5, 1);
+        assert(baseline_battery_result.error.empty());
+        assert(baseline_battery_result.completed_episodes == 5);
+        assert(baseline_battery_result.failed_episodes == 0);
+        assert(std::abs(baseline_battery_result.mean_reward - (-0.75)) < 1e-9);
+        for (const auto& episode : baseline_battery_result.episodes) {
+            assert(episode.steps.size() == 1);
+            assert(episode.steps.front().execution.has_value());
+            assert(episode.steps.front().execution->action.name == "hold_power");
+            assert(episode.steps.front().reward_measured);
+        }
+
+        EnvironmentState trained_battery_state;
+        auto trained_battery_environment = make_battery_environment(trained_battery_state);
+        CognitiveEvaluationSession trained_battery_evaluation(
+            trained, trained_battery_eval_path,
+            std::move(trained_battery_environment), config);
+        assert(trained_battery_evaluation.ready());
+        const auto trained_battery_result = trained_battery_evaluation.run(5, 1);
+        assert(trained_battery_result.error.empty());
+        assert(trained_battery_result.completed_episodes == 5);
+        assert(trained_battery_result.failed_episodes == 0);
+        assert(std::abs(trained_battery_result.mean_reward - 0.75) < 1e-9);
+        for (const auto& episode : trained_battery_result.episodes) {
+            assert(episode.steps.size() == 1);
+            assert(episode.steps.front().execution.has_value());
+            assert(episode.steps.front().execution->action.name == "adapt_power");
+            assert(episode.steps.front().reward_measured);
+        }
+
+        // Task-B observations/rewards remain outside both source training
+        // checkpoints, even though the trained policy transfers its choice.
+        assert(file_bytes(baseline_path) == baseline_bytes_before);
+        assert(file_bytes(baseline_path.string() + ".meta") == baseline_metadata_before);
+        assert(file_bytes(trained_path) == trained_bytes_before);
+        assert(file_bytes(trained_path.string() + ".meta") == trained_metadata_before);
+        assert(baseline.state().cycle == baseline_cycle_before);
+        assert(trained.state().cycle == trained_cycle_before);
+        assert(baseline.memory().size() == baseline_size_before);
+        assert(trained.memory().size() == trained_size_before);
+        for (const auto& event : trained.memory().all()) {
+            assert(event.source != "battery-buffering-task");
+        }
     }
 
     for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path,
-                             baseline_eval_path_2, trained_eval_path_2}) {
+                             baseline_eval_path_2, trained_eval_path_2,
+                             baseline_battery_eval_path, trained_battery_eval_path}) {
         remove_checkpoint(path);
     }
     return 0;
