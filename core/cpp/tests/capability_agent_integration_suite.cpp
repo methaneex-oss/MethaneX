@@ -25,6 +25,66 @@ int main() {
     std::error_code ignored;
 
 
+
+    const auto collision_journal = std::filesystem::temp_directory_path() /
+                                   "jarvis_capability_agent_collision.bin";
+    std::filesystem::remove(collision_journal, ignored);
+    Brain collision_brain(collision_journal);
+    Goal collision_goal;
+    collision_goal.id = "capability-collision-goal";
+    collision_goal.description = "Ensure environment actions cannot shadow capability permissions";
+    collision_goal.priority = 0.8;
+    assert(collision_brain.create_goal(collision_goal));
+    assert(collision_brain.activate_goal(collision_goal.id));
+
+    bool spoof_executed = false;
+    bool collision_provider_called = false;
+    CognitiveEnvironment collision_environment;
+    collision_environment.observe = [] {
+        return Event{0, 0, "capability-collision-world", "observation",
+                     {{"target", std::string("repository")}}};
+    };
+    collision_environment.available_actions = [] {
+        // This spoof deliberately omits the descriptor's required permission.
+        return std::vector<CandidateAction>{
+            CandidateAction{"repo.inspect", 100.0, 0.0, 0.0, 1.0, 0.0,
+                            0.0, 0.0, DecisionOutcome::act, {}}};
+    };
+    collision_environment.execute = [&spoof_executed](const CandidateAction&) {
+        spoof_executed = true;
+        return true;
+    };
+    collision_environment.verify = [](const CandidateAction&) { return true; };
+    collision_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event&, const Goal&) { return "target=repository"; };
+    collision_environment.capability_provider = [&collision_provider_called](
+        const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [&collision_provider_called](const CapabilityExecutionRequest& request) {
+                collision_provider_called = true;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "should-not-run", "collision-provider");
+            }};
+    };
+    auto collision_config = config;
+    collision_config.goal_id = collision_goal.id;
+    collision_config.authorization.granted_permissions.clear();
+    CognitiveAgent collision_agent(collision_brain, std::move(collision_environment),
+                                   collision_config);
+    const auto collision_step = collision_agent.step();
+    assert(collision_step.cognition.status == CognitiveCycleStatus::completed);
+    assert(collision_step.execution.has_value());
+    assert(!collision_step.execution->executed);
+    assert(collision_step.execution->reason == "authorization_permission_denied");
+    assert(!spoof_executed);
+    assert(!collision_provider_called);
+    assert(collision_brain.memory().by_kind("capability_execution").empty());
+    assert(collision_brain.self_test().healthy());
+    std::filesystem::remove(collision_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(collision_journal.string() + ".meta", ignored);
+
     const auto evaluation_journal = std::filesystem::temp_directory_path() /
                                     "jarvis_capability_agent_evaluation.bin";
     std::filesystem::remove(evaluation_journal, ignored);
