@@ -33,14 +33,16 @@ void WorldState::apply(const Event& event) {
 
 void WorldState::observe(const Fact& fact) {
     model_.observe(fact);
-    checkpoint(history_.empty() ? 0 : history_.back().sequence,
-               history_.empty() ? 0 : history_.back().timestamp_ns);
+    const auto sequence = fact.updated_sequence != 0
+        ? fact.updated_sequence : (history_.empty() ? 0 : history_.back().sequence);
+    checkpoint(sequence, history_.empty() ? 0 : history_.back().timestamp_ns);
 }
 
 void WorldState::relate(const Relation& relation) {
     model_.relate(relation);
-    checkpoint(history_.empty() ? 0 : history_.back().sequence,
-               history_.empty() ? 0 : history_.back().timestamp_ns);
+    const auto sequence = relation.updated_sequence != 0
+        ? relation.updated_sequence : (history_.empty() ? 0 : history_.back().sequence);
+    checkpoint(sequence, history_.empty() ? 0 : history_.back().timestamp_ns);
 }
 
 WorldSnapshot WorldState::snapshot() const {
