@@ -103,7 +103,7 @@ std::optional<NumericToken> decode_numeric_token(const std::string& encoded) {
 }
 
 std::string numeric_scale_key(const std::string& key, char type) {
-    return key + '\\x1f' + type;
+    return key + '\x1f' + type;
 }
 
 }
