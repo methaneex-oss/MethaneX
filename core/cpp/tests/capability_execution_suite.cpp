@@ -79,7 +79,8 @@ int main() {
     assert(brain_result.status == CapabilityExecutionStatus::succeeded);
     assert(brain_result.output == "brain_provider_ok");
     assert(brain_result.provider == "provider.test");
-    assert(brain.memory().size() == 1);
+    assert(brain.memory().size() == 2);
+    assert(brain.memory().by_kind("capability_execution_started").size() == 1);
     const auto events = brain.memory().by_kind("capability_execution");
     assert(events.size() == 1);
     assert(std::get<std::string>(events.front().data.at("capability_id")) == "repo.inspect");
@@ -111,10 +112,11 @@ int main() {
     const auto unjournaled = blocked_brain.execute_capability(
         capability, "repository=MethaneX", {"repository.read"}, 0.5,
         std::move(blocked_provider));
-    assert(side_effect_occurred);
+    assert(!side_effect_occurred);
     assert(unjournaled.status == CapabilityExecutionStatus::failed);
     assert(unjournaled.output.empty());
-    assert(unjournaled.reason == "capability_execution_journal_persistence_failed");
+    assert(unjournaled.reason == "capability_execution_intent_persistence_failed");
+    assert(blocked_brain.memory().by_kind("capability_execution_started").empty());
     assert(blocked_brain.memory().by_kind("capability_execution").empty());
     assert(blocked_brain.self_test().healthy());
     std::filesystem::remove(blocker, ec);
