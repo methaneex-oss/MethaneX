@@ -24,6 +24,62 @@ int main() {
                          "jarvis_capability_agent_integration.bin";
     std::error_code ignored;
 
+
+    const auto evaluation_journal = std::filesystem::temp_directory_path() /
+                                    "jarvis_capability_agent_evaluation.bin";
+    std::filesystem::remove(evaluation_journal, ignored);
+    Brain evaluation_brain(evaluation_journal);
+    Goal evaluation_goal;
+    evaluation_goal.id = "capability-evaluation-goal";
+    evaluation_goal.description = "Evaluate a capability without learning from held-out outcomes";
+    evaluation_goal.priority = 0.8;
+    assert(evaluation_brain.create_goal(evaluation_goal));
+    assert(evaluation_brain.activate_goal(evaluation_goal.id));
+
+    CapabilityWorld evaluation_world;
+    CognitiveEnvironment evaluation_environment;
+    evaluation_environment.observe = [] {
+        return Event{0, 0, "capability-evaluation-world", "observation",
+                     {{"target", std::string("repository")}, {"mode", std::string("read-only")}}};
+    };
+    evaluation_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event& observation, const Goal&) {
+        return "target=" + std::get<std::string>(observation.data.at("target"));
+    };
+    evaluation_environment.capability_provider = [&evaluation_world](
+        const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [&evaluation_world](const CapabilityExecutionRequest& request) {
+                evaluation_world.executed = true;
+                evaluation_world.executed_id = request.capability.id;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "evaluation-output", "evaluation-provider");
+            }};
+    };
+    evaluation_environment.reward = [](const Event&, const ActionExecutionResult& execution,
+                                        const Event&) {
+        return execution.verified ? 1.0 : -1.0;
+    };
+    evaluation_environment.terminal = [&evaluation_world] { return evaluation_world.executed; };
+    auto evaluation_config = config;
+    evaluation_config.goal_id = evaluation_goal.id;
+    evaluation_config.learn_from_outcomes = false;
+    CognitiveAgent evaluator(evaluation_brain, std::move(evaluation_environment),
+                             evaluation_config);
+    const auto evaluation_episode = evaluator.run_episode(1);
+    assert(evaluation_episode.error.empty());
+    assert(evaluation_episode.steps.size() == 1);
+    assert(evaluation_episode.steps.front().execution->verified);
+    assert(evaluation_episode.steps.front().reward_measured);
+    assert(evaluation_brain.memory().by_kind("capability_execution").empty());
+    assert(evaluation_brain.memory().by_kind("action_outcome").empty());
+    assert(evaluation_brain.memory().by_kind("learning").empty());
+    assert(evaluation_brain.self_test().healthy());
+    std::filesystem::remove(evaluation_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(evaluation_journal.string() + ".meta", ignored);
+
     const auto failure_journal = std::filesystem::temp_directory_path() /
                                  "jarvis_capability_agent_failure.bin";
     std::filesystem::remove(failure_journal, ignored);
