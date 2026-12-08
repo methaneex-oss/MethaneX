@@ -65,6 +65,9 @@ int main() {
     }
 
     std::filesystem::remove_all(blocker, ignored);
+    ignored.clear();
+    std::filesystem::remove(blocker.string() + ".lock", ignored);
+    ignored.clear();
 
     // Force metadata snapshot publication to fail at the final rename step:
     // the temporary snapshot can be written, but the destination is a directory.
@@ -117,6 +120,9 @@ int main() {
     std::filesystem::remove(metadata_path, ignored);
     ignored.clear();
     std::filesystem::remove(temporary_metadata, ignored);
+    ignored.clear();
+    std::filesystem::remove(metadata_journal.string() + ".lock", ignored);
+    ignored.clear();
 
     // Exclusive ownership prevents two independently constructed instances
     // from loading the same next_sequence and appending duplicate sequence IDs.
