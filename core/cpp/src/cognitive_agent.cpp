@@ -15,6 +15,7 @@ CognitiveAgent::CognitiveAgent(Brain& brain, CognitiveEnvironment environment,
 
 CognitiveAgentStepResult CognitiveAgent::step() {
     CognitiveAgentStepResult result;
+    std::optional<Event> unjournaled_after_action;
     try {
         if (!environment_.observe || !environment_.available_actions ||
             !environment_.execute || !environment_.verify) {
@@ -24,11 +25,14 @@ CognitiveAgentStepResult CognitiveAgent::step() {
             return result;
         }
 
-        result.observation = pending_observation_.has_value()
-            ? std::move(*pending_observation_) : environment_.observe();
-        pending_observation_.reset();
-
         CognitiveCycleInput input;
+        if (pending_observation_.has_value()) {
+            input.recorded_observation = std::move(*pending_observation_);
+            result.observation = input.recorded_observation->event;
+            pending_observation_.reset();
+        } else {
+            result.observation = environment_.observe();
+        }
         input.observation = result.observation;
         input.candidate_actions = environment_.available_actions();
         input.goal_id = config_.goal_id;
@@ -51,13 +55,11 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     *permitted, environment_.execute, environment_.verify, {},
                     config_.authorization);
 
-                // Only an executed side effect warrants a post-action observation.
-                // Cache it before reward/learning callbacks so a callback failure
-                // cannot cause the next call to silently discard the real state.
                 if (result.execution->executed) {
                     Event after = environment_.observe();
                     result.next_observation = after;
-                    pending_observation_ = after;
+                    unjournaled_after_action = after;
+
                     if (environment_.reward) {
                         const double measured = environment_.reward(
                             result.observation, *result.execution, after);
@@ -68,9 +70,8 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                         result.reward_measured = true;
                     }
 
-                    // Prediction outcomes are grounded in the environment's measured
-                    // next state. Missing fields are not fabricated or treated as
-                    // negative evidence. Each prediction is resolved at most once.
+                    // Resolve only predictions whose stable keys are explicitly
+                    // present in the measured post-action state.
                     for (const auto& prediction : result.cognition.context.predictions) {
                         if (prediction.key.empty() || prediction.learning_key.empty()) continue;
                         const auto actual = after.data.find(prediction.learning_key);
@@ -79,22 +80,49 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                             prediction.key, actual->second, std::nullopt, result.reward);
                         if (feedback.prediction_resolved) result.feedback.push_back(std::move(feedback));
                     }
+
                     if (result.reward_measured) {
                         result.action_outcome_updated = brain_.record_action_outcome(
                             result.execution->action.name, result.reward);
                         result.attention_updated = brain_.feedback_attention(
                             result.cognition.context.observation.event.sequence, result.reward);
                     }
+
+                    // Journal the resulting state now, including terminal outcomes.
+                    // The next cycle consumes this exact Observation without adding
+                    // it to memory a second time.
+                    auto recorded = brain_.observe(std::move(after));
+                    result.next_observation = recorded.event;
+                    pending_observation_ = std::move(recorded);
+                    unjournaled_after_action.reset();
                 }
             }
         }
 
         result.terminal = environment_.terminal && environment_.terminal();
     } catch (const std::exception& error) {
+        if (unjournaled_after_action.has_value()) {
+            try {
+                auto recorded = brain_.observe(std::move(*unjournaled_after_action));
+                result.next_observation = recorded.event;
+                pending_observation_ = std::move(recorded);
+            } catch (...) {
+                // Preserve the original environment/learning failure in the result.
+            }
+        }
         result.cognition.status = CognitiveCycleStatus::failed;
         result.cognition.error = error.what();
         result.terminal = true;
     } catch (...) {
+        if (unjournaled_after_action.has_value()) {
+            try {
+                auto recorded = brain_.observe(std::move(*unjournaled_after_action));
+                result.next_observation = recorded.event;
+                pending_observation_ = std::move(recorded);
+            } catch (...) {
+                // Preserve the original failure classification.
+            }
+        }
         result.cognition.status = CognitiveCycleStatus::failed;
         result.cognition.error = "unknown_cognitive_agent_failure";
         result.terminal = true;
@@ -105,7 +133,8 @@ CognitiveAgentStepResult CognitiveAgent::step() {
 CognitiveAgentEpisodeResult CognitiveAgent::run_episode(std::size_t maximum_steps) {
     CognitiveAgentEpisodeResult episode;
     // A new episode begins from the environment's current state, not the
-    // terminal observation cached by the preceding episode.
+    // terminal observation cached by the preceding episode. The prior terminal
+    // observation has already been journaled before this cache is discarded.
     pending_observation_.reset();
     if (maximum_steps == 0) {
         episode.step_limit_reached = true;
