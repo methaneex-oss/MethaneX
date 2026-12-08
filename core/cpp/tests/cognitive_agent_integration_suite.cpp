@@ -3,6 +3,7 @@
 #include <cassert>
 #include <filesystem>
 #include <string>
+#include <utility>
 
 using namespace jarvis::core;
 
@@ -56,7 +57,7 @@ int main() {
                                              action("leave_fan_on", 0.1)};
     };
     adapter.execute = [&](const CandidateAction& selected) {
-        if (selected.name == "turn_off_fan") environment.fan_on = false;
+        if (selected.name == "turn_off_fan") { environment.fan_on = false; environment.finished = true; }
         else if (selected.name != "leave_fan_on") return false;
         return true;
     };
