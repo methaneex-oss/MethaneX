@@ -14,6 +14,8 @@ namespace {
 struct CapabilityWorld {
     bool executed{false};
     std::string executed_id;
+    double temperature{30.0};
+    bool fan_on{true};
 };
 
 } // namespace
@@ -464,17 +466,27 @@ int main() {
         Brain training_brain(transfer_journal);
         assert(training_brain.create_goal(transfer_goal));
         assert(training_brain.activate_goal(transfer_goal.id));
+        assert(training_brain.observe(Event{
+            0, 1, "capability-transfer-sensor", "observation",
+            {{"temperature", 20.0}, {"fan", false}}}).event.sequence != 0);
+        assert(training_brain.observe(Event{
+            0, 2, "capability-transfer-sensor", "observation",
+            {{"temperature", 30.0}, {"fan", true}}}).event.sequence != 0);
 
         CapabilityWorld transfer_world;
         CognitiveEnvironment transfer_environment;
         transfer_environment.reset = [&transfer_world] {
             transfer_world.executed = false;
             transfer_world.executed_id.clear();
+            transfer_world.temperature = 30.0;
+            transfer_world.fan_on = true;
         };
-        transfer_environment.observe = [] {
+        transfer_environment.observe = [&transfer_world] {
             return Event{0, 0, "capability-transfer-world", "observation",
                          {{"target", std::string("repository")},
-                          {"mode", std::string("read-only")}}};
+                          {"mode", std::string("read-only")},
+                          {"temperature", transfer_world.temperature},
+                          {"fan", transfer_world.fan_on}}};
         };
         transfer_environment.capability_input = [](
             const CapabilityDescriptor&, const Event&, const Goal&) {
@@ -486,6 +498,13 @@ int main() {
                 const CapabilityExecutionRequest& request) {
                 transfer_world.executed = true;
                 transfer_world.executed_id = request.capability.id;
+                if (request.capability.id == "repo.audit") {
+                    transfer_world.temperature = 35.0;
+                    transfer_world.fan_on = false;
+                } else {
+                    transfer_world.temperature = 25.0;
+                    transfer_world.fan_on = true;
+                }
                 return CapabilityExecutionResult::success(
                     request.capability.id, "executed=" + request.capability.id,
                     "restart-transfer-provider");
@@ -519,6 +538,17 @@ int main() {
                "repo.audit");
         assert(transfer_training.episodes.front().steps.front().reward_measured);
         assert(transfer_training.episodes.front().steps.front().reward == -1.0);
+        const auto& transfer_step = transfer_training.episodes.front().steps.front();
+        assert(!transfer_step.cognition.context.beliefs.empty());
+        assert(!transfer_step.cognition.context.predictions.empty());
+        assert(!transfer_step.feedback.empty());
+        assert(std::any_of(transfer_step.feedback.begin(), transfer_step.feedback.end(),
+                           [](const CognitiveFeedbackResult& feedback) {
+                               return feedback.prediction_resolved;
+                           }));
+        assert(transfer_step.attention_updated);
+        assert(transfer_step.action_outcome_updated);
+        assert(training_brain.memory().by_kind("prediction_outcome").size() >= 1);
         const auto learned_audit = training_brain.action_value_estimate(
             "repo.audit", Attributes{{"target", std::string("repository")},
                                      {"mode", std::string("read-only")}});
@@ -543,11 +573,15 @@ int main() {
         transfer_environment.reset = [&transfer_world] {
             transfer_world.executed = false;
             transfer_world.executed_id.clear();
+            transfer_world.temperature = 30.0;
+            transfer_world.fan_on = true;
         };
-        transfer_environment.observe = [] {
+        transfer_environment.observe = [&transfer_world] {
             return Event{0, 0, "capability-transfer-world", "observation",
                          {{"target", std::string("repository")},
-                          {"mode", std::string("read-only")}}};
+                          {"mode", std::string("read-only")},
+                          {"temperature", transfer_world.temperature},
+                          {"fan", transfer_world.fan_on}}};
         };
         transfer_environment.capability_input = [](
             const CapabilityDescriptor&, const Event&, const Goal&) {
@@ -559,6 +593,13 @@ int main() {
                 const CapabilityExecutionRequest& request) {
                 transfer_world.executed = true;
                 transfer_world.executed_id = request.capability.id;
+                if (request.capability.id == "repo.audit") {
+                    transfer_world.temperature = 35.0;
+                    transfer_world.fan_on = false;
+                } else {
+                    transfer_world.temperature = 25.0;
+                    transfer_world.fan_on = true;
+                }
                 return CapabilityExecutionResult::success(
                     request.capability.id, "executed=" + request.capability.id,
                     "restart-transfer-provider");
@@ -590,6 +631,14 @@ int main() {
         assert(next_decision.execution->action.name == "repo.inspect");
         assert(next_decision.reward_measured);
         assert(next_decision.reward == 1.0);
+        assert(!next_decision.cognition.context.predictions.empty());
+        assert(!next_decision.feedback.empty());
+        assert(std::any_of(next_decision.feedback.begin(), next_decision.feedback.end(),
+                           [](const CognitiveFeedbackResult& feedback) {
+                               return feedback.prediction_resolved;
+                           }));
+        assert(next_decision.attention_updated);
+        assert(next_decision.action_outcome_updated);
         assert(restored.self_test().healthy());
     }
 
