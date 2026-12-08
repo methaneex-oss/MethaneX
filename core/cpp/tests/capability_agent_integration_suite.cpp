@@ -366,6 +366,22 @@ int main() {
                                    {"mode", std::string("read-only")}}).value > 0.0);
     assert(brain.self_test().healthy());
 
+    // Reconstruct from the journal after the capability action and measured
+    // reward. The persisted experience must restore the contextual value that
+    // the next decision cycle will consume, not merely preserve an event count.
+    {
+        Brain restored(journal);
+        const auto restored_value = restored.action_value_estimate(
+            "repo.inspect",
+            Attributes{{"target", std::string("repository")},
+                       {"mode", std::string("read-only")}});
+        assert(restored_value.observations == 1);
+        assert(restored_value.value > 0.0);
+        assert(restored.memory().by_kind("capability_execution").size() == 1);
+        assert(restored.memory().by_kind("action_outcome").size() == 1);
+        assert(restored.self_test().healthy());
+    }
+
     std::filesystem::remove(journal, ignored);
     ignored.clear();
     std::filesystem::remove(journal.string() + ".meta", ignored);
