@@ -168,6 +168,33 @@ int main() {
     const auto health = brain.self_test();
     assert(health.healthy());
 
+    // The integrated learning mechanisms must survive process restart, not
+    // merely update in-memory objects during one test run.
+    const auto persistence_journal = std::filesystem::temp_directory_path() /
+                                     "jarvis_cognitive_training_persistence.bin";
+    std::filesystem::remove(persistence_journal, ec);
+    std::filesystem::remove(std::filesystem::path(persistence_journal.string() + ".meta"), ec);
+    double expected_uncertainty_weight = 0.0;
+    {
+        Brain trained(persistence_journal);
+        const auto source = trained.observe(Event{
+            0, 0, "sensor", "observation", {{"temperature", 27.0}}});
+        assert(source.event.sequence != 0);
+        assert(trained.record_action_outcome("persisted-action", 0.75));
+        assert(trained.feedback_attention(source.event.sequence, 0.5));
+        assert(std::abs(trained.action_outcome_bias("persisted-action") - 0.75) < 1e-9);
+        expected_uncertainty_weight = trained.attention_policy().uncertainty_weight;
+    }
+    {
+        Brain recovered(persistence_journal);
+        assert(std::abs(recovered.action_outcome_bias("persisted-action") - 0.75) < 1e-9);
+        assert(std::abs(recovered.attention_policy().uncertainty_weight -
+                        expected_uncertainty_weight) < 1e-9);
+        assert(recovered.self_test().healthy());
+    }
+
+    std::filesystem::remove(persistence_journal, ec);
+    std::filesystem::remove(std::filesystem::path(persistence_journal.string() + ".meta"), ec);
     std::filesystem::remove(journal, ec);
     std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
     return 0;
