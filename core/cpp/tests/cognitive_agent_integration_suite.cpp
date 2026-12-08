@@ -1,6 +1,7 @@
 #include "jarvis/core/cognitive_agent.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <filesystem>
 #include <string>
 #include <utility>
@@ -11,12 +12,13 @@ namespace {
 
 struct EnvironmentState {
     bool fan_on{true};
+    double temperature{30.0};
     bool finished{false};
 };
 
 Event observation(const EnvironmentState& state) {
     return Event{0, 0, "test_environment", "observation",
-                 {{"temperature", 30.0}, {"fan", state.fan_on}}};
+                 {{"temperature", state.temperature}, {"fan", state.fan_on}}};
 }
 
 CandidateAction action(std::string name, double utility) {
@@ -57,7 +59,7 @@ int main() {
                                              action("leave_fan_on", 0.1)};
     };
     adapter.execute = [&](const CandidateAction& selected) {
-        if (selected.name == "turn_off_fan") { environment.fan_on = false; environment.finished = true; }
+        if (selected.name == "turn_off_fan") { environment.fan_on = false; environment.temperature = 35.0; environment.finished = true; }
         else if (selected.name != "leave_fan_on") return false;
         return true;
     };
@@ -105,7 +107,15 @@ int main() {
     assert(!environment.fan_on);
     assert(step.reward == 1.0);
     assert(episode.total_reward == 1.0);
-    assert(!step.feedback.empty());
+    assert(step.feedback.size() >= 2);
+
+    // The numeric prediction is resolved in its native temperature scale; it
+    // must not be clipped to [0,1] before adaptation.
+    const auto* temperature_metric = brain.learning_metric("temperature");
+    assert(temperature_metric != nullptr);
+    assert(temperature_metric->observations == 1);
+    assert(std::abs(temperature_metric->estimate - 35.0) < 1e-9);
+    assert(std::abs(temperature_metric->mean_error - (5.0 / 35.0)) < 1e-9);
 
     const auto outcomes = brain.memory().by_kind("prediction_outcome");
     assert(!outcomes.empty());
