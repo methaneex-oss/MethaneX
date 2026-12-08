@@ -3,6 +3,7 @@
 #include "cognition.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <unordered_map>
