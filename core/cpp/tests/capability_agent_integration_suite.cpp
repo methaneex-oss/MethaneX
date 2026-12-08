@@ -553,7 +553,8 @@ int main() {
         assert(training_brain.memory().by_kind("prediction_outcome").size() >= 1);
         const auto learned_audit = training_brain.action_value_estimate(
             "repo.audit", Attributes{{"target", std::string("repository")},
-                                     {"mode", std::string("read-only")}});
+                                     {"mode", std::string("read-only")},
+                                     {"temperature", 30.0}, {"fan", true}});
         assert(learned_audit.observations == 1);
         assert(learned_audit.value < 0.0);
     }
