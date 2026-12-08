@@ -1,9 +1,12 @@
 #include "jarvis/core/memory.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
+#include <thread>
+#include <vector>
 
 using namespace jarvis::core;
 
@@ -167,6 +170,48 @@ int main() {
     std::filesystem::remove(ownership_journal, ignored);
     ignored.clear();
     std::filesystem::remove(ownership_lock, ignored);
+
+
+    // Concurrent writes through two independent instances must serialize at
+    // the filesystem lock and allocate one contiguous, non-duplicated sequence.
+    const auto concurrent_journal = root / "jarvis_memory_two_instance_concurrency.bin";
+    const auto concurrent_lock = std::filesystem::path(concurrent_journal.string() + ".lock");
+    std::filesystem::remove(concurrent_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(concurrent_lock, ignored);
+    {
+        Memory writer_a(32, concurrent_journal);
+        Memory writer_b(32, concurrent_journal);
+        std::vector<std::uint64_t> sequences(64, 0);
+        std::thread a([&] {
+            for (std::size_t i = 0; i < 32; ++i) {
+                Event event{0, static_cast<std::int64_t>(i), "two-instance", "action_outcome",
+                            {{"writer", std::string("a")}, {"index", static_cast<std::int64_t>(i)}}};
+                sequences[i] = writer_a.append(std::move(event));
+            }
+        });
+        std::thread b([&] {
+            for (std::size_t i = 0; i < 32; ++i) {
+                Event event{0, static_cast<std::int64_t>(i), "two-instance", "action_outcome",
+                            {{"writer", std::string("b")}, {"index", static_cast<std::int64_t>(i)}}};
+                sequences[32 + i] = writer_b.append(std::move(event));
+            }
+        });
+        a.join();
+        b.join();
+        assert(std::all_of(sequences.begin(), sequences.end(), [](std::uint64_t value) { return value != 0; }));
+        std::sort(sequences.begin(), sequences.end());
+        for (std::size_t i = 0; i < sequences.size(); ++i)
+            assert(sequences[i] == static_cast<std::uint64_t>(i + 1));
+    }
+    {
+        Memory reopened(32, concurrent_journal);
+        assert(reopened.size() == 64);
+        assert(reopened.next_sequence() == 65);
+    }
+    std::filesystem::remove(concurrent_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(concurrent_lock, ignored);
 
     return 0;
 }
