@@ -245,6 +245,31 @@ int main() {
 
     // Numeric storage types remain distinct; an integer scale must not be used
     // to generalize a floating-point observation.
+    // One extreme numeric observation must not inflate a Gaussian bandwidth
+    // enough to make unrelated held-out contexts look familiar.
+    CausalModel outlier_resistant;
+    const auto add_numeric_transition = [&](double temperature, std::uint64_t sequence) {
+        outlier_resistant.observe_transition(
+            {Belief{"temperature", temperature, 0.9, 1, sequence},
+             Belief{"fan", false, 0.9, 1, sequence}},
+            {Belief{"temperature", temperature, 0.9, 2, sequence + 1},
+             Belief{"fan", true, 0.9, 2, sequence + 1}});
+    };
+    add_numeric_transition(20.0, 1);
+    add_numeric_transition(22.0, 3);
+    add_numeric_transition(24.0, 5);
+    add_numeric_transition(1000.0, 7);
+    const auto nearby_after_outlier = outlier_resistant.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 9}}, 1);
+    assert(std::any_of(nearby_after_outlier.predictions.begin(),
+                       nearby_after_outlier.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+    const auto distant_after_outlier = outlier_resistant.simulate(
+        {Belief{"temperature", 200.0, 0.9, 1, 10}}, 1);
+    assert(std::none_of(distant_after_outlier.predictions.begin(),
+                        distant_after_outlier.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
     CausalModel integer_scale;
     const std::vector<Belief> integer_before{
         {"temperature", std::int64_t{20}, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
