@@ -31,6 +31,13 @@ int main() {
             assert(brain.record_action_outcome("independent-action", 0.5, context));
         }
 
+        const auto journaled_outcomes = brain.memory().by_kind("action_outcome");
+        assert(!journaled_outcomes.empty());
+        const auto schema_it = journaled_outcomes.front().data.find("context_schema_version");
+        assert(schema_it != journaled_outcomes.front().data.end());
+        assert(std::get<std::int64_t>(schema_it->second) ==
+               ContextualActionValueModel::context_schema_version);
+
         before_restart = brain.action_value_estimate("bounded-action", context);
         const auto independent = brain.action_value_estimate("independent-action", context);
         assert(before_restart.observations == ContextualActionValueModel::max_samples_per_action);
@@ -60,5 +67,64 @@ int main() {
     std::filesystem::remove(journal, ignored);
     ignored.clear();
     std::filesystem::remove(metadata, ignored);
+
+    // Legacy v0 action-outcome events remain replayable without coercion.
+    const auto legacy_journal = std::filesystem::temp_directory_path() /
+                                "jarvis_contextual_value_legacy_schema.bin";
+    std::filesystem::remove(legacy_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(legacy_journal.string() + ".meta", ignored);
+    const Attributes legacy_context{{"load", 0.2}, {"mode", std::string("eco")}};
+    {
+        Memory legacy_memory(32, legacy_journal);
+        Event legacy{0, 1, "legacy-test", "action_outcome",
+                     {{"key", std::string("action_reward:legacy-action")},
+                      {"action", std::string("legacy-action")},
+                      {"predicted", 0.0}, {"reward", 0.75},
+                      {"context.load", 0.2},
+                      {"context.mode", std::string("eco")}}};
+        assert(legacy_memory.append(legacy) != 0);
+    }
+    {
+        Brain legacy(legacy_journal);
+        const auto estimate = legacy.action_value_estimate("legacy-action", legacy_context);
+        assert(estimate.observations == 1);
+        assert(std::abs(estimate.value - 0.25) < 1e-12);
+        assert(legacy.self_test().healthy());
+    }
+    std::filesystem::remove(legacy_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(legacy_journal.string() + ".meta", ignored);
+
+    // A future schema is not interpreted as v1. The global reward stream is
+    // still replayed, but context-conditioned learning fails closed.
+    const auto future_journal = std::filesystem::temp_directory_path() /
+                                "jarvis_contextual_value_future_schema.bin";
+    std::filesystem::remove(future_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(future_journal.string() + ".meta", ignored);
+    {
+        Memory future_memory(32, future_journal);
+        Event future{0, 1, "future-test", "action_outcome",
+                     {{"key", std::string("action_reward:future-action")},
+                      {"action", std::string("future-action")},
+                      {"predicted", 0.0}, {"reward", 0.8},
+                      {"context_schema_version",
+                       ContextualActionValueModel::context_schema_version + 1},
+                      {"context.load", 0.2},
+                      {"context.mode", std::string("eco")}}};
+        assert(future_memory.append(future) != 0);
+    }
+    {
+        Brain future(future_journal);
+        const auto estimate = future.action_value_estimate("future-action", legacy_context);
+        assert(estimate.observations == 0);
+        assert(estimate.confidence == 0.0);
+        assert(future.action_outcome_bias("future-action") > 0.0);
+        assert(future.self_test().healthy());
+    }
+    std::filesystem::remove(future_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(future_journal.string() + ".meta", ignored);
     return 0;
 }

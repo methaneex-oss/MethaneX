@@ -3,6 +3,7 @@
 #include "event.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <string>
 #include <unordered_map>
@@ -21,6 +22,10 @@ struct ContextualActionValueEstimate {
 // Brain only after measured, verified action outcomes have been journaled.
 class ContextualActionValueModel {
 public:
+    // Schema v1 uses stable Attributes keys and Scalar values for context.
+    // Missing versions are legacy v0; unknown future versions fail closed for
+    // context-conditioned samples while preserving the global reward stream.
+    static constexpr std::int64_t context_schema_version = 1;
     static constexpr std::size_t max_samples_per_action = 512;
     void observe(const std::string& action, double reward, Attributes context);
     ContextualActionValueEstimate estimate(const std::string& action,
