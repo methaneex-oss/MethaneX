@@ -1,0 +1,356 @@
+#include "jarvis/core/cognitive_agent.hpp"
+
+#include <cassert>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+using namespace jarvis::core;
+
+namespace {
+
+struct CapabilityWorld {
+    bool executed{false};
+    std::string executed_id;
+};
+
+void remove_files(const std::filesystem::path& journal) {
+    std::error_code ignored;
+    std::filesystem::remove(journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(journal.string() + ".meta", ignored);
+}
+
+Goal make_goal(std::string id, std::string description) {
+    Goal goal;
+    goal.id = std::move(id);
+    goal.description = std::move(description);
+    goal.priority = 0.8;
+    return goal;
+}
+
+} // namespace
+
+int main() {
+    auto registry = std::make_shared<CapabilityRegistry>();
+    CapabilityDescriptor inspect{
+        .id = "repo.inspect",
+        .name = "Repository inspection",
+        .description = "Inspect repository state.",
+        .input_schema = {"target"},
+        .output_schema = {"repository_state"},
+        .permissions = {"repository.read"},
+        .estimated_cost = 0.1,
+        .risk = CapabilityRisk::low,
+        .reliability = 0.95,
+        .availability = CapabilityAvailability::available,
+        .reversible = true,
+    };
+    CapabilityDescriptor destructive{
+        .id = "system.delete",
+        .name = "System deletion",
+        .description = "Delete system data.",
+        .permissions = {"system.write"},
+        .estimated_cost = 0.0,
+        .risk = CapabilityRisk::critical,
+        .reliability = 1.0,
+        .availability = CapabilityAvailability::available,
+        .reversible = false,
+    };
+    assert(registry->register_capability(inspect));
+    assert(registry->register_capability(destructive));
+
+    CognitiveAgentConfig config;
+    config.planning_horizon = 2;
+    config.resource_budget = 1.0;
+    config.capability_registry = registry;
+    config.capability_constraints = CapabilityConstraints{
+        CapabilityRisk::low, 1.0, 0.5, true};
+    config.authorization.granted_permissions = {"repository.read"};
+    config.authorization.maximum_risk = 0.34;
+    config.authorization.require_reversible = true;
+
+    // 1. Full capability-generated action -> authorization -> execution ->
+    // verification -> measured reward -> contextual learning.
+    const auto journal = std::filesystem::temp_directory_path() /
+                         "jarvis_capability_agent_integration.bin";
+    remove_files(journal);
+    Brain brain(journal);
+    const auto goal = make_goal("capability-agent-goal", "Inspect the requested repository");
+    assert(brain.create_goal(goal));
+    assert(brain.activate_goal(goal.id));
+    config.goal_id = goal.id;
+
+    CapabilityWorld world;
+    CognitiveEnvironment environment;
+    environment.reset = [&world] {
+        world.executed = false;
+        world.executed_id.clear();
+    };
+    environment.observe = [] {
+        return Event{0, 0, "capability-world", "observation",
+                     {{"target", std::string("repository")}, {"mode", std::string("read-only")}}};
+    };
+    // No available_actions/execute/verify callbacks: the Brain must generate
+    // the CandidateAction from its registry and invoke the registered provider.
+    environment.capability_input = [](
+        const CapabilityDescriptor&, const Event& observation, const Goal&) {
+        return "target=" + std::get<std::string>(observation.data.at("target"));
+    };
+    environment.capability_provider = [&world](const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [&world](const CapabilityExecutionRequest& request) {
+                assert(request.capability.id == "repo.inspect");
+                assert(request.input == "target=repository");
+                world.executed = true;
+                world.executed_id = request.capability.id;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "repository_state=available", "integration-test-provider");
+            }};
+    };
+    environment.reward = [](const Event&, const ActionExecutionResult& execution,
+                            const Event&) {
+        return execution.verified && execution.action.name == "repo.inspect" ? 1.0 : -1.0;
+    };
+    environment.terminal = [&world] { return world.executed; };
+
+    CognitiveAgent agent(brain, std::move(environment), config);
+    const auto training = agent.train(1, 1);
+    assert(training.error.empty());
+    assert(training.completed_episodes == 1);
+    assert(training.failed_episodes == 0);
+    assert(training.episodes.size() == 1);
+    const auto& step = training.episodes.front().steps.front();
+    assert(step.execution.has_value());
+    assert(step.execution->verified);
+    assert(step.execution->action.name == "repo.inspect");
+    assert(step.capability_execution.has_value());
+    assert(step.capability_execution->status == CapabilityExecutionStatus::succeeded);
+    assert(step.capability_execution->output == "repository_state=available");
+    assert(step.reward_measured);
+    assert(step.reward == 1.0);
+    assert(world.executed);
+    assert(world.executed_id == "repo.inspect");
+    // The critical, irreversible capability never becomes a candidate.
+    assert(step.cognition.context.action_value_evidence.size() == 1);
+    assert(step.cognition.context.action_value_evidence.front().action == "repo.inspect");
+    assert(brain.memory().by_kind("capability_execution").size() == 1);
+    assert(brain.memory().by_kind("action_outcome").size() == 1);
+    assert(brain.action_value_estimate(
+        "repo.inspect", Attributes{{"target", std::string("repository")},
+                                   {"mode", std::string("read-only")}}).value > 0.0);
+    assert(brain.self_test().healthy());
+
+    // 2. Environment-provided action cannot shadow a registered capability ID
+    // and bypass its required permission.
+    const auto collision_journal = std::filesystem::temp_directory_path() /
+                                   "jarvis_capability_agent_collision.bin";
+    remove_files(collision_journal);
+    Brain collision_brain(collision_journal);
+    const auto collision_goal = make_goal(
+        "capability-collision-goal", "Prevent action-name permission bypass");
+    assert(collision_brain.create_goal(collision_goal));
+    assert(collision_brain.activate_goal(collision_goal.id));
+    bool spoof_executed = false;
+    bool collision_provider_called = false;
+    CognitiveEnvironment collision_environment;
+    collision_environment.observe = [] {
+        return Event{0, 0, "capability-collision-world", "observation",
+                     {{"target", std::string("repository")}}};
+    };
+    collision_environment.available_actions = [] {
+        return std::vector<CandidateAction>{
+            CandidateAction{"repo.inspect", 100.0, 0.0, 0.0, 1.0, 0.0,
+                            0.0, 0.0, DecisionOutcome::act, {}}};
+    };
+    collision_environment.execute = [&spoof_executed](const CandidateAction&) {
+        spoof_executed = true;
+        return true;
+    };
+    collision_environment.verify = [](const CandidateAction&) { return true; };
+    collision_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event&, const Goal&) { return "target=repository"; };
+    collision_environment.capability_provider = [&collision_provider_called](
+        const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [&collision_provider_called](const CapabilityExecutionRequest& request) {
+                collision_provider_called = true;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "should-not-run", "collision-provider");
+            }};
+    };
+    auto collision_config = config;
+    collision_config.goal_id = collision_goal.id;
+    collision_config.authorization.granted_permissions.clear();
+    CognitiveAgent collision_agent(collision_brain, std::move(collision_environment),
+                                   collision_config);
+    const auto collision_step = collision_agent.step();
+    assert(collision_step.cognition.status == CognitiveCycleStatus::failed);
+    assert(collision_step.cognition.error == "capability_action_execution_not_verified");
+    assert(collision_step.execution.has_value());
+    assert(!collision_step.execution->executed);
+    assert(collision_step.execution->reason == "authorization_permission_denied");
+    assert(!spoof_executed);
+    assert(!collision_provider_called);
+    assert(collision_brain.memory().by_kind("capability_execution").empty());
+    assert(collision_brain.self_test().healthy());
+
+    // 3. Evaluation mode can execute a capability but persists no capability,
+    // action-executor, prediction, attention or reward reinforcement.
+    const auto evaluation_journal = std::filesystem::temp_directory_path() /
+                                    "jarvis_capability_agent_evaluation.bin";
+    remove_files(evaluation_journal);
+    Brain evaluation_brain(evaluation_journal);
+    const auto evaluation_goal = make_goal(
+        "capability-evaluation-goal", "Evaluate without outcome reinforcement");
+    assert(evaluation_brain.create_goal(evaluation_goal));
+    assert(evaluation_brain.activate_goal(evaluation_goal.id));
+    CapabilityWorld evaluation_world;
+    CognitiveEnvironment evaluation_environment;
+    evaluation_environment.reset = [&evaluation_world] {
+        evaluation_world.executed = false;
+        evaluation_world.executed_id.clear();
+    };
+    evaluation_environment.observe = [] {
+        return Event{0, 0, "capability-evaluation-world", "observation",
+                     {{"target", std::string("repository")}, {"mode", std::string("read-only")}}};
+    };
+    evaluation_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event& observation, const Goal&) {
+        return "target=" + std::get<std::string>(observation.data.at("target"));
+    };
+    evaluation_environment.capability_provider = [&evaluation_world](
+        const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [&evaluation_world](const CapabilityExecutionRequest& request) {
+                evaluation_world.executed = true;
+                evaluation_world.executed_id = request.capability.id;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "evaluation-output", "evaluation-provider");
+            }};
+    };
+    evaluation_environment.reward = [](const Event&, const ActionExecutionResult& execution,
+                                        const Event&) {
+        return execution.verified ? 1.0 : -1.0;
+    };
+    evaluation_environment.terminal = [&evaluation_world] { return evaluation_world.executed; };
+    auto evaluation_config = config;
+    evaluation_config.goal_id = evaluation_goal.id;
+    evaluation_config.learn_from_outcomes = false;
+    CognitiveAgent evaluator(evaluation_brain, std::move(evaluation_environment),
+                             evaluation_config);
+    const auto rejected_training = evaluator.train(1, 1);
+    assert(rejected_training.error == "training_requires_outcome_learning_enabled");
+    const auto evaluation_episode = evaluator.run_episode(1);
+    assert(evaluation_episode.error.empty());
+    assert(evaluation_episode.steps.size() == 1);
+    assert(evaluation_episode.steps.front().execution->verified);
+    assert(evaluation_episode.steps.front().reward_measured);
+    assert(evaluation_brain.memory().by_kind("capability_execution").empty());
+    assert(evaluation_brain.memory().by_kind("action_outcome").empty());
+    assert(evaluation_brain.memory().by_kind("learning").empty());
+    assert(evaluation_brain.self_test().healthy());
+
+    // 4. No eligible capability means no verified measured outcome; training
+    // must fail instead of reporting an empty episode as completed.
+    const auto no_action_journal = std::filesystem::temp_directory_path() /
+                                   "jarvis_capability_agent_no_action.bin";
+    remove_files(no_action_journal);
+    auto restricted_registry = std::make_shared<CapabilityRegistry>();
+    CapabilityDescriptor restricted = inspect;
+    restricted.id = "system.critical";
+    restricted.name = "Critical system operation";
+    restricted.risk = CapabilityRisk::critical;
+    restricted.reversible = false;
+    assert(restricted_registry->register_capability(restricted));
+    Brain no_action_brain(no_action_journal);
+    const auto no_action_goal = make_goal(
+        "capability-no-action-goal", "Do not count no-action episodes as training");
+    assert(no_action_brain.create_goal(no_action_goal));
+    assert(no_action_brain.activate_goal(no_action_goal.id));
+    CognitiveEnvironment no_action_environment;
+    no_action_environment.observe = [] {
+        return Event{0, 0, "no-action-world", "observation",
+                     {{"target", std::string("system")}}};
+    };
+    no_action_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event&, const Goal&) { return "target=system"; };
+    no_action_environment.capability_provider = [](const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{descriptor.id, [](const CapabilityExecutionRequest& request) {
+            return CapabilityExecutionResult::success(request.capability.id, "unused", "unused");
+        }};
+    };
+    no_action_environment.reward = [](const Event&, const ActionExecutionResult&, const Event&) {
+        return 0.0;
+    };
+    no_action_environment.terminal = [] { return false; };
+    auto no_action_config = config;
+    no_action_config.goal_id = no_action_goal.id;
+    no_action_config.capability_registry = restricted_registry;
+    no_action_config.capability_constraints = CapabilityConstraints{
+        CapabilityRisk::low, 1.0, 0.5, true};
+    CognitiveAgent no_action_agent(no_action_brain, std::move(no_action_environment),
+                                   no_action_config);
+    const auto no_action_training = no_action_agent.train(1, 1);
+    assert(no_action_training.completed_episodes == 0);
+    assert(no_action_training.failed_episodes == 1);
+    assert(no_action_training.error ==
+           "cognitive_training_episode_missing_verified_measured_outcome");
+    assert(no_action_brain.memory().by_kind("capability_execution").empty());
+    assert(no_action_brain.self_test().healthy());
+
+    // 5. Provider failures are journaled but cannot be counted as successful
+    // training or generate a measured action-outcome update.
+    const auto failure_journal = std::filesystem::temp_directory_path() /
+                                 "jarvis_capability_agent_failure.bin";
+    remove_files(failure_journal);
+    Brain failure_brain(failure_journal);
+    const auto failure_goal = make_goal(
+        "capability-failure-goal", "Do not count unverified capability execution");
+    assert(failure_brain.create_goal(failure_goal));
+    assert(failure_brain.activate_goal(failure_goal.id));
+    CognitiveEnvironment failing_environment;
+    failing_environment.reset = [] {};
+    failing_environment.observe = [] {
+        return Event{0, 0, "capability-failure-world", "observation",
+                     {{"target", std::string("repository")}}};
+    };
+    failing_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event&, const Goal&) { return "target=repository"; };
+    failing_environment.capability_provider = [](const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [](const CapabilityExecutionRequest& request) {
+                return CapabilityExecutionResult{
+                    CapabilityExecutionStatus::failed, request.capability.id, {},
+                    "failure-provider", "deliberate_provider_failure"};
+            }};
+    };
+    failing_environment.reward = [](const Event&, const ActionExecutionResult&, const Event&) {
+        return 0.0;
+    };
+    failing_environment.terminal = [] { return false; };
+    auto failure_config = config;
+    failure_config.goal_id = failure_goal.id;
+    CognitiveAgent failing_agent(failure_brain, std::move(failing_environment), failure_config);
+    const auto failed_training = failing_agent.train(1, 1);
+    assert(failed_training.completed_episodes == 0);
+    assert(failed_training.failed_episodes == 1);
+    assert(failed_training.error == "capability_action_execution_not_verified");
+    assert(failure_brain.memory().by_kind("capability_execution").size() == 1);
+    assert(failure_brain.memory().by_kind("action_outcome").empty());
+    assert(failure_brain.self_test().healthy());
+
+    remove_files(journal);
+    remove_files(collision_journal);
+    remove_files(evaluation_journal);
+    remove_files(no_action_journal);
+    remove_files(failure_journal);
+    return 0;
+}
