@@ -7,9 +7,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(jarvis_core STATIC
     src/brain.cpp
+    src/brain_evaluation.cpp
     src/cognitive_agent.cpp
     src/brain_novelty.cpp
     src/memory.cpp
+    src/memory_checkpoint.cpp
     src/world_model.cpp
     src/causal_model.cpp
     src/association_model.cpp
