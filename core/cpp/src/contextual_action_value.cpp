@@ -11,7 +11,9 @@ namespace jarvis::core {
 void ContextualActionValueModel::observe(const std::string& action, double reward,
                                          Attributes context) {
     if (action.empty() || !std::isfinite(reward) || reward < -1.0 || reward > 1.0) return;
-    samples_[action].push_back(Sample{std::move(context), reward});
+    auto& action_samples = samples_[action];
+    if (action_samples.size() >= max_samples_per_action) action_samples.pop_front();
+    action_samples.push_back(Sample{std::move(context), reward});
 }
 
 double ContextualActionValueModel::similarity(const Attributes& left,
