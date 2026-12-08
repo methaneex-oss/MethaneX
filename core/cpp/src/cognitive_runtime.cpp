@@ -12,7 +12,7 @@ double finite_priority(double value) noexcept {
     return std::isfinite(value) ? value : 0.0;
 }
 
-CognitiveWorkspace make_workspace(const CognitiveCycleResult& result, const Brain& brain) {
+CognitiveWorkspace make_workspace(const CognitiveCycleResult& result) {
     CognitiveWorkspace workspace;
     workspace.observation = result.context.observation;
     workspace.memories = result.context.memories;
@@ -26,11 +26,9 @@ CognitiveWorkspace make_workspace(const CognitiveCycleResult& result, const Brai
     workspace.decision_context = result.context.decision_context;
     workspace.decisions = result.context.decisions;
     workspace.action_assessments = result.context.action_assessments;
-
-    const auto intent = brain.intent();
-    if (!intent.id.empty()) {
-        workspace.intent = intent;
-        workspace.strategy = brain.strategy();
+    if (!result.context.strategy.intent.id.empty()) {
+        workspace.intent = result.context.strategy.intent;
+        workspace.strategy = result.context.strategy;
     }
     workspace.reflection = result.context.reflection;
     return workspace;
@@ -136,7 +134,7 @@ void CognitiveRuntime::worker_loop() {
 
         try {
             auto result = cycle_.run(item.input);
-            auto workspace = make_workspace(result, brain_);
+            auto workspace = make_workspace(result);
             workspace.cycle = brain_.state().cycle;
             workspace_.replace(std::move(workspace));
 
