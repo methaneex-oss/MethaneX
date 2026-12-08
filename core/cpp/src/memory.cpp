@@ -122,7 +122,7 @@ std::uint64_t Memory::append(Event event) {
     const auto assigned_sequence = event.sequence;
     if (assigned_sequence == std::numeric_limits<std::uint64_t>::max()) return 0;
     if (!persist(event)) return 0;
-    metadata_.push_back(MemoryRecord{event, tier_of(event), default_salience(event), default_confidence(event)});
+    metadata_.push_back(MemoryRecord{event, tier_of_unlocked(event), default_salience(event), default_confidence(event)});
     continuity_.push_back(std::move(event));
     next_sequence_ = assigned_sequence + 1;
     return assigned_sequence;
@@ -251,6 +251,11 @@ bool Memory::persist_metadata_snapshot() const {
 }
 
 MemoryTier Memory::tier_of(const Event& event) const noexcept {
+    std::shared_lock lock(mutex_);
+    return tier_of_unlocked(event);
+}
+
+MemoryTier Memory::tier_of_unlocked(const Event& event) const noexcept {
     const auto it = learned_tiers_.find(event.kind);
     if (it == learned_tiers_.end()) return MemoryTier::Episodic;
     const auto best = std::max_element(it->second.begin(), it->second.end());
