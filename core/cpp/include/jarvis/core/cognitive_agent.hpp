@@ -3,6 +3,7 @@
 #include "cognitive_cycle.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <functional>
@@ -108,6 +109,8 @@ public:
 
 private:
     std::unique_ptr<Brain> evaluation_brain_;
+    std::filesystem::path evaluation_checkpoint_;
+    std::uint64_t run_sequence_{0};
     CognitiveEnvironment environment_;
     CognitiveAgentConfig config_;
     std::string error_;
