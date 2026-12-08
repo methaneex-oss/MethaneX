@@ -269,7 +269,13 @@ void Memory::load_metadata_unlocked() {
         record.tier = tier;
         record.salience = salience;
         record.confidence = confidence;
-        learned_tiers_[record.event.kind][tier_index(tier)] += 1.0;
+        // Default metadata is not evidence of learned tier feedback. Count a
+        // record only when its persisted metadata differs from event defaults.
+        if (tier != MemoryTier::Episodic ||
+            salience != default_salience(record.event) ||
+            confidence != default_confidence(record.event)) {
+            learned_tiers_[record.event.kind][tier_index(tier)] += 1.0;
+        }
     }
 }
 
