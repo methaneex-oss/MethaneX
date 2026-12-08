@@ -73,11 +73,22 @@ void Brain::replay(const Event& event) {
     }
     if (event.kind == "action_outcome") {
         const auto* key = string_value(event.data, "key");
+        const auto* action = string_value(event.data, "action");
         const double predicted = double_value(event.data, "predicted");
         const double reward = double_value(event.data, "reward");
-        if (key == nullptr || key->empty() || !std::isfinite(predicted) ||
-            !std::isfinite(reward) || reward < -1.0 || reward > 1.0) return;
+        if (key == nullptr || key->empty() || action == nullptr || action->empty() ||
+            !std::isfinite(predicted) || !std::isfinite(reward) ||
+            reward < -1.0 || reward > 1.0) return;
         adaptation_.observe(*key, predicted, reward);
+        Attributes context;
+        constexpr const char* prefix = "context.";
+        constexpr std::size_t prefix_size = 8;
+        for (const auto& [field, value] : event.data) {
+            if (field.compare(0, prefix_size, prefix) == 0 && field.size() > prefix_size) {
+                context.insert_or_assign(field.substr(prefix_size), value);
+            }
+        }
+        contextual_action_values_.observe(*action, reward, std::move(context));
         return;
     }
     if (event.kind == "evolution_evaluated") {
@@ -253,15 +264,24 @@ bool Brain::feedback_attention(std::uint64_t observation_sequence, double reward
 }
 
 bool Brain::record_action_outcome(const std::string& action, double reward) {
+    return record_action_outcome(action, reward, Attributes{});
+}
+
+bool Brain::record_action_outcome(const std::string& action, double reward,
+                                  const Attributes& context) {
     std::unique_lock lock(mutex_);
     if (action.empty() || !std::isfinite(reward) || reward < -1.0 || reward > 1.0) return false;
     const std::string key = "action_reward:" + action;
     const auto* metric = adaptation_.metric(key);
     const double predicted = metric != nullptr && metric->observations != 0
         ? metric->estimate : 0.0;
-    Event outcome{0, now_ns(), "brain", "action_outcome",
-                  {{"key", key}, {"action", action},
-                   {"predicted", predicted}, {"reward", reward}}};
+    Attributes data{{"key", key}, {"action", action},
+                    {"predicted", predicted}, {"reward", reward}};
+    for (const auto& [feature, value] : context) {
+        if (feature.empty()) continue;
+        data.insert_or_assign("context." + feature, value);
+    }
+    Event outcome{0, now_ns(), "brain", "action_outcome", std::move(data)};
     outcome.sequence = memory_.append(outcome);
     if (outcome.sequence == 0) return false;
     ++state_.events_seen;
@@ -279,6 +299,21 @@ double Brain::action_outcome_bias(const std::string& action) const noexcept {
         return 0.0;
     }
     return std::clamp(metric->estimate, -1.0, 1.0);
+}
+
+double Brain::action_outcome_bias(const std::string& action,
+                                  const Attributes& context) const noexcept {
+    return action_value_estimate(action, context).value;
+}
+
+ContextualActionValueEstimate Brain::action_value_estimate(
+    const std::string& action, const Attributes& context) const noexcept {
+    std::shared_lock lock(mutex_);
+    const auto* metric = adaptation_.metric("action_reward:" + action);
+    const double prior = metric != nullptr && metric->observations != 0 &&
+                         std::isfinite(metric->estimate)
+        ? std::clamp(metric->estimate, -1.0, 1.0) : 0.0;
+    return contextual_action_values_.estimate(action, context, prior);
 }
 
 AttentionPolicy Brain::attention_policy() const {
