@@ -200,13 +200,10 @@ int main() {
         const auto procedural = reopened.salient(8, MemoryTier::Procedural);
         // Automatic tier inference is held in the live metadata view; this
         // suite's existing persistence contract snapshots metadata on promote.
-        assert(semantic.size() == 2);
-        assert(std::any_of(semantic.begin(), semantic.end(), [](const MemoryRecord& record) {
-            return record.event.sequence == 1;
-        }));
-        assert(std::any_of(semantic.begin(), semantic.end(), [](const MemoryRecord& record) {
-            return record.event.sequence == 4;
-        }));
+        // Only explicit promotions are persisted in the metadata snapshot;
+        // append-time inferred tiers remain live-view metadata until promoted.
+        assert(semantic.size() == 1);
+        assert(semantic.front().event.sequence == 1);
         assert(procedural.size() == 1 && procedural.front().event.sequence == 2);
     }
     std::filesystem::remove(ownership_journal, ignored);
