@@ -19,6 +19,7 @@ struct CognitiveEnvironment {
     std::function<std::vector<CandidateAction>()> available_actions;
     std::function<bool(const CandidateAction&)> execute;
     std::function<bool(const CandidateAction&)> verify;
+    // Measured reward for the transition, constrained to [-1,1].
     std::function<double(const Event&, const ActionExecutionResult&, const Event&)> reward;
     std::function<bool()> terminal;
 };
@@ -41,6 +42,8 @@ struct CognitiveAgentStepResult {
     std::optional<ActionExecutionResult> execution;
     std::vector<CognitiveFeedbackResult> feedback;
     double reward{0.0};
+    bool reward_measured{false};
+    bool action_outcome_updated{false};
     bool attention_updated{false};
     bool terminal{false};
 };
