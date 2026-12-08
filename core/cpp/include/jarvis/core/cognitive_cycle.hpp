@@ -38,6 +38,8 @@ struct CognitiveCycleContext {
     std::vector<Belief> beliefs;
     std::vector<CausalLink> causal_links;
     std::vector<Prediction> predictions;
+    AttentionSignal attention;
+    StrategyContext strategy;
     double prediction_confidence{0.0};
     ReasoningResult reasoning;
     std::vector<Goal> eligible_goals;
