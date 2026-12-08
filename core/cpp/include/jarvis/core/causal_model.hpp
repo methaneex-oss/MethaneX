@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <string>
 #include <utility>
+#include <unordered_map>
 #include <vector>
 
 namespace jarvis::core {
@@ -34,7 +35,14 @@ public:
     SimulationResult simulate(const std::vector<Belief>& assumptions, std::size_t horizon = 2) const;
 
 private:
+    struct NumericScale {
+        std::uint64_t observations{0};
+        double mean{0.0};
+        double squared_deviation{0.0};
+    };
+
     std::vector<CausalLink> links_;
+    std::unordered_map<std::string, NumericScale> numeric_scales_;
 };
 
 } // namespace jarvis::core
