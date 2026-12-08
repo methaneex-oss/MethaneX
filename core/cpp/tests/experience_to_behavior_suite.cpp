@@ -50,6 +50,7 @@ int main() {
     const std::string goal_id = "maintain-environment";
 
     double initial_prediction_confidence = 0.0;
+    double initial_fan_prediction_confidence = 0.0;
     std::string initial_action;
     std::uint64_t initial_prediction_sequence = 0;
     std::string learned_prediction_key;
@@ -68,6 +69,9 @@ int main() {
         // Initial experience: at temperature 30, the fan was on.
         assert(brain.observe(state(0.2, false)).event.sequence != 0);
         assert(brain.observe(state(0.3, true)).event.sequence != 0);
+        // Establish the current context as a prior state before the next cycle;
+        // the transition model predicts later outcomes from prior experience.
+        assert(brain.observe(state(30.0, true)).event.sequence != 0);
 
         CognitiveCycle cycle(brain);
         const auto first = cycle.run(input_for(state(30.0, true), goal_id));
@@ -81,6 +85,12 @@ int main() {
         assert(!first.context.predictions.empty());
         assert(initial_prediction_confidence > 0.0);
         assert(initial_action == "conservative");
+        const auto initial_fan_prediction = std::find_if(
+            first.context.predictions.begin(), first.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.learning_key == "fan"; });
+        assert(initial_fan_prediction != first.context.predictions.end());
+        assert(std::get<bool>(initial_fan_prediction->predicted));
+        initial_fan_prediction_confidence = initial_fan_prediction->confidence;
 
         // The cycle must route prediction error into the learning loop, not only
         // mark a prediction as resolved.
@@ -97,7 +107,7 @@ int main() {
         assert(learned_prediction_learning_key != learned_prediction_key);
 
         const auto feedback = cycle.process_outcome(
-            temperature_prediction->key, Scalar{0.35}, std::nullopt, 0.7);
+            temperature_prediction->key, Scalar{29.5}, std::nullopt, 0.7);
         assert(feedback.prediction_resolved);
         assert(!feedback.prediction_correct);
         assert(feedback.learning.adaptation.observations == 1);
@@ -145,12 +155,18 @@ int main() {
         // association. Causal confidence must strengthen from the observed
         // transitions rather than from a hard-coded outcome mapping.
         for (int i = 0; i < 16; ++i) {
-            assert(brain.observe(state(0.4, true)).event.sequence != 0);
+            assert(brain.observe(state(30.0, false)).event.sequence != 0);
             assert(brain.observe(state(30.0, false)).event.sequence != 0);
         }
 
         const auto learned = cycle.run(input_for(state(30.0, false), goal_id));
         assert(learned.context.prediction_confidence > initial_prediction_confidence);
+        const auto learned_fan_prediction = std::find_if(
+            learned.context.predictions.begin(), learned.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.learning_key == "fan"; });
+        assert(learned_fan_prediction != learned.context.predictions.end());
+        assert(!std::get<bool>(learned_fan_prediction->predicted));
+        assert(learned_fan_prediction->confidence > initial_fan_prediction_confidence);
         assert(selected(learned).action.name == "efficient");
         assert(selected(learned).action.name != initial_action);
         assert(learned.context.prediction_confidence > 0.80);

@@ -81,23 +81,51 @@ std::pair<std::string, Scalar> decode_effect(const std::string& encoded) {
 
 void CausalModel::observe_transition(const std::vector<Belief>& before,
                                      const std::vector<Belief>& after) {
-    for (const auto& current : after) {
-        const auto prior = std::find_if(before.begin(), before.end(), [&](const Belief& belief) {
-            return belief.key == current.key;
-        });
-        if (prior == before.end() || prior->value == current.value) continue;
+    if (before.empty() || after.empty()) return;
 
-        for (const auto& effect : after) {
-            if (effect.key == current.key) continue;
-            const auto cause = encode(current.key, current.value);
-            const auto consequence = encode(effect.key, effect.value);
+    // Belief.updated_sequence identifies the latest prior belief snapshot and the
+    // fields observed in the current experience. Use that prior snapshot as the
+    // cause context and only current observation fields as transition outcomes.
+    // This is a predictive temporal association, not proof of intervention-level
+    // causation. Stale fields from older partial observations are excluded.
+    const auto latest_sequence = [](const std::vector<Belief>& beliefs) {
+        std::uint64_t latest = 0;
+        for (const auto& belief : beliefs) {
+            latest = std::max(latest, belief.updated_sequence);
+        }
+        return latest;
+    };
+    const auto previous_sequence = latest_sequence(before);
+    const auto current_sequence = latest_sequence(after);
+    if (previous_sequence == 0 || current_sequence <= previous_sequence) return;
+
+    std::vector<const Belief*> causes;
+    std::vector<const Belief*> effects;
+    for (const auto& belief : before) {
+        if (belief.updated_sequence == previous_sequence && belief.confidence > 0.0) {
+            causes.push_back(&belief);
+        }
+    }
+    for (const auto& belief : after) {
+        if (belief.updated_sequence == current_sequence) {
+            effects.push_back(&belief);
+        }
+    }
+    if (causes.empty() || effects.empty()) return;
+
+    for (const auto* cause_belief : causes) {
+        const auto cause = encode(cause_belief->key, cause_belief->value);
+        for (const auto* effect_belief : effects) {
+            if (cause_belief->key == effect_belief->key) continue;
+            const auto consequence = encode(effect_belief->key, effect_belief->value);
             bool matched = false;
             std::uint64_t prior_exposures = 0;
+
             for (auto& link : links_) {
                 if (link.cause != cause) continue;
                 const auto separator = link.effect.find('=');
                 const auto linked_effect_key = link.effect.substr(0, separator);
-                if (linked_effect_key != effect.key) continue;
+                if (linked_effect_key != effect_belief->key) continue;
 
                 const auto total = link.observations >
                     std::numeric_limits<std::uint64_t>::max() - link.contradictions
@@ -110,15 +138,16 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
                 } else {
                     ++link.contradictions;
                 }
-                // A uniform Beta(1,1) prior prevents one observation from
+                // A uniform Beta(1,1) prior prevents one transition from
                 // producing certainty. Confidence is empirical support for this
-                // value among observations of this cause/effect-key pair.
+                // outcome among transitions observed under the same prior state.
                 link.strength = std::clamp(
                     (1.0 + static_cast<double>(link.observations)) /
                     (2.0 + static_cast<double>(link.observations) +
                      static_cast<double>(link.contradictions)),
                     0.0, 1.0);
             }
+
             if (!matched) {
                 const auto contradictions = prior_exposures;
                 const double strength = 2.0 /
