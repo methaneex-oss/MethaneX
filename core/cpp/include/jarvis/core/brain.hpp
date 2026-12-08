@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
@@ -283,6 +284,10 @@ public:
     const Memory& memory() const noexcept { return memory_; }
     BrainSnapshot snapshot() const;
     BrainState state() const;
+
+    // Reconstruct an isolated Brain from a consistent journal checkpoint.
+    // All evaluation mutations are confined to the returned instance.
+    std::unique_ptr<Brain> fork_for_evaluation(std::filesystem::path checkpoint_path) const;
 
 private:
     static double compute_novelty(const Event& event, const std::vector<Event>& history);
