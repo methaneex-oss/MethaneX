@@ -262,6 +262,24 @@ int main() {
                         mismatched_numeric_type.predictions.end(),
         [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
 
+    CausalModel large_integer_scale;
+    const auto beyond_exact = std::int64_t{9007199254740992LL};
+    const std::vector<Belief> large_integer_before{
+        {"counter", beyond_exact, 0.9, 1, 1}, {"signal", false, 0.9, 1, 1}};
+    const std::vector<Belief> large_integer_after{
+        {"counter", beyond_exact, 0.9, 2, 2}, {"signal", true, 0.9, 2, 2}};
+    const std::vector<Belief> large_integer_before_2{
+        {"counter", beyond_exact + 2, 0.9, 1, 3}, {"signal", false, 0.9, 1, 3}};
+    const std::vector<Belief> large_integer_after_2{
+        {"counter", beyond_exact + 2, 0.9, 2, 4}, {"signal", true, 0.9, 2, 4}};
+    large_integer_scale.observe_transition(large_integer_before, large_integer_after);
+    large_integer_scale.observe_transition(large_integer_before_2, large_integer_after_2);
+    const auto unsafe_integer_neighbour = large_integer_scale.simulate(
+        {Belief{"counter", beyond_exact + 1, 0.9, 1, 5}}, 1);
+    assert(std::none_of(unsafe_integer_neighbour.predictions.begin(),
+                        unsafe_integer_neighbour.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "signal"; }));
+
     const auto typed_inference = ReasoningEngine{}.infer(
         {Belief{"mode", std::string{"true"}, 0.9, 2, 2}}, typed_values.links(), 1);
     const auto inferred_signal = std::find_if(typed_inference.begin(), typed_inference.end(),
