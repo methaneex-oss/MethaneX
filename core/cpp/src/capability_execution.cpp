@@ -80,9 +80,6 @@ CapabilityExecutionResult CapabilityExecutionBoundary::execute(
         }
         if (result.provider.empty()) {
             result.provider = provider.capability_id;
-        } else if (result.provider != provider.capability_id) {
-            return {CapabilityExecutionStatus::failed, request.capability.id, {},
-                    provider.capability_id, "capability_execution_provider_identity_mismatch"};
         }
         return result;
     } catch (const std::exception& error) {
