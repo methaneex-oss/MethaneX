@@ -431,11 +431,16 @@ CapabilityExecutionResult Brain::execute_capability(
                      {"output", result.output},
                      {"reliability", reliability}}};
         event.sequence = memory_.append(event);
-        if (event.sequence != 0) {
-            ++state_.events_seen;
-            state_.cycle = event.sequence;
-            sync_self_state();
+        if (event.sequence == 0) {
+            // The provider may already have performed an external side effect,
+            // but an unjournaled execution must never be reported as a verified
+            // success to the cognitive/learning loop.
+            return {CapabilityExecutionStatus::failed, capability.id, {}, result.provider,
+                    "capability_execution_journal_persistence_failed"};
         }
+        ++state_.events_seen;
+        state_.cycle = event.sequence;
+        sync_self_state();
     }
     return result;
 }
