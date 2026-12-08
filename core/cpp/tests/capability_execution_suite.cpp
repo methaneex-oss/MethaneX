@@ -3,6 +3,7 @@
 
 #include <cassert>
 #include <filesystem>
+#include <fstream>
 #include <cstdint>
 #include <string>
 
@@ -85,5 +86,37 @@ int main() {
     assert(std::get<std::string>(events.front().data.at("provider")) == "provider.test");
     assert(std::get<std::int64_t>(events.front().data.at("status")) == static_cast<std::int64_t>(CapabilityExecutionStatus::succeeded));
     std::filesystem::remove(path, ec);
+
+    // A provider can complete an external operation even when the durable
+    // journal is unavailable. The Brain must not report that as a successful
+    // capability execution or allow the caller to learn from an unrecorded act.
+    const auto blocker = std::filesystem::temp_directory_path() /
+                         "jarvis_capability_execution_journal_blocker";
+    std::filesystem::remove_all(blocker, ec);
+    {
+        std::ofstream file(blocker);
+        assert(file.good());
+        file << "not a directory";
+    }
+    const auto blocked_journal = blocker / "brain.bin";
+    Brain blocked_brain(blocked_journal);
+    bool side_effect_occurred = false;
+    CapabilityProvider blocked_provider{
+        capability.id,
+        [&side_effect_occurred](const CapabilityExecutionRequest& request) {
+            side_effect_occurred = true;
+            return CapabilityExecutionResult::success(
+                request.capability.id, "side-effect-completed", "provider.test");
+        }};
+    const auto unjournaled = blocked_brain.execute_capability(
+        capability, "repository=MethaneX", {"repository.read"}, 0.5,
+        std::move(blocked_provider));
+    assert(side_effect_occurred);
+    assert(unjournaled.status == CapabilityExecutionStatus::failed);
+    assert(unjournaled.output.empty());
+    assert(unjournaled.reason == "capability_execution_journal_persistence_failed");
+    assert(blocked_brain.memory().by_kind("capability_execution").empty());
+    assert(blocked_brain.self_test().healthy());
+    std::filesystem::remove(blocker, ec);
     return 0;
 }
