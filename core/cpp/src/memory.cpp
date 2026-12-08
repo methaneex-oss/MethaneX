@@ -194,13 +194,20 @@ bool Memory::refresh_journal_unlocked() {
     const bool journal_exists = std::filesystem::exists(journal_path_, error);
     if (error) return false;
     if (!journal_exists) {
-        if (journal_size_ != 0) return load_unlocked();
+        if (journal_size_ != 0) {
+            if (!load_unlocked()) return false;
+            load_metadata_unlocked();
+        }
         return true;
     }
 
     const auto current_size = std::filesystem::file_size(journal_path_, error);
     if (error) return false;
-    if (current_size < journal_size_) return load_unlocked();
+    if (current_size < journal_size_) {
+        if (!load_unlocked()) return false;
+        load_metadata_unlocked();
+        return true;
+    }
     if (current_size == journal_size_) return true;
 
     std::ifstream in(journal_path_, std::ios::binary);
