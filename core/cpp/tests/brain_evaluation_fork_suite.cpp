@@ -122,7 +122,11 @@ int main() {
         assert(bytes(source_path) == training_bytes_before_session);
         assert(training.state().cycle == training_cycle_before_session);
         assert(training.action_outcome_bias("held-out-action") == 0.0);
+        assert(!std::filesystem::exists(session_path.string() + ".run.0.episode.0"));
+        assert(!std::filesystem::exists(session_path.string() + ".run.0.episode.1"));
     }
+    assert(!std::filesystem::exists(root / "jarvis_evaluation_session_clone.bin"));
+    assert(!std::filesystem::exists(root / "jarvis_evaluation_session_clone.bin.meta"));
 
     remove_checkpoint(source_path);
     remove_checkpoint(clone_path);
