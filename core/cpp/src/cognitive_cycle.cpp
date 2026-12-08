@@ -95,6 +95,14 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         return result;
     }
 
+    // Environment-supplied utility is the current task estimate. Add the
+    // persisted empirical reward for each action so verified experience can
+    // change future planning and selection without a hard-coded action map.
+    auto candidate_actions = input.candidate_actions;
+    for (auto& action : candidate_actions) {
+        action.utility += brain_.action_outcome_bias(action.name);
+    }
+
     const auto self_state = brain_.self_state_model().snapshot();
     const double goal_priority = std::clamp(selected->priority, 0.0, 1.0);
     const double goal_progress = std::clamp(selected->progress, 0.0, 1.0);
@@ -116,7 +124,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         deadline_pressure,
         result.context.prediction_confidence,
     };
-    result.context.plan = brain_.plan(input.candidate_actions, input.planning_horizon,
+    result.context.plan = brain_.plan(candidate_actions, input.planning_horizon,
                                       planning_context);
     if (result.context.plan.steps.empty()) {
         result.status = CognitiveCycleStatus::no_action;
