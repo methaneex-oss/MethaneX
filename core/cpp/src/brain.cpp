@@ -199,6 +199,9 @@ void Brain::replay(const Event& event) {
     if (event.kind == "capability_isolate") { if (const auto* name = string_value(event.data, "name")) self_model_.isolate(*name); return; }
     if (event.kind == "capability_restore") { if (const auto* name = string_value(event.data, "name")) self_model_.restore(*name, double_value(event.data, "availability"), double_value(event.data, "performance")); return; }
     if (event.kind == "attention_feedback") {
+        const auto observation_sequence = integer_value(event.data, "observation_sequence");
+        if (observation_sequence == 0 ||
+            !attention_feedback_sequences_.insert(observation_sequence).second) return;
         const auto* key = string_value(event.data, "key");
         const double reward = double_value(event.data, "reward");
         const double salience = double_value(event.data, "salience");
@@ -225,6 +228,7 @@ Observation Brain::observe(Event event) { std::unique_lock lock(mutex_); event.t
 bool Brain::feedback_attention(std::uint64_t observation_sequence, double reward) {
     std::unique_lock lock(mutex_);
     if (observation_sequence == 0 || observation_sequence != attention_sequence_ ||
+        attention_feedback_sequences_.contains(observation_sequence) ||
         observation_sequence > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ||
         !std::isfinite(reward) || reward < -1.0 || reward > 1.0 ||
         !std::isfinite(attention_state_.salience) ||
