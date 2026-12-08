@@ -41,6 +41,7 @@ struct CognitiveAgentStepResult {
     std::optional<ActionExecutionResult> execution;
     std::vector<CognitiveFeedbackResult> feedback;
     double reward{0.0};
+    bool attention_updated{false};
     bool terminal{false};
 };
 
