@@ -186,7 +186,7 @@ int main() {
         std::vector<std::uint64_t> sequences(64, 0);
         std::thread a([&] {
             for (std::size_t i = 0; i < 32; ++i) {
-                Event event{0, static_cast<std::int64_t>(i), "two-instance", "action_outcome",
+                Event event{0, static_cast<std::uint64_t>(i), "two-instance", "action_outcome",
                             {{"writer", std::string("a")}, {"index", static_cast<std::int64_t>(i)}}};
                 sequences[i] = writer_a.append(std::move(event));
             }
