@@ -32,12 +32,13 @@ int main() {
     // WorldState::apply() sequence.
     WorldState observed_chronology;
     observed_chronology.observe(Fact{"sensor", "temperature", 20.0, 0.8, 1, 1, 1, false});
-    observed_chronology.observe(Fact{"sensor", "temperature", 21.0, 0.8, 1, 2, 2, false});
+    observed_chronology.observe(Fact{"sensor", "temperature", 21.0, 0.9, 1, 2, 2, false});
     assert(observed_chronology.at(1).has_value());
     assert(observed_chronology.at(2).has_value());
     assert(observed_chronology.at(1)->facts.front().updated_sequence == 1);
     assert(std::get<double>(observed_chronology.at(1)->facts.front().value) == 20.0);
     assert(observed_chronology.at(2)->facts.front().updated_sequence == 2);
+    assert(std::get<double>(observed_chronology.at(2)->facts.front().value) == 21.0);
     assert(std::get<double>(observed_chronology.at(2)->facts.front().value) == 21.0);
 
     // Event application is append-only: duplicate or out-of-order sequence
