@@ -398,7 +398,7 @@ std::vector<CapabilityCandidate> Brain::evaluate_capabilities(
 CapabilityExecutionResult Brain::execute_capability(
     const CapabilityDescriptor& capability, std::string input,
     std::vector<std::string> granted_permissions, double maximum_risk,
-    CapabilityProvider provider, bool record_execution_feedback) {
+    CapabilityProvider provider) {
     if (provider.capability_id.empty() || !provider.execute) {
         return {CapabilityExecutionStatus::rejected, capability.id, {}, {},
                 "capability_provider_required"};
@@ -408,10 +408,11 @@ CapabilityExecutionResult Brain::execute_capability(
                 "capability_provider_mismatch"};
     }
 
+    // Execution evidence is an audit trail, not learning feedback. It must
+    // remain present in disposable evaluation journals even when reinforcement
+    // is disabled for held-out outcomes.
     std::uint64_t intent_sequence = 0;
-    if (record_execution_feedback) {
-        // Persist intent before invoking an external provider. If this append
-        // fails, no side effect is allowed to begin.
+    {
         std::unique_lock lock(mutex_);
         Event intent{0, now_ns(), "capability_executor", "capability_execution_started",
                      {{"capability_id", capability.id},
@@ -436,7 +437,7 @@ CapabilityExecutionResult Brain::execute_capability(
     const auto result = boundary.execute(
         CapabilityExecutionRequest{capability, std::move(input),
                                    std::move(granted_permissions), maximum_risk});
-    if (record_execution_feedback && !capability.id.empty()) {
+    if (!capability.id.empty()) {
         const double reliability =
             result.status == CapabilityExecutionStatus::succeeded ? 1.0 :
             result.status == CapabilityExecutionStatus::unavailable ? 0.25 : 0.0;

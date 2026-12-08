@@ -217,9 +217,29 @@ int main() {
     assert(evaluation_episode.steps.size() == 1);
     assert(evaluation_episode.steps.front().execution->verified);
     assert(evaluation_episode.steps.front().reward_measured);
-    assert(evaluation_brain.memory().by_kind("capability_execution").empty());
+    const auto evaluation_intents =
+        evaluation_brain.memory().by_kind("capability_execution_started");
+    const auto evaluation_executions =
+        evaluation_brain.memory().by_kind("capability_execution");
+    assert(evaluation_intents.size() == 1);
+    assert(evaluation_executions.size() == 1);
+    assert(std::get<std::string>(evaluation_intents.front().data.at("capability_id")) ==
+           "repo.inspect");
+    assert(std::get<std::string>(evaluation_executions.front().data.at("capability_id")) ==
+           "repo.inspect");
+    assert(std::get<std::int64_t>(evaluation_executions.front().data.at("intent_sequence")) ==
+           static_cast<std::int64_t>(evaluation_intents.front().sequence));
+    assert(std::get<std::int64_t>(evaluation_executions.front().data.at("status")) ==
+           static_cast<std::int64_t>(CapabilityExecutionStatus::succeeded));
+    // Held-out execution is auditable, but its reward must not reinforce the
+    // evaluation Brain or flow back into the training Brain/checkpoint.
     assert(evaluation_brain.memory().by_kind("action_outcome").empty());
+    assert(evaluation_brain.memory().by_kind("attention_feedback").empty());
     assert(evaluation_brain.memory().by_kind("learning").empty());
+    const auto unreinforced_value = evaluation_brain.action_value_estimate(
+        "repo.inspect", Attributes{{"target", std::string("repository")},
+                                   {"mode", std::string("read-only")}});
+    assert(unreinforced_value.observations == 0);
     assert(evaluation_brain.self_test().healthy());
     std::filesystem::remove(evaluation_journal, ignored);
     ignored.clear();

@@ -148,8 +148,7 @@ public:
         std::string input,
         std::vector<std::string> granted_permissions = {},
         double maximum_risk = 1.0,
-        CapabilityProvider provider = {},
-        bool record_execution_feedback = true);
+        CapabilityProvider provider = {});
     ActionExecutionResult execute_action(const ActionAssessment& assessment,
                                           std::function<bool(const CandidateAction&)> execute,
                                           std::function<bool(const CandidateAction&)> verify,

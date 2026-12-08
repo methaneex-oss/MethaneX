@@ -152,8 +152,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     result.capability_execution = brain_.execute_capability(
                         capability->second, payload,
                         config_.authorization.granted_permissions,
-                        config_.authorization.maximum_risk, provider->second,
-                        config_.learn_from_outcomes);
+                        config_.authorization.maximum_risk, provider->second);
                     return result.capability_execution->status ==
                            CapabilityExecutionStatus::succeeded;
                 };
