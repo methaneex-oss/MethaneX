@@ -57,6 +57,9 @@ int main() {
         assert(owner.storage_available());
         Memory contender(32, journal);
         assert(!contender.storage_available());
+        const auto aliased_path = journal.parent_path() / "." / journal.filename();
+        Memory aliased_contender(32, aliased_path);
+        assert(!aliased_contender.storage_available());
         Event rejected{0, 25, "cross-instance", "action_outcome",
                        {{"action", std::string("must_not_append")}, {"reward", 1.0}}};
         assert(contender.append(rejected) == 0);
