@@ -201,6 +201,58 @@ int main() {
     assert(std::get<bool>(string_signal->value));
     assert(!std::get<bool>(bool_signal->value));
 
+    // Numeric contexts generalize through a bandwidth learned from observed
+    // prior-state variation. The held-out value 21 is near 20 and 22, while a
+    // distant value remains outside the learned support.
+    CausalModel numeric_generalization;
+    const std::vector<Belief> numeric_20_before{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> numeric_20_after{
+        {"temperature", 20.0, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> numeric_22_before{
+        {"temperature", 22.0, 0.9, 1, 3}, {"fan", false, 0.9, 1, 3}};
+    const std::vector<Belief> numeric_22_after{
+        {"temperature", 22.0, 0.9, 2, 4}, {"fan", true, 0.9, 2, 4}};
+    const std::vector<Belief> numeric_24_before{
+        {"temperature", 24.0, 0.9, 1, 5}, {"fan", false, 0.9, 1, 5}};
+    const std::vector<Belief> numeric_24_after{
+        {"temperature", 24.0, 0.9, 2, 6}, {"fan", true, 0.9, 2, 6}};
+    numeric_generalization.observe_transition(numeric_20_before, numeric_20_after);
+    numeric_generalization.observe_transition(numeric_22_before, numeric_22_after);
+    numeric_generalization.observe_transition(numeric_24_before, numeric_24_after);
+    const auto held_out = numeric_generalization.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 7}}, 1);
+    const auto held_out_fan = std::find_if(
+        held_out.predictions.begin(), held_out.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+    assert(held_out_fan != held_out.predictions.end());
+    assert(std::get<bool>(held_out_fan->value));
+    assert(held_out_fan->confidence >= 0.5);
+
+    const auto distant = numeric_generalization.simulate(
+        {Belief{"temperature", 40.0, 0.9, 1, 8}}, 1);
+    assert(std::none_of(distant.predictions.begin(), distant.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
+    // Numeric storage types remain distinct; an integer scale must not be used
+    // to generalize a floating-point observation.
+    CausalModel integer_scale;
+    const std::vector<Belief> integer_before{
+        {"temperature", std::int64_t{20}, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> integer_after{
+        {"temperature", std::int64_t{20}, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> integer_before_2{
+        {"temperature", std::int64_t{22}, 0.9, 1, 3}, {"fan", false, 0.9, 1, 3}};
+    const std::vector<Belief> integer_after_2{
+        {"temperature", std::int64_t{22}, 0.9, 2, 4}, {"fan", true, 0.9, 2, 4}};
+    integer_scale.observe_transition(integer_before, integer_after);
+    integer_scale.observe_transition(integer_before_2, integer_after_2);
+    const auto mismatched_numeric_type = integer_scale.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 5}}, 1);
+    assert(std::none_of(mismatched_numeric_type.predictions.begin(),
+                        mismatched_numeric_type.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
     const auto typed_inference = ReasoningEngine{}.infer(
         {Belief{"mode", std::string{"true"}, 0.9, 2, 2}}, typed_values.links(), 1);
     const auto inferred_signal = std::find_if(typed_inference.begin(), typed_inference.end(),
