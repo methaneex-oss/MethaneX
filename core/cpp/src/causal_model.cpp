@@ -122,6 +122,39 @@ std::string numeric_scale_key(const std::string& key, char type) {
     return key + '\x1f' + type;
 }
 
+double median(std::vector<double> values) {
+    if (values.empty()) return 0.0;
+    const auto middle = values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2);
+    std::nth_element(values.begin(), middle, values.end());
+    const double upper = *middle;
+    if (values.size() % 2 != 0) return upper;
+    const auto lower = std::max_element(values.begin(), middle);
+    return (*lower / 2.0) + (upper / 2.0);
+}
+
+double robust_standard_deviation(const std::vector<double>& samples) {
+    if (samples.size() < 2) return 0.0;
+    const double center = median(samples);
+    std::vector<double> deviations;
+    deviations.reserve(samples.size());
+    for (const double sample : samples) deviations.push_back(std::abs(sample - center));
+    const double mad = median(std::move(deviations));
+    double scale = 1.4826 * mad;
+    if (scale <= 1e-12) {
+        auto ordered = samples;
+        std::sort(ordered.begin(), ordered.end());
+        const auto quantile = [&](double probability) {
+            const double index = probability * static_cast<double>(ordered.size() - 1);
+            const auto lower = static_cast<std::size_t>(index);
+            const auto upper = std::min(lower + 1, ordered.size() - 1);
+            const double fraction = index - static_cast<double>(lower);
+            return ordered[lower] * (1.0 - fraction) + ordered[upper] * fraction;
+        };
+        scale = (quantile(0.75) - quantile(0.25)) / 1.349;
+    }
+    return std::isfinite(scale) && scale > 1e-12 ? scale : 0.0;
+}
+
 }
 
 void CausalModel::observe_transition(const std::vector<Belief>& before,
@@ -160,22 +193,21 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
 
     for (const auto* cause_belief : causes) {
         const auto cause = encode(cause_belief->key, cause_belief->value);
+        std::optional<std::pair<char, double>> numeric_sample;
         if (const auto numeric = std::get_if<double>(&cause_belief->value);
             numeric != nullptr && std::isfinite(*numeric)) {
-            auto& scale = numeric_scales_[numeric_scale_key(cause_belief->key, 'd')];
-            ++scale.observations;
-            const double delta = *numeric - scale.mean;
-            scale.mean += delta / static_cast<double>(scale.observations);
-            scale.squared_deviation += delta * (*numeric - scale.mean);
+            numeric_sample = std::pair{'d', *numeric};
         } else if (const auto integer = std::get_if<std::int64_t>(&cause_belief->value);
                    integer != nullptr && *integer <= max_exact_numeric_integer &&
                    *integer >= -max_exact_numeric_integer) {
-            const double value = static_cast<double>(*integer);
-            auto& scale = numeric_scales_[numeric_scale_key(cause_belief->key, 'i')];
-            ++scale.observations;
-            const double delta = value - scale.mean;
-            scale.mean += delta / static_cast<double>(scale.observations);
-            scale.squared_deviation += delta * (value - scale.mean);
+            numeric_sample = std::pair{'i', static_cast<double>(*integer)};
+        }
+        if (numeric_sample.has_value()) {
+            auto& samples = numeric_scales_[
+                numeric_scale_key(cause_belief->key, numeric_sample->first)].samples;
+            constexpr std::size_t maximum_numeric_samples = 256;
+            if (samples.size() == maximum_numeric_samples) samples.erase(samples.begin());
+            samples.push_back(numeric_sample->second);
         }
         for (const auto* effect_belief : effects) {
             if (cause_belief->key == effect_belief->key) continue;
@@ -242,12 +274,11 @@ SimulationResult CausalModel::simulate(const std::vector<Belief>& assumptions,
         if (!stored || !assumed || stored->key != assumed->key ||
             stored->type != assumed->type) return 0.0;
         const auto scale = numeric_scales_.find(numeric_scale_key(stored->key, stored->type));
-        if (scale == numeric_scales_.end() || scale->second.observations < 2) return 0.0;
-        const double variance = scale->second.squared_deviation /
-            static_cast<double>(scale->second.observations - 1);
-        if (!std::isfinite(variance) || variance <= 1e-12) return 0.0;
-        const double standard_deviation = std::sqrt(variance);
+        if (scale == numeric_scales_.end()) return 0.0;
+        const double standard_deviation = robust_standard_deviation(scale->second.samples);
+        if (standard_deviation <= 0.0) return 0.0;
         const double z_score = (stored->value - assumed->value) / standard_deviation;
+        if (!std::isfinite(z_score)) return 0.0;
         const double value = std::exp(-0.5 * z_score * z_score);
         return value >= 0.05 ? value : 0.0;
     };
