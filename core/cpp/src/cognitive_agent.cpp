@@ -5,6 +5,8 @@
 #include <exception>
 #include <stdexcept>
 #include <utility>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace jarvis::core {
 
@@ -17,13 +19,20 @@ CognitiveAgentStepResult CognitiveAgent::step() {
     CognitiveAgentStepResult result;
     std::optional<Event> unjournaled_after_action;
     try {
-        if (!environment_.observe || !environment_.available_actions ||
-            !environment_.execute || !environment_.verify) {
+        const bool capability_path_ready = config_.capability_registry &&
+            environment_.capability_input && environment_.capability_provider;
+        if (!environment_.observe ||
+            (!environment_.available_actions && !capability_path_ready) ||
+            ((!environment_.execute || !environment_.verify) && !capability_path_ready)) {
             result.cognition.status = CognitiveCycleStatus::failed;
             result.cognition.error = "cognitive_environment_missing_required_callback";
             result.terminal = true;
             return result;
         }
+
+        std::unordered_map<std::string, CapabilityDescriptor> generated_capabilities;
+        std::unordered_map<std::string, CapabilityProvider> capability_providers;
+        std::unordered_set<std::string> candidate_names;
 
         CognitiveCycleInput input;
         if (pending_observation_.has_value()) {
@@ -34,7 +43,42 @@ CognitiveAgentStepResult CognitiveAgent::step() {
             result.observation = environment_.observe();
         }
         input.observation = result.observation;
-        input.candidate_actions = environment_.available_actions();
+        input.candidate_actions = environment_.available_actions
+            ? environment_.available_actions() : std::vector<CandidateAction>{};
+        for (const auto& action : input.candidate_actions) candidate_names.insert(action.name);
+
+        if (capability_path_ready) {
+            const auto discovered = config_.capability_registry->discover(
+                CapabilityAvailability::available);
+            const auto evaluated = brain_.evaluate_capabilities(
+                discovered, config_.capability_constraints);
+            for (const auto& candidate : evaluated) {
+                const auto& capability = candidate.capability;
+                if (!candidate.eligible || capability.id.empty() ||
+                    candidate_names.contains(capability.id)) continue;
+
+                auto provider = environment_.capability_provider(capability);
+                if (provider.capability_id != capability.id || !provider.execute) continue;
+
+                const double risk = static_cast<double>(
+                    static_cast<std::uint8_t>(capability.risk)) / 3.0;
+                input.candidate_actions.push_back(CandidateAction{
+                    capability.id,
+                    candidate.score,
+                    0.0,
+                    risk,
+                    capability.reversible ? 1.0 : 0.0,
+                    capability.estimated_cost,
+                    0.0,
+                    0.0,
+                    DecisionOutcome::act,
+                    capability.permissions});
+                candidate_names.insert(capability.id);
+                generated_capabilities.emplace(capability.id, capability);
+                capability_providers.emplace(capability.id, std::move(provider));
+            }
+        }
+
         input.goal_id = config_.goal_id;
         input.planning_horizon = config_.planning_horizon;
         input.memory_limit = config_.memory_limit;
@@ -51,9 +95,35 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                 [](const ActionAssessment& assessment) { return assessment.permitted; });
 
             if (permitted != result.cognition.context.action_assessments.end()) {
+                const auto execute = [&](const CandidateAction& action) {
+                    const auto capability = generated_capabilities.find(action.name);
+                    if (capability == generated_capabilities.end()) {
+                        return environment_.execute && environment_.execute(action);
+                    }
+                    const auto provider = capability_providers.find(action.name);
+                    if (provider == capability_providers.end()) return false;
+                    const std::string payload = environment_.capability_input(
+                        capability->second, result.observation,
+                        result.cognition.context.selected_goal);
+                    result.capability_execution = brain_.execute_capability(
+                        capability->second, payload,
+                        config_.authorization.granted_permissions,
+                        config_.authorization.maximum_risk, provider->second);
+                    return result.capability_execution->status ==
+                           CapabilityExecutionStatus::succeeded;
+                };
+                const auto verify = [&](const CandidateAction& action) {
+                    if (generated_capabilities.contains(action.name)) {
+                        return result.capability_execution.has_value() &&
+                            result.capability_execution->capability_id == action.name &&
+                            result.capability_execution->status ==
+                                CapabilityExecutionStatus::succeeded;
+                    }
+                    return environment_.verify && environment_.verify(action);
+                };
                 result.execution = brain_.execute_action(
-                    *permitted, environment_.execute, environment_.verify, {},
-                    config_.authorization, config_.learn_from_outcomes);
+                    *permitted, execute, verify, {}, config_.authorization,
+                    config_.learn_from_outcomes);
 
                 if (result.execution->executed) {
                     Event after = environment_.observe();
