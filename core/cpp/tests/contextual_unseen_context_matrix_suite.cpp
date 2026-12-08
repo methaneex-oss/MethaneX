@@ -63,6 +63,28 @@ int main() {
         assert(unrelated_estimate.confidence == 0.0);
 
         assert(brain.memory().by_kind("action_outcome").size() == 6);
+
+        // Contradictory outcomes in two categorical contexts must preserve
+        // context-specific reward direction instead of collapsing to the
+        // global mean. Queries are numerically shifted from training.
+        const Attributes eco_training{{"load", 0.20}, {"mode", std::string("eco")}};
+        const Attributes turbo_training{{"load", 0.20}, {"mode", std::string("turbo")}};
+        for (int i = 0; i < 6; ++i) {
+            assert(brain.record_action_outcome("mode_sensitive_action", 1.0, eco_training));
+            assert(brain.record_action_outcome("mode_sensitive_action", -1.0, turbo_training));
+        }
+        const Attributes eco_held_out{{"load", 0.22}, {"mode", std::string("eco")}};
+        const Attributes turbo_held_out{{"load", 0.22}, {"mode", std::string("turbo")}};
+        const auto eco_value = brain.action_value_estimate("mode_sensitive_action", eco_held_out);
+        const auto turbo_value = brain.action_value_estimate("mode_sensitive_action", turbo_held_out);
+        assert(eco_value.observations == 12);
+        assert(turbo_value.observations == 12);
+        assert(eco_value.value > 0.0);
+        assert(turbo_value.value < 0.0);
+        assert(eco_value.confidence > 0.0);
+        assert(turbo_value.confidence > 0.0);
+        assert(eco_value.value - turbo_value.value > 0.5);
+
         assert(brain.self_test().healthy());
     }
 
