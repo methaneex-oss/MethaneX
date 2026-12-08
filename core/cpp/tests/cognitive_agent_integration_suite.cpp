@@ -109,6 +109,10 @@ int main() {
     assert(step.reward == 1.0);
     assert(episode.total_reward == 1.0);
     assert(step.feedback.size() >= 2);
+    assert(step.attention_updated);
+    assert(step.cognition.context.attention.salience > 0.0);
+    assert(step.cognition.context.strategy.planning.deadline_pressure >=
+           step.cognition.context.attention.salience);
 
     // The numeric prediction is resolved in its native temperature scale; it
     // must not be clipped to [0,1] before adaptation.
