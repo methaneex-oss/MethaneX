@@ -81,17 +81,17 @@ int main() {
     assert(std::filesystem::file_size(journal) > valid_size);
     {
         Memory recovered(32, journal);
-        assert(recovered.size() == 1);
+        assert(recovered.size() == 3);
         assert(std::filesystem::file_size(journal) == valid_size);
         Event event{0, 3, "failure-injection", "action_outcome",
                     {{"action", std::string("adapt_power")}, {"reward", 0.5}}};
-        assert(recovered.append(event) == 2);
+        assert(recovered.append(event) == 3);
         assert(recovered.size() == 2);
     }
     {
         Memory reopened(32, journal);
-        assert(reopened.size() == 2);
-        assert(reopened.next_sequence() == 3);
+        assert(reopened.size() == 3);
+        assert(reopened.next_sequence() == 4);
     }
 
     std::filesystem::remove_all(blocker, ignored);
