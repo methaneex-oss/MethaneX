@@ -35,6 +35,8 @@ class Memory {
 public:
     explicit Memory(std::size_t working_limit = 256,
                     std::filesystem::path journal_path = "data/brain/continuity.bin");
+    ~Memory();
+    bool storage_available() const noexcept;
 
     std::uint64_t append(Event event);
     std::optional<Event> latest() const;
@@ -59,6 +61,7 @@ public:
     bool copy_checkpoint_to(const std::filesystem::path& destination) const;
 
 private:
+    struct JournalLock;
     MemoryTier tier_of_unlocked(const Event& event) const noexcept;
     void load();
     void load_metadata();
@@ -77,6 +80,7 @@ private:
     std::filesystem::path journal_path_;
     std::filesystem::path metadata_path_;
     std::unordered_map<std::string, std::array<double, 4>> learned_tiers_;
+    std::unique_ptr<JournalLock> journal_lock_;
 };
 
 } // namespace jarvis::core
