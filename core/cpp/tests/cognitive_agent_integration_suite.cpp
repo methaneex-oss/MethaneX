@@ -14,6 +14,7 @@ struct EnvironmentState {
     bool fan_on{true};
     double temperature{30.0};
     bool finished{false};
+    bool trained{false};
 };
 
 Event observation(const EnvironmentState& state) {
@@ -55,9 +56,10 @@ int main() {
     EnvironmentState environment;
     CognitiveEnvironment adapter;
     adapter.observe = [&] { return observation(environment); };
-    adapter.available_actions = [] {
-        return std::vector<CandidateAction>{action("turn_off_fan", 2.0),
-                                             action("leave_fan_on", 0.1)};
+    adapter.available_actions = [&] {
+        return std::vector<CandidateAction>{
+            action("turn_off_fan", environment.trained ? 0.0 : 2.0),
+            action("leave_fan_on", 0.1)};
     };
     adapter.execute = [&](const CandidateAction& selected) {
         if (selected.name == "turn_off_fan") { environment.fan_on = false; environment.temperature = 35.0; environment.finished = true; }
@@ -110,6 +112,8 @@ int main() {
     assert(episode.total_reward == 1.0);
     assert(step.feedback.size() >= 2);
     assert(step.attention_updated);
+    assert(step.action_outcome_updated);
+    assert(std::abs(brain.action_outcome_bias("turn_off_fan") - 1.0) < 1e-9);
     assert(step.cognition.context.attention.salience > 0.0);
     assert(step.cognition.context.strategy.planning.deadline_pressure >=
            step.cognition.context.attention.salience);
@@ -131,6 +135,21 @@ int main() {
     const auto attention_after = brain.attention_policy();
     assert(attention_after.uncertainty_weight > attention_before.uncertainty_weight);
 
+    // The first verified reward must change the next action ranking. The
+    // environment now gives the learned action a lower base utility than its
+    // alternative; only persisted outcome learning should put it back on top.
+    environment.fan_on = true;
+    environment.temperature = 30.0;
+    environment.finished = false;
+    environment.trained = true;
+    auto second_episode = agent.run_episode(1);
+    assert(second_episode.error.empty());
+    assert(second_episode.steps.size() == 1);
+    assert(second_episode.steps.front().execution.has_value());
+    assert(second_episode.steps.front().execution->action.name == "turn_off_fan");
+
+    const auto outcomes = brain.memory().by_kind("action_outcome");
+    assert(outcomes.size() == 2);
     const auto health = brain.self_test();
     assert(health.healthy());
 
