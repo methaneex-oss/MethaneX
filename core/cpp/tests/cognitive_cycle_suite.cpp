@@ -1,6 +1,7 @@
 #include "jarvis/core/cognitive_cycle.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <filesystem>
 #include <string>
 
@@ -75,8 +76,12 @@ int main() {
     assert(feedback.prediction_resolved);
     assert(!feedback.prediction_correct);
     assert(feedback.learned_reliability >= 0.0 && feedback.learned_reliability <= 1.0);
-    assert(feedback.reflection.prediction_accuracy <= before_reflection.prediction_accuracy ||
-           feedback.reflection.prediction_accuracy == 0.0);
+    // Numeric prediction accuracy is now the complement of the bounded
+    // scale-independent error: |45 - 43| / 45. This prediction is not exact,
+    // but its error is small relative to the measured scale.
+    const double expected_accuracy = 1.0 - (2.0 / 45.0);
+    assert(std::abs(feedback.reflection.prediction_accuracy - expected_accuracy) < 1e-9);
+    assert(feedback.reflection.prediction_accuracy >= before_reflection.prediction_accuracy);
     const auto metric = brain.learning_metric("temperature_next");
     assert(metric != nullptr);
     assert(metric->observations > 0);

@@ -32,7 +32,10 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         return result;
     }
 
-    result.context.observation = brain_.observe(input.observation);
+    result.context.observation = input.recorded_observation.has_value()
+        ? *input.recorded_observation : brain_.observe(input.observation);
+    result.context.attention = brain_.attention();
+    result.context.strategy = brain_.strategy();
     result.context.memories = brain_.memory().recall_ranked(input.observation.data, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
     result.context.causal_links = brain_.causal_links();
@@ -93,6 +96,14 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         return result;
     }
 
+    // Environment-supplied utility is the current task estimate. Add the
+    // persisted empirical reward for each action so verified experience can
+    // change future planning and selection without a hard-coded action map.
+    auto candidate_actions = input.candidate_actions;
+    for (auto& action : candidate_actions) {
+        action.utility += brain_.action_outcome_bias(action.name);
+    }
+
     const auto self_state = brain_.self_state_model().snapshot();
     const double goal_priority = std::clamp(selected->priority, 0.0, 1.0);
     const double goal_progress = std::clamp(selected->progress, 0.0, 1.0);
@@ -101,7 +112,9 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     // current causal model has weak predictive support.
     const double uncertainty = std::clamp(
         self_state.uncertainty * (1.0 - result.context.prediction_confidence), 0.0, 1.0);
-    const double deadline_pressure = std::clamp(input.deadline_pressure, 0.0, 1.0);
+    const double deadline_pressure = std::clamp(
+        std::max(input.deadline_pressure, result.context.strategy.planning.deadline_pressure),
+        0.0, 1.0);
 
     const PlanningContext planning_context{
         goal_priority,
@@ -112,7 +125,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         deadline_pressure,
         result.context.prediction_confidence,
     };
-    result.context.plan = brain_.plan(input.candidate_actions, input.planning_horizon,
+    result.context.plan = brain_.plan(candidate_actions, input.planning_horizon,
                                       planning_context);
     if (result.context.plan.steps.empty()) {
         result.status = CognitiveCycleStatus::no_action;

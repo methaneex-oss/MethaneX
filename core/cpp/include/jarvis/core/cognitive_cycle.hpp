@@ -22,6 +22,7 @@ enum class CognitiveCycleStatus : std::uint8_t {
 
 struct CognitiveCycleInput {
     Event observation;
+    std::optional<Observation> recorded_observation;
     std::vector<CandidateAction> candidate_actions;
     std::optional<std::string> goal_id;
     std::size_t planning_horizon{1};
@@ -38,6 +39,8 @@ struct CognitiveCycleContext {
     std::vector<Belief> beliefs;
     std::vector<CausalLink> causal_links;
     std::vector<Prediction> predictions;
+    AttentionSignal attention;
+    StrategyContext strategy;
     double prediction_confidence{0.0};
     ReasoningResult reasoning;
     std::vector<Goal> eligible_goals;

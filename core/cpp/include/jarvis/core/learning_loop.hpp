@@ -11,6 +11,7 @@ namespace jarvis::core {
 
 struct LearningFeedback {
     std::string key;
+    // Raw numeric values in the source variable's native units.
     double predicted{0.0};
     double actual{0.0};
     double fitness{0.0};
