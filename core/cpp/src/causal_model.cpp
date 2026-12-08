@@ -144,7 +144,8 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
 
     for (const auto* cause_belief : causes) {
         const auto cause = encode(cause_belief->key, cause_belief->value);
-        if (const auto numeric = std::get_if<double>(&cause_belief->value)) {
+        if (const auto numeric = std::get_if<double>(&cause_belief->value);
+            numeric != nullptr && std::isfinite(*numeric)) {
             auto& scale = numeric_scales_[numeric_scale_key(cause_belief->key, 'd')];
             ++scale.observations;
             const double delta = *numeric - scale.mean;
