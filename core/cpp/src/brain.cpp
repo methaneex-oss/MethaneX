@@ -408,6 +408,7 @@ CapabilityExecutionResult Brain::execute_capability(
                 "capability_provider_mismatch"};
     }
 
+    std::uint64_t intent_sequence = 0;
     if (record_execution_feedback) {
         // Persist intent before invoking an external provider. If this append
         // fails, no side effect is allowed to begin.
@@ -420,6 +421,7 @@ CapabilityExecutionResult Brain::execute_capability(
             return {CapabilityExecutionStatus::failed, capability.id, {}, provider.capability_id,
                     "capability_execution_intent_persistence_failed"};
         }
+        intent_sequence = intent.sequence;
         ++state_.events_seen;
         state_.cycle = intent.sequence;
         sync_self_state();
@@ -444,6 +446,7 @@ CapabilityExecutionResult Brain::execute_capability(
                     {{"capability_id", capability.id},
                      {"status", static_cast<std::int64_t>(result.status)},
                      {"provider", result.provider},
+                     {"intent_sequence", static_cast<std::int64_t>(intent_sequence)},
                      {"reason", result.reason},
                      {"output", result.output},
                      {"reliability", reliability}}};
