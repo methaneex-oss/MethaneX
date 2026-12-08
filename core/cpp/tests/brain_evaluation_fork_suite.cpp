@@ -78,6 +78,36 @@ int main() {
         // A destination is never overwritten: the checkpoint fork must fail
         // rather than silently replace an earlier evaluation state.
         assert(training.fork_for_evaluation(clone_path) == nullptr);
+
+        // Exercise the actual CognitiveAgent lifecycle through the evaluation
+        // session. The evaluator observes a separate episode; its journal grows
+        // while the training journal and Brain state remain byte-for-byte stable.
+        const auto session_path = root / "jarvis_evaluation_session_clone.bin";
+        remove_checkpoint(session_path);
+        CognitiveEnvironment held_out;
+        held_out.reset = [] {};
+        held_out.observe = [] {
+            return Event{0, 4, "held-out-environment", "observation",
+                         {{"temperature", 29.0}, {"mode", std::string("eco")}}};
+        };
+        held_out.available_actions = [] { return std::vector<CandidateAction>{}; };
+        held_out.execute = [](const CandidateAction&) { return false; };
+        held_out.verify = [](const CandidateAction&) { return false; };
+        held_out.reward = [](const Event&, const ActionExecutionResult&, const Event&) { return 0.0; };
+        held_out.terminal = [] { return true; };
+        const auto training_bytes_before_session = bytes(source_path);
+        const auto training_cycle_before_session = training.state().cycle;
+        CognitiveEvaluationSession session(training, session_path, std::move(held_out));
+        assert(session.ready());
+        const auto evaluation_result = session.run(1, 1);
+        assert(evaluation_result.error.empty());
+        assert(evaluation_result.completed_episodes == 1);
+        assert(session.evaluation_brain() != nullptr);
+        assert(session.evaluation_brain()->memory().size() > source_size_before);
+        assert(bytes(source_path) == training_bytes_before_session);
+        assert(training.state().cycle == training_cycle_before_session);
+        assert(training.action_outcome_bias("evaluation-only-action") == 0.0);
+        remove_checkpoint(session_path);
     }
 
     remove_checkpoint(source_path);
