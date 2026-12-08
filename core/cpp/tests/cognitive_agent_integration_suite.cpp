@@ -50,6 +50,7 @@ int main() {
     assert(brain.observe(Event{0, 2, "sensor", "observation",
                                {{"temperature", 30.0}, {"fan", true}}}).event.sequence != 0);
     assert(!brain.causal_links().empty());
+    const auto attention_before = brain.attention_policy();
 
     EnvironmentState environment;
     CognitiveEnvironment adapter;
@@ -121,6 +122,10 @@ int main() {
     assert(!outcomes.empty());
     const auto action_evidence = brain.memory().by_kind("learning");
     assert(!action_evidence.empty());
+    const auto attention_feedback = brain.memory().by_kind("attention_feedback");
+    assert(attention_feedback.size() == 1);
+    const auto attention_after = brain.attention_policy();
+    assert(attention_after.uncertainty_weight > attention_before.uncertainty_weight);
 
     const auto health = brain.self_test();
     assert(health.healthy());
