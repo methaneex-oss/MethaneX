@@ -113,7 +113,7 @@ int main() {
     assert(!action_evidence.empty());
 
     const auto health = brain.self_test();
-    assert(health.passed);
+    assert(health.healthy());
 
     std::filesystem::remove(journal, ec);
     std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
