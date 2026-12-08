@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <memory>
 #include <optional>
 #include <shared_mutex>
 #include <string>
@@ -34,11 +33,8 @@ struct MemoryRecord {
 // cognitive weights.
 class Memory {
 public:
-    // Acquires exclusive ownership of journal_path for this instance's lifetime.
-    // Throws std::system_error if the lock cannot be acquired.
     explicit Memory(std::size_t working_limit = 256,
                     std::filesystem::path journal_path = "data/brain/continuity.bin");
-    ~Memory();
 
     std::uint64_t append(Event event);
     std::optional<Event> latest() const;
@@ -63,10 +59,9 @@ public:
     bool copy_checkpoint_to(const std::filesystem::path& destination) const;
 
 private:
-    class JournalLock;
     MemoryTier tier_of_unlocked(const Event& event) const noexcept;
-    void load();
-    void load_metadata();
+    bool load_unlocked();
+    void load_metadata_unlocked();
     bool persist(const Event& event) const;
     bool persist_metadata(const MemoryRecord& record) const;
     bool persist_metadata_snapshot() const;
@@ -81,7 +76,6 @@ private:
     std::uint64_t next_sequence_{1};
     std::filesystem::path journal_path_;
     std::filesystem::path metadata_path_;
-    std::unique_ptr<JournalLock> journal_lock_;
     std::unordered_map<std::string, std::array<double, 4>> learned_tiers_;
 };
 
