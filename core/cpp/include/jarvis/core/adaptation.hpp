@@ -6,6 +6,9 @@
 
 namespace jarvis::core {
 
+// Scale-independent absolute prediction error in [0,1], preserving raw units.
+double normalized_prediction_error(double predicted, double actual) noexcept;
+
 struct AdaptiveMetric {
     double estimate{0.5};
     double mean_error{1.0};
