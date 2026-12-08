@@ -220,13 +220,13 @@ bool Memory::refresh_journal_unlocked() {
     while (valid_end < current_size) {
         Event event;
         if (!read_event(in, event)) break;
-        if (event.sequence == 0 || (previous_sequence != 0 && event.sequence <= previous_sequence)) break;
-        previous_sequence = event.sequence;
-        metadata_.push_back(MemoryRecord{event, MemoryTier::Episodic, default_salience(event), default_confidence(event)});
-        continuity_.push_back(std::move(event));
         const auto position = in.tellg();
         if (position < 0) break;
+        if (event.sequence == 0 || (previous_sequence != 0 && event.sequence <= previous_sequence)) break;
+        previous_sequence = event.sequence;
         valid_end = static_cast<std::uintmax_t>(position);
+        metadata_.push_back(MemoryRecord{event, MemoryTier::Episodic, default_salience(event), default_confidence(event)});
+        continuity_.push_back(std::move(event));
         if (previous_sequence == std::numeric_limits<std::uint64_t>::max()) {
             next_sequence_ = previous_sequence;
             break;
@@ -234,11 +234,11 @@ bool Memory::refresh_journal_unlocked() {
         next_sequence_ = std::max(next_sequence_, previous_sequence + 1);
     }
     in.close();
+    journal_size_ = valid_end;
     if (current_size > valid_end) {
         std::filesystem::resize_file(journal_path_, valid_end, error);
         if (error) return false;
     }
-    journal_size_ = valid_end;
     return true;
 }
 
