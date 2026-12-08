@@ -70,5 +70,57 @@ int main() {
     }
 
     std::filesystem::remove_all(blocker, ignored);
+
+    // Force metadata snapshot publication to fail at the final rename step:
+    // the temporary snapshot can be written, but the destination is a directory.
+    const auto metadata_journal = root / "jarvis_memory_metadata_rename_failure.bin";
+    const auto metadata_path = std::filesystem::path(metadata_journal.string() + ".meta");
+    const auto temporary_metadata = std::filesystem::path(metadata_path.string() + ".tmp");
+    std::filesystem::remove(metadata_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove_all(metadata_path, ignored);
+    ignored.clear();
+    std::filesystem::remove(temporary_metadata, ignored);
+
+    {
+        Memory memory(32, metadata_journal);
+        Event event{0, 10, "metadata-failure-injection", "metadata_rename_outcome",
+                    {{"salience", 0.7}, {"reliability", 0.8}}};
+        assert(memory.append(event) == 1);
+
+        std::filesystem::create_directory(metadata_path, ignored);
+        assert(!ignored);
+        assert(!memory.promote(1, MemoryTier::Semantic, 0.9, 0.95));
+        assert(memory.tier_of(event) == MemoryTier::Episodic);
+        assert(memory.salient(1, MemoryTier::Semantic).empty());
+        assert(!std::filesystem::exists(temporary_metadata));
+
+        // Once the destination obstruction is removed, publication succeeds.
+        std::filesystem::remove(metadata_path, ignored);
+        assert(!ignored);
+        assert(memory.promote(1, MemoryTier::Semantic, 0.9, 0.95));
+        const auto promoted = memory.salient(1, MemoryTier::Semantic);
+        assert(promoted.size() == 1);
+        assert(promoted.front().event.sequence == 1);
+        assert(promoted.front().salience == 0.9);
+        assert(promoted.front().confidence == 0.95);
+    }
+
+    {
+        Memory reopened(32, metadata_journal);
+        const Event event{0, 10, "metadata-failure-injection", "metadata_rename_outcome",
+                          {{"salience", 0.7}, {"reliability", 0.8}}};
+        assert(reopened.tier_of(event) == MemoryTier::Semantic);
+        const auto promoted = reopened.salient(1, MemoryTier::Semantic);
+        assert(promoted.size() == 1);
+        assert(promoted.front().salience == 0.9);
+        assert(promoted.front().confidence == 0.95);
+    }
+
+    std::filesystem::remove(metadata_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(metadata_path, ignored);
+    ignored.clear();
+    std::filesystem::remove(temporary_metadata, ignored);
     return 0;
 }
