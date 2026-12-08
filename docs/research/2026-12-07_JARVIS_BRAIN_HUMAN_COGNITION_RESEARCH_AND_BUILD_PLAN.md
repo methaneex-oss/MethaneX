@@ -1418,3 +1418,23 @@ The correction groups candidates by effect key for each inference step. Conflict
 Exact-head CI passed on `a82f318d3a4bcdb48cc24d2ead355362345347f7`: Native Brain Build (`47941438099`); Brain CI (`47941437553`, native and ASan/UBSan); JARVIS Brain Tests (`47941437596`, 45/45 standard and sanitizer); ThreadSanitizer (`47941438129`, 44/44, process-isolation integration excluded only from TSan and retained in Native/ASan coverage). PR #232 remains draft/unmerged and depends on PR #230.
 
 This handles conflicts only among simultaneously applicable candidates in the same inference step. It is not a general contradiction model, causal arbitration framework, or validated causal-discovery system.
+
+---
+
+## WorldState direct-observation temporal provenance — implemented; CI pending
+
+**PR #225** — continued on `execution/jarvis-world-fact-sequence-provenance-20261207`.
+
+A second temporal-provenance defect was found in the same WorldState path. `Brain::replay()` correctly supplies each event's sequence to `WorldState::observe(Fact)`, but `WorldState::observe()` previously checkpointed using only `history_.back().sequence` (or zero when no `WorldState::apply()` event existed). Thus replayed facts could have valid `first_sequence/updated_sequence` metadata while their snapshots were indexed at sequence zero. `at(sequence)` could then return a later replayed state for an earlier requested sequence.
+
+Correction:
+- `WorldState::observe()` now indexes the checkpoint by `Fact::updated_sequence` when nonzero, falling back to the applied-event sequence for legacy facts without provenance.
+- `WorldState::relate()` now applies the corresponding rule using `Relation::updated_sequence`.
+- Regression tests create direct observations at sequences 1 and 2 and verify `at(1)` returns the first value/provenance while `at(2)` returns the second.
+- The existing event-application monotonicity guard and its duplicate/older sequence tests remain intact.
+
+Commits: source `b9617c3df2a81b95814334e0b754cf675da46040`; regression `10318d793729cb56a421005afa6418774c7ade8c`. Current PR #225 head: `10318d793729cb56a421005afa6418774c7ade8c`.
+
+Exact-head CI was triggered: Native Brain Build run `48029674007`; JARVIS Brain Tests `48029674064`; Brain CI `48029674073`; Brain ThreadSanitizer `48029673999`. All four were in progress at the time of this entry. No pass is claimed until all exact-head results are inspected.
+
+This is a bounded WorldState history-indexing correction. It does not establish complete event sourcing, timestamp monotonicity, event authenticity, duplicate-delivery idempotency, or causal learning.
