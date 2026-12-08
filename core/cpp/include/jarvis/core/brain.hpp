@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
@@ -151,12 +152,13 @@ public:
                                           std::function<bool(const CandidateAction&)> execute,
                                           std::function<bool(const CandidateAction&)> verify,
                                           std::function<bool(const CandidateAction&)> rollback = {},
-                                          ActionAuthorizationContext authorization = {}) {
+                                          ActionAuthorizationContext authorization = {},
+                                          bool record_execution_feedback = true) {
         ActionExecutionRequest request{assessment, std::move(execute), std::move(verify), std::move(rollback), std::move(authorization)};
         const auto result = ActionExecutor{}.run(request);
         const double reliability = result.status == ActionExecutionStatus::verified ? 1.0 :
                                    result.status == ActionExecutionStatus::rolled_back ? 0.25 : 0.5;
-        if (!result.action.name.empty()) {
+        if (record_execution_feedback && !result.action.name.empty()) {
             learn(Evidence{"action_executor", "action." + result.action.name,
                            std::string(result.reason), reliability});
         }
@@ -283,6 +285,10 @@ public:
     const Memory& memory() const noexcept { return memory_; }
     BrainSnapshot snapshot() const;
     BrainState state() const;
+
+    // Reconstruct an isolated Brain from a consistent journal checkpoint.
+    // All evaluation mutations are confined to the returned instance.
+    std::unique_ptr<Brain> fork_for_evaluation(std::filesystem::path checkpoint_path) const;
 
 private:
     static double compute_novelty(const Event& event, const std::vector<Event>& history);

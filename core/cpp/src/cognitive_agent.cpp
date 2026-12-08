@@ -53,7 +53,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
             if (permitted != result.cognition.context.action_assessments.end()) {
                 result.execution = brain_.execute_action(
                     *permitted, environment_.execute, environment_.verify, {},
-                    config_.authorization);
+                    config_.authorization, config_.learn_from_outcomes);
 
                 if (result.execution->executed) {
                     Event after = environment_.observe();
@@ -72,7 +72,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
 
                     // Resolve only predictions whose stable keys are explicitly
                     // present in the measured post-action state.
-                    for (const auto& prediction : result.cognition.context.predictions) {
+                    if (config_.learn_from_outcomes) for (const auto& prediction : result.cognition.context.predictions) {
                         if (prediction.key.empty() || prediction.learning_key.empty()) continue;
                         const auto actual = after.data.find(prediction.learning_key);
                         if (actual == after.data.end()) continue;
@@ -81,7 +81,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                         if (feedback.prediction_resolved) result.feedback.push_back(std::move(feedback));
                     }
 
-                    if (result.reward_measured) {
+                    if (result.reward_measured && config_.learn_from_outcomes) {
                         result.action_outcome_updated = brain_.record_action_outcome(
                             result.execution->action.name, result.reward);
                         result.attention_updated = brain_.feedback_attention(
@@ -225,6 +225,114 @@ CognitiveTrainingResult CognitiveAgent::train(
             static_cast<double>(training.completed_episodes);
     }
     return training;
+}
+
+
+CognitiveEvaluationSession::CognitiveEvaluationSession(
+    Brain& training_brain,
+    std::filesystem::path evaluation_checkpoint,
+    CognitiveEnvironment environment,
+    CognitiveAgentConfig config)
+    : evaluation_brain_(training_brain.fork_for_evaluation(evaluation_checkpoint)),
+      evaluation_checkpoint_(std::move(evaluation_checkpoint)),
+      environment_(std::move(environment)),
+      config_(std::move(config)) {
+    if (!evaluation_brain_) error_ = "evaluation_checkpoint_fork_failed";
+}
+
+CognitiveEvaluationSession::~CognitiveEvaluationSession() {
+    // Release the Brain/Memory owner before removing its journal files. This
+    // also works on platforms that do not permit unlinking open files.
+    evaluation_brain_.reset();
+    std::error_code ignored;
+    if (!evaluation_checkpoint_.empty()) {
+        std::filesystem::remove(evaluation_checkpoint_, ignored);
+        ignored.clear();
+        std::filesystem::remove(evaluation_checkpoint_.string() + ".meta", ignored);
+    }
+}
+
+CognitiveTrainingResult CognitiveEvaluationSession::run(
+    std::size_t episodes, std::size_t maximum_steps_per_episode) {
+    CognitiveTrainingResult result;
+    if (!evaluation_brain_) {
+        result.error = error_.empty() ? "evaluation_session_not_ready" : error_;
+        return result;
+    }
+    if (episodes == 0 || maximum_steps_per_episode == 0) {
+        result.error = "evaluation_requires_nonzero_episode_and_step_limits";
+        return result;
+    }
+    if (!environment_.reward || !environment_.reset) {
+        result.error = "evaluation_requires_measured_reward_and_environment_reset";
+        return result;
+    }
+
+    result.episodes.reserve(episodes);
+    double reward_sum = 0.0;
+    bool has_best = false;
+    CognitiveAgentConfig evaluation_config = config_;
+    evaluation_config.learn_from_outcomes = false;
+
+    for (std::size_t index = 0; index < episodes; ++index) {
+        const auto episode_path = std::filesystem::path(
+            evaluation_checkpoint_.string() + ".run." + std::to_string(run_sequence_) +
+            ".episode." + std::to_string(index));
+        CognitiveAgentEpisodeResult episode;
+        bool measured = false;
+        {
+            auto episode_brain = evaluation_brain_->fork_for_evaluation(episode_path);
+            if (!episode_brain) {
+                result.error = "evaluation_episode_checkpoint_fork_failed";
+                ++result.failed_episodes;
+                break;
+            }
+
+            CognitiveAgent evaluator(*episode_brain, environment_, evaluation_config);
+            episode = evaluator.run_episode(maximum_steps_per_episode);
+            measured = !episode.steps.empty();
+            for (const auto& step : episode.steps) {
+                if (!step.execution.has_value() || !step.execution->executed ||
+                    !step.execution->verified || !step.reward_measured) {
+                    measured = false;
+                    break;
+                }
+            }
+        } // Destroy the episode Brain before unlinking its journal/sidecar.
+
+        std::error_code ignored;
+        std::filesystem::remove(episode_path, ignored);
+        ignored.clear();
+        std::filesystem::remove(episode_path.string() + ".meta", ignored);
+
+        if (!episode.error.empty() || !measured) {
+            result.error = !episode.error.empty()
+                ? episode.error : "evaluation_episode_missing_verified_measured_outcome";
+            ++result.failed_episodes;
+            result.episodes.push_back(std::move(episode));
+            break;
+        }
+
+        reward_sum += episode.total_reward;
+        if (!std::isfinite(reward_sum)) {
+            result.error = "evaluation_reward_overflow";
+            ++result.failed_episodes;
+            result.episodes.push_back(std::move(episode));
+            break;
+        }
+        if (!has_best || episode.total_reward > result.best_reward) {
+            result.best_reward = episode.total_reward;
+            has_best = true;
+        }
+        ++result.completed_episodes;
+        result.episodes.push_back(std::move(episode));
+    }
+
+    ++run_sequence_;
+    if (result.completed_episodes != 0) {
+        result.mean_reward = reward_sum / static_cast<double>(result.completed_episodes);
+    }
+    return result;
 }
 
 } // namespace jarvis::core

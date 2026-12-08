@@ -3,6 +3,9 @@
 #include "cognitive_cycle.hpp"
 
 #include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
 #include <functional>
 #include <optional>
 #include <string>
@@ -34,6 +37,8 @@ struct CognitiveAgentConfig {
     double deadline_pressure{0.0};
     ActionConstraints action_constraints{};
     ActionAuthorizationContext authorization{};
+    // Disable all outcome/reward reinforcement during held-out evaluation.
+    bool learn_from_outcomes{true};
 };
 
 struct CognitiveAgentStepResult {
@@ -84,6 +89,32 @@ private:
     CognitiveAgentConfig config_;
     CognitiveCycle cycle_;
     std::optional<Observation> pending_observation_;
+};
+
+// Owns an isolated checkpoint fork and runs evaluation episodes exclusively
+// against that fork. Environment observations/rewards may update the evaluation
+// copy, but cannot enter the source training Brain or its journal.
+class CognitiveEvaluationSession {
+public:
+    CognitiveEvaluationSession(Brain& training_brain,
+                               std::filesystem::path evaluation_checkpoint,
+                               CognitiveEnvironment environment,
+                               CognitiveAgentConfig config = {});
+    ~CognitiveEvaluationSession();
+
+    bool ready() const noexcept { return static_cast<bool>(evaluation_brain_); }
+    const std::string& error() const noexcept { return error_; }
+    CognitiveTrainingResult run(std::size_t episodes,
+                                std::size_t maximum_steps_per_episode);
+    const Brain* evaluation_brain() const noexcept { return evaluation_brain_.get(); }
+
+private:
+    std::unique_ptr<Brain> evaluation_brain_;
+    std::filesystem::path evaluation_checkpoint_;
+    std::uint64_t run_sequence_{0};
+    CognitiveEnvironment environment_;
+    CognitiveAgentConfig config_;
+    std::string error_;
 };
 
 } // namespace jarvis::core
