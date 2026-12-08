@@ -37,8 +37,9 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
 
     const auto& a = left.self_state;
     const auto& b = right.self_state;
-    if (a.revision != b.revision || a.cycle != b.cycle ||
-        a.events_seen != b.events_seen || a.activity != b.activity ||
+    // Revision is a process-local change counter; compare reconstructed
+    // semantic state and cycle, not the number of setter calls in each process.
+    if (a.cycle != b.cycle || a.events_seen != b.events_seen || a.activity != b.activity ||
         a.health != b.health || a.workload != b.workload ||
         a.uncertainty != b.uncertainty ||
         a.active_goals != b.active_goals ||
