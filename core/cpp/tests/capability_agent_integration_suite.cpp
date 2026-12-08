@@ -274,7 +274,6 @@ int main() {
         .availability = CapabilityAvailability::available,
         .reversible = false,
     };
-    assert(registry->register_capability(inspect));
     assert(registry->register_capability(destructive));
 
     Brain brain(journal);
