@@ -141,6 +141,57 @@ int main() {
     ignored.clear();
     std::filesystem::remove(evaluation_journal.string() + ".meta", ignored);
 
+
+    const auto no_action_journal = std::filesystem::temp_directory_path() /
+                                   "jarvis_capability_agent_no_action.bin";
+    std::filesystem::remove(no_action_journal, ignored);
+    auto restricted_registry = std::make_shared<CapabilityRegistry>();
+    CapabilityDescriptor restricted = inspect;
+    restricted.id = "system.critical";
+    restricted.name = "Critical system operation";
+    restricted.risk = CapabilityRisk::critical;
+    restricted.reversible = false;
+    assert(restricted_registry->register_capability(restricted));
+    Brain no_action_brain(no_action_journal);
+    Goal no_action_goal;
+    no_action_goal.id = "capability-no-action-goal";
+    no_action_goal.description = "Do not count a no-action episode as training";
+    no_action_goal.priority = 0.8;
+    assert(no_action_brain.create_goal(no_action_goal));
+    assert(no_action_brain.activate_goal(no_action_goal.id));
+    CognitiveEnvironment no_action_environment;
+    no_action_environment.observe = [] {
+        return Event{0, 0, "no-action-world", "observation", {{"target", std::string("system")}}};
+    };
+    no_action_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event&, const Goal&) { return "target=system"; };
+    no_action_environment.capability_provider = [](const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{descriptor.id, [](const CapabilityExecutionRequest& request) {
+            return CapabilityExecutionResult::success(request.capability.id, "unused", "unused");
+        }};
+    };
+    no_action_environment.reward = [](const Event&, const ActionExecutionResult&, const Event&) {
+        return 0.0;
+    };
+    no_action_environment.terminal = [] { return false; };
+    auto no_action_config = config;
+    no_action_config.goal_id = no_action_goal.id;
+    no_action_config.capability_registry = restricted_registry;
+    no_action_config.capability_constraints = CapabilityConstraints{
+        CapabilityRisk::low, 1.0, 0.5, true};
+    CognitiveAgent no_action_agent(no_action_brain, std::move(no_action_environment),
+                                   no_action_config);
+    const auto no_action_training = no_action_agent.train(1, 1);
+    assert(no_action_training.completed_episodes == 0);
+    assert(no_action_training.failed_episodes == 1);
+    assert(no_action_training.error ==
+           "cognitive_training_episode_missing_verified_measured_outcome");
+    assert(no_action_brain.memory().by_kind("capability_execution").empty());
+    assert(no_action_brain.self_test().healthy());
+    std::filesystem::remove(no_action_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(no_action_journal.string() + ".meta", ignored);
+
     const auto failure_journal = std::filesystem::temp_directory_path() /
                                  "jarvis_capability_agent_failure.bin";
     std::filesystem::remove(failure_journal, ignored);
