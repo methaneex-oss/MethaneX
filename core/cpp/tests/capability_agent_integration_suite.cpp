@@ -22,6 +22,56 @@ int main() {
     const auto journal = std::filesystem::temp_directory_path() /
                          "jarvis_capability_agent_integration.bin";
     std::error_code ignored;
+
+    const auto failure_journal = std::filesystem::temp_directory_path() /
+                                 "jarvis_capability_agent_failure.bin";
+    std::filesystem::remove(failure_journal, ignored);
+    Brain failure_brain(failure_journal);
+    Goal failure_goal;
+    failure_goal.id = "capability-failure-goal";
+    failure_goal.description = "Verify failed capability execution is not counted as training";
+    failure_goal.priority = 0.8;
+    assert(failure_brain.create_goal(failure_goal));
+    assert(failure_brain.activate_goal(failure_goal.id));
+
+    CognitiveEnvironment failing_environment;
+    failing_environment.reset = [] {};
+    failing_environment.observe = [] {
+        return Event{0, 0, "capability-failure-world", "observation",
+                     {{"target", std::string("repository")}}};
+    };
+    failing_environment.capability_input = [](
+        const CapabilityDescriptor&, const Event&, const Goal&) {
+        return "target=repository";
+    };
+    failing_environment.capability_provider = [](const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [](const CapabilityExecutionRequest& request) {
+                return CapabilityExecutionResult{
+                    CapabilityExecutionStatus::failed, request.capability.id, {},
+                    "failure-provider", "deliberate_provider_failure"};
+            }};
+    };
+    failing_environment.reward = [](const Event&, const ActionExecutionResult&, const Event&) {
+        return 0.0;
+    };
+    failing_environment.terminal = [] { return false; };
+
+    auto failure_config = config;
+    failure_config.goal_id = failure_goal.id;
+    CognitiveAgent failing_agent(failure_brain, std::move(failing_environment), failure_config);
+    const auto failed_training = failing_agent.train(1, 1);
+    assert(failed_training.completed_episodes == 0);
+    assert(failed_training.failed_episodes == 1);
+    assert(failed_training.error == "capability_action_execution_not_verified");
+    assert(failure_brain.memory().by_kind("capability_execution").size() == 1);
+    assert(failure_brain.memory().by_kind("action_outcome").empty());
+    assert(failure_brain.self_test().healthy());
+    std::filesystem::remove(failure_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(failure_journal.string() + ".meta", ignored);
+
     std::filesystem::remove(journal, ignored);
     ignored.clear();
     std::filesystem::remove(journal.string() + ".meta", ignored);
