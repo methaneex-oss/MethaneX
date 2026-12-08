@@ -88,6 +88,8 @@ int main() {
     assert(std::get<std::int64_t>(events.front().data.at("status")) == static_cast<std::int64_t>(CapabilityExecutionStatus::succeeded));
     const auto started = brain.memory().by_kind("capability_execution_started");
     assert(started.size() == 1);
+    assert(std::get<std::string>(started.front().data.at("capability_id")) == capability.id);
+    assert(std::get<std::string>(started.front().data.at("provider")) == "repo.inspect");
     assert(std::get<std::int64_t>(events.front().data.at("intent_sequence")) ==
            static_cast<std::int64_t>(started.front().sequence));
     std::filesystem::remove(path, ec);
