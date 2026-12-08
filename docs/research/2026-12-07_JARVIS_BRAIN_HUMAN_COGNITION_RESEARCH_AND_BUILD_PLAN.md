@@ -1438,3 +1438,43 @@ Commits: source `b9617c3df2a81b95814334e0b754cf675da46040`; regression `10318d79
 Exact-head CI was triggered: Native Brain Build run `48029674007`; JARVIS Brain Tests `48029674064`; Brain CI `48029674073`; Brain ThreadSanitizer `48029673999`. All four were in progress at the time of this entry. No pass is claimed until all exact-head results are inspected.
 
 This is a bounded WorldState history-indexing correction. It does not establish complete event sourcing, timestamp monotonicity, event authenticity, duplicate-delivery idempotency, or causal learning.
+
+---
+
+## 8 December 2026 research update — human memory, control and continual learning
+
+This update supplements (and does not silently replace) the 7 December research baseline.
+
+### Human-brain findings relevant to engineering
+
+1. **Hippocampal prediction is not a single scalar confidence update.** A 2026 review of human hippocampal subregions discusses complementary candidate functions: CA3 pattern completion and memory-based prediction, CA1 responses to learned predictions and prediction violations, and dentate-gyrus pattern separation for distinguishing similar experiences. The review also notes that goal relevance changes prediction-match/error responses and that prediction errors can lead to either integration or separation. Engineering implication: JARVIS should not blindly overwrite a memory after every mismatch. It needs a context-sensitive decision between updating an existing representation and keeping a distinct competing episode/hypothesis. Source: https://pubmed.ncbi.nlm.nih.gov/42421586/
+
+2. **Memory is distributed and transforms over time.** A 2026 review of hippocampal–cortical circuits describes interactions among hippocampus, entorhinal cortex and neocortex supporting episodic memory, spatial learning and transformation of experience into abstract concepts. A 2025 review of engrams examines encoding, consolidation, retrieval and forgetting across hippocampus, retrosplenial cortex, medial prefrontal cortex and anterior thalamic nuclei. Engineering implication: separate raw episode retention from abstraction/consolidation; preserve provenance links from semantic summaries back to episodes. Sources: https://journals.sagepub.com/doi/10.1177/10738584261469147 and https://onlinelibrary.wiley.com/doi/full/10.1002/hipo.70032
+
+3. **Replay is a plausible offline-learning mechanism, not merely a storage operation.** A 2025 Annual Review describes human replay and sharp-wave ripples as mechanisms associated with prioritising experiences, offline learning, hypothetical solution generation and factorising structural representations for generalisation. Engineering implication: JARVIS can implement an explicit, bounded replay/consolidation job over recorded episodes, but must evaluate whether it improves held-out future decisions; it must not claim biological equivalence. Source: https://www.annualreviews.org/content/journals/10.1146/annurev-neuro-112723-024516
+
+4. **Executive control includes suppressing thought/retrieval, not only selecting actions.** A 2025 Nature Reviews Neuroscience review discusses inhibitory control and the right lateral prefrontal cortex, with special attention to stopping memory retrieval. Engineering implication: attention and cognitive control should include suppression/deprioritisation of irrelevant or unsafe recalled content, not simply ranking candidate memories. Source: https://www.nature.com/articles/s41583-025-00929-y
+
+5. **Goal context must persist while remaining switchable.** A 2026 human intracranial study reports different temporal coding properties in hippocampus and medial frontal cortex during minute-scale task context: the hippocampus showed temporally dynamic context coding, while medial frontal cortex showed slower decorrelation supporting cross-time generalisation; inferred latent context changed the coding pattern. Engineering implication: distinguish short-lived episode context from longer-lived task/goal context, and test both context maintenance and context switching. Source: https://www.nature.com/articles/s41562-026-02537-x
+
+6. **Working-memory capacity should not be equated with cognitive control.** Recent review evidence argues that attention control—goal maintenance, interference management and inhibition—may explain substantial portions of performance often attributed to storage capacity, with effects varying by task. Engineering implication: evaluate goal maintenance, interference resistance and retrieval inhibition separately from the number of facts held in a buffer. Source: https://pubmed.ncbi.nlm.nih.gov/41745208/
+
+### AI continual-learning findings
+
+A 2026 systematic review covering 189 peer-reviewed papers (2010–2025) emphasises catastrophic forgetting, stability–plasticity trade-offs and structural/functional causes of forgetting. A 2026 TPAMI roadmap for lifelong learning in LLM-based agents organises the problem around perception, memory and action, and highlights long-term adaptation and evaluation. Engineering implication: JARVIS must measure both positive transfer and regressions on prior tasks; a new memory or adaptation metric increasing is not sufficient evidence of learning. Every learning change should be tested against a retained regression suite and a held-out transfer set.
+
+Sources:
+- https://www.sciencedirect.com/science/article/pii/S0893608025011074
+- https://pubmed.ncbi.nlm.nih.gov/41489969/
+
+### Engineering consequences for the Brain
+
+The immediate implementation priorities remain:
+- context-indexed episodic memory with traceable semantic abstraction;
+- explicit contradiction handling that can preserve alternatives instead of forced overwrite;
+- prediction-error processing that distinguishes novelty, noise, context shift and genuine model failure;
+- bounded replay/consolidation with pre/post evaluation;
+- separate measures for goal maintenance, interference control, inhibition and working-memory load;
+- continual-learning regression and transfer benchmarks.
+
+These are engineering hypotheses derived from neuroscience and AI research, not claims that software modules should mimic specific neural circuits one-to-one. The research does not establish that a single brain-inspired architecture is optimal, nor does it imply machine consciousness.
