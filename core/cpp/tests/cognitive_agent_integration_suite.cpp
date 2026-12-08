@@ -148,8 +148,8 @@ int main() {
     assert(second_episode.steps.front().execution.has_value());
     assert(second_episode.steps.front().execution->action.name == "turn_off_fan");
 
-    const auto outcomes = brain.memory().by_kind("action_outcome");
-    assert(outcomes.size() == 2);
+    const auto action_outcomes = brain.memory().by_kind("action_outcome");
+    assert(action_outcomes.size() == 2);
     const auto health = brain.self_test();
     assert(health.healthy());
 
