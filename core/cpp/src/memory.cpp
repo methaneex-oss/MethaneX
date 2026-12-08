@@ -1,4 +1,5 @@
 #include "jarvis/core/memory.hpp"
+#include "memory_journal_lock.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -8,6 +9,7 @@
 #include <limits>
 #include <mutex>
 #include <utility>
+#include <system_error>
 
 namespace jarvis::core {
 namespace {
@@ -112,26 +114,51 @@ Memory::Memory(std::size_t working_limit, std::filesystem::path journal_path)
     : working_limit_(std::max<std::size_t>(1, working_limit)),
       journal_path_(std::move(journal_path)),
       metadata_path_(journal_path_.string() + ".meta") {
-    load();
-    load_metadata();
+    try {
+        detail::JournalFileLock disk_lock(journal_path_);
+        std::unique_lock lock(mutex_);
+        if (load_unlocked()) load_metadata_unlocked();
+    } catch (const std::system_error&) {
+        // Keep construction non-throwing for Brain's fail-closed persistence
+        // path. Mutations retry lock acquisition and return failure if blocked.
+    }
 }
 
 std::uint64_t Memory::append(Event event) {
     std::unique_lock lock(mutex_);
-    if (event.sequence == 0 || event.sequence < next_sequence_) event.sequence = next_sequence_;
-    const auto assigned_sequence = event.sequence;
-    if (assigned_sequence == std::numeric_limits<std::uint64_t>::max()) return 0;
-    if (!persist(event)) return 0;
-    metadata_.push_back(MemoryRecord{event, tier_of_unlocked(event), default_salience(event), default_confidence(event)});
-    continuity_.push_back(std::move(event));
-    next_sequence_ = assigned_sequence + 1;
-    return assigned_sequence;
+    try {
+        detail::JournalFileLock disk_lock(journal_path_);
+        if (!refresh_journal_unlocked()) return 0;
+        if (event.sequence == 0 || event.sequence < next_sequence_) event.sequence = next_sequence_;
+        const auto assigned_sequence = event.sequence;
+        if (assigned_sequence == std::numeric_limits<std::uint64_t>::max()) return 0;
+        if (!persist(event)) return 0;
+        std::error_code size_error;
+        journal_size_ = std::filesystem::file_size(journal_path_, size_error);
+        if (size_error) journal_size_ = std::numeric_limits<std::uintmax_t>::max();
+        metadata_.push_back(MemoryRecord{event, tier_of_unlocked(event), default_salience(event), default_confidence(event)});
+        continuity_.push_back(std::move(event));
+        next_sequence_ = assigned_sequence + 1;
+        return assigned_sequence;
+    } catch (const std::system_error&) {
+        return 0;
+    }
 }
 
-void Memory::load() {
-    std::unique_lock lock(mutex_);
+bool Memory::load_unlocked() {
+    continuity_.clear();
+    metadata_.clear();
+    learned_tiers_.clear();
+    next_sequence_ = 1;
+    journal_size_ = 0;
+
+    std::error_code error;
+    const bool journal_exists = std::filesystem::exists(journal_path_, error);
+    if (error) return false;
+    if (!journal_exists) return true;
+
     std::ifstream in(journal_path_, std::ios::binary);
-    if (!in) return;
+    if (!in) return false;
     std::uintmax_t valid_end = 0;
     Event event;
     std::uint64_t previous_sequence = 0;
@@ -152,13 +179,70 @@ void Memory::load() {
         event = Event{};
     }
     in.close();
-    std::error_code error;
     const auto file_size = std::filesystem::file_size(journal_path_, error);
-    if (!error && file_size > valid_end) std::filesystem::resize_file(journal_path_, valid_end, error);
+    if (error) return false;
+    if (file_size > valid_end) {
+        std::filesystem::resize_file(journal_path_, valid_end, error);
+        if (error) return false;
+    }
+    journal_size_ = std::min(file_size, valid_end);
+    return true;
 }
 
-void Memory::load_metadata() {
-    std::unique_lock lock(mutex_);
+bool Memory::refresh_journal_unlocked() {
+    std::error_code error;
+    const bool journal_exists = std::filesystem::exists(journal_path_, error);
+    if (error) return false;
+    if (!journal_exists) {
+        if (journal_size_ != 0) {
+            if (!load_unlocked()) return false;
+            load_metadata_unlocked();
+        }
+        return true;
+    }
+
+    const auto current_size = std::filesystem::file_size(journal_path_, error);
+    if (error) return false;
+    if (current_size < journal_size_) {
+        if (!load_unlocked()) return false;
+        load_metadata_unlocked();
+        return true;
+    }
+    if (current_size == journal_size_) return true;
+
+    std::ifstream in(journal_path_, std::ios::binary);
+    if (!in) return false;
+    in.seekg(static_cast<std::streamoff>(journal_size_));
+    if (!in) return false;
+
+    std::uintmax_t valid_end = journal_size_;
+    std::uint64_t previous_sequence = continuity_.empty() ? 0 : continuity_.back().sequence;
+    while (valid_end < current_size) {
+        Event event;
+        if (!read_event(in, event)) break;
+        const auto position = in.tellg();
+        if (position < 0) break;
+        if (event.sequence == 0 || (previous_sequence != 0 && event.sequence <= previous_sequence)) break;
+        previous_sequence = event.sequence;
+        valid_end = static_cast<std::uintmax_t>(position);
+        metadata_.push_back(MemoryRecord{event, MemoryTier::Episodic, default_salience(event), default_confidence(event)});
+        continuity_.push_back(std::move(event));
+        if (previous_sequence == std::numeric_limits<std::uint64_t>::max()) {
+            next_sequence_ = previous_sequence;
+            break;
+        }
+        next_sequence_ = std::max(next_sequence_, previous_sequence + 1);
+    }
+    in.close();
+    journal_size_ = valid_end;
+    if (current_size > valid_end) {
+        std::filesystem::resize_file(journal_path_, valid_end, error);
+        if (error) return false;
+    }
+    return true;
+}
+
+void Memory::load_metadata_unlocked() {
     std::ifstream in(metadata_path_, std::ios::binary);
     if (!in) return;
 
@@ -185,7 +269,13 @@ void Memory::load_metadata() {
         record.tier = tier;
         record.salience = salience;
         record.confidence = confidence;
-        learned_tiers_[record.event.kind][tier_index(tier)] += 1.0;
+        // Default metadata is not evidence of learned tier feedback. Count a
+        // record only when its persisted metadata differs from event defaults.
+        if (tier != MemoryTier::Episodic ||
+            salience != default_salience(record.event) ||
+            confidence != default_confidence(record.event)) {
+            learned_tiers_[record.event.kind][tier_index(tier)] += 1.0;
+        }
     }
 }
 
@@ -353,40 +443,54 @@ std::vector<MemoryRecord> Memory::salient(std::size_t limit, MemoryTier tier) co
 
 bool Memory::promote(std::uint64_t sequence, MemoryTier tier, double salience, double confidence) {
     std::unique_lock lock(mutex_);
-    const auto it = std::find_if(metadata_.begin(), metadata_.end(), [sequence](const MemoryRecord& r) { return r.event.sequence == sequence; });
-    if (it == metadata_.end()) return false;
+    try {
+        detail::JournalFileLock disk_lock(journal_path_);
+        if (!load_unlocked()) return false;
+        load_metadata_unlocked();
+        const auto it = std::find_if(metadata_.begin(), metadata_.end(), [sequence](const MemoryRecord& r) { return r.event.sequence == sequence; });
+        if (it == metadata_.end()) return false;
 
-    const auto previous_tier = it->tier;
-    const auto previous_salience = it->salience;
-    const auto previous_confidence = it->confidence;
-    const auto previous_learned = learned_tiers_;
+        const auto previous_tier = it->tier;
+        const auto previous_salience = it->salience;
+        const auto previous_confidence = it->confidence;
+        const auto previous_learned = learned_tiers_;
 
-    it->tier = tier;
-    it->salience = std::clamp(salience, 0.0, 1.0);
-    it->confidence = std::clamp(confidence, 0.0, 1.0);
-    learned_tiers_[it->event.kind][tier_index(tier)] += 1.0;
+        it->tier = tier;
+        it->salience = std::clamp(salience, 0.0, 1.0);
+        it->confidence = std::clamp(confidence, 0.0, 1.0);
+        learned_tiers_[it->event.kind][tier_index(tier)] += 1.0;
 
-    if (persist_metadata_snapshot()) return true;
+        if (persist_metadata_snapshot()) return true;
 
-    it->tier = previous_tier;
-    it->salience = previous_salience;
-    it->confidence = previous_confidence;
-    learned_tiers_ = previous_learned;
-    return false;
+        it->tier = previous_tier;
+        it->salience = previous_salience;
+        it->confidence = previous_confidence;
+        learned_tiers_ = previous_learned;
+        return false;
+    } catch (const std::system_error&) {
+        return false;
+    }
 }
 
 bool Memory::forget_working(std::size_t keep) {
     std::unique_lock lock(mutex_);
-    std::vector<MemoryRecord*> working;
-    for (auto& record : metadata_) if (record.tier == MemoryTier::Working) working.push_back(&record);
-    if (working.size() <= keep) return true;
-    std::sort(working.begin(), working.end(), [](const MemoryRecord* a, const MemoryRecord* b) { return a->event.sequence < b->event.sequence; });
-    const auto remove_count = working.size() - keep;
-    const auto previous = metadata_;
-    for (std::size_t i = 0; i < remove_count; ++i) working[i]->tier = MemoryTier::Episodic;
-    if (persist_metadata_snapshot()) return true;
-    metadata_ = previous;
-    return false;
+    try {
+        detail::JournalFileLock disk_lock(journal_path_);
+        if (!load_unlocked()) return false;
+        load_metadata_unlocked();
+        std::vector<MemoryRecord*> working;
+        for (auto& record : metadata_) if (record.tier == MemoryTier::Working) working.push_back(&record);
+        if (working.size() <= keep) return true;
+        std::sort(working.begin(), working.end(), [](const MemoryRecord* a, const MemoryRecord* b) { return a->event.sequence < b->event.sequence; });
+        const auto remove_count = working.size() - keep;
+        const auto previous = metadata_;
+        for (std::size_t i = 0; i < remove_count; ++i) working[i]->tier = MemoryTier::Episodic;
+        if (persist_metadata_snapshot()) return true;
+        metadata_ = previous;
+        return false;
+    } catch (const std::system_error&) {
+        return false;
+    }
 }
 
 std::vector<Event> Memory::all() const { std::shared_lock lock(mutex_); return continuity_; }

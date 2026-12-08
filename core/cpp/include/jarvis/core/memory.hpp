@@ -60,8 +60,9 @@ public:
 
 private:
     MemoryTier tier_of_unlocked(const Event& event) const noexcept;
-    void load();
-    void load_metadata();
+    bool load_unlocked();
+    bool refresh_journal_unlocked();
+    void load_metadata_unlocked();
     bool persist(const Event& event) const;
     bool persist_metadata(const MemoryRecord& record) const;
     bool persist_metadata_snapshot() const;
@@ -74,6 +75,7 @@ private:
     std::vector<MemoryRecord> metadata_;
     std::size_t working_limit_;
     std::uint64_t next_sequence_{1};
+    std::uintmax_t journal_size_{0};
     std::filesystem::path journal_path_;
     std::filesystem::path metadata_path_;
     std::unordered_map<std::string, std::array<double, 4>> learned_tiers_;
