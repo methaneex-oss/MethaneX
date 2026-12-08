@@ -1,0 +1,109 @@
+#include "jarvis/core/memory.hpp"
+
+#include <algorithm>
+#include <atomic>
+#include <cassert>
+#include <cstdint>
+#include <filesystem>
+#include <mutex>
+#include <thread>
+#include <utility>
+#include <vector>
+#include <system_error>
+
+using namespace jarvis::core;
+
+int main() {
+    constexpr std::size_t writer_count = 8;
+    constexpr std::size_t events_per_writer = 250;
+    constexpr std::size_t expected = writer_count * events_per_writer;
+
+    const auto journal = std::filesystem::temp_directory_path() /
+                         "jarvis_memory_concurrency_stress.bin";
+    std::error_code ignored;
+    std::filesystem::remove(journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(journal.string() + ".meta", ignored);
+
+    {
+        Memory memory(64, journal);
+        std::atomic<bool> start{false};
+        std::atomic<bool> writers_done{false};
+        std::atomic<std::size_t> reader_observations{0};
+        std::mutex sequences_mutex;
+        std::vector<std::uint64_t> sequences;
+        sequences.reserve(expected);
+
+        std::vector<std::thread> readers;
+        for (std::size_t reader = 0; reader < 4; ++reader) {
+            readers.emplace_back([&] {
+                while (!start.load(std::memory_order_acquire)) std::this_thread::yield();
+                do {
+                    const auto current_size = memory.size();
+                    const auto tail = memory.recent(16);
+                    const auto outcomes = memory.by_kind("concurrent_outcome");
+                    assert(tail.size() <= 16);
+                    assert(outcomes.size() <= current_size);
+                    (void)memory.latest();
+                    reader_observations.fetch_add(1, std::memory_order_relaxed);
+                } while (!writers_done.load(std::memory_order_acquire));
+            });
+        }
+
+        std::vector<std::thread> writers;
+        for (std::size_t writer = 0; writer < writer_count; ++writer) {
+            writers.emplace_back([&, writer] {
+                while (!start.load(std::memory_order_acquire)) std::this_thread::yield();
+                std::vector<std::uint64_t> local;
+                local.reserve(events_per_writer);
+                for (std::size_t i = 0; i < events_per_writer; ++i) {
+                    Event event{0, static_cast<std::int64_t>(writer * events_per_writer + i + 1),
+                                "concurrency-stress", "concurrent_outcome",
+                                {{"writer", static_cast<std::int64_t>(writer)},
+                                 {"ordinal", static_cast<std::int64_t>(i)}}};
+                    const auto sequence = memory.append(std::move(event));
+                    assert(sequence != 0);
+                    local.push_back(sequence);
+                }
+                std::lock_guard lock(sequences_mutex);
+                sequences.insert(sequences.end(), local.begin(), local.end());
+            });
+        }
+
+        start.store(true, std::memory_order_release);
+        for (auto& writer : writers) writer.join();
+        writers_done.store(true, std::memory_order_release);
+        for (auto& reader : readers) reader.join();
+
+        assert(reader_observations.load(std::memory_order_relaxed) > 0);
+        assert(memory.size() == expected);
+        assert(memory.next_sequence() == expected + 1);
+        assert(sequences.size() == expected);
+        std::sort(sequences.begin(), sequences.end());
+        for (std::size_t i = 0; i < expected; ++i) {
+            assert(sequences[i] == i + 1);
+        }
+
+        const auto all = memory.all();
+        assert(all.size() == expected);
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            assert(all[i].sequence == i + 1);
+        }
+    }
+
+    {
+        Memory reopened(64, journal);
+        assert(reopened.size() == expected);
+        assert(reopened.next_sequence() == expected + 1);
+        const auto all = reopened.all();
+        assert(all.size() == expected);
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            assert(all[i].sequence == i + 1);
+        }
+    }
+
+    std::filesystem::remove(journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(journal.string() + ".meta", ignored);
+    return 0;
+}
