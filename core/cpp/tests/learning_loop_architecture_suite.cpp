@@ -58,5 +58,16 @@ int main() {
     assert(metric != nullptr);
     assert(metric->mean_error >= 0.0 && metric->mean_error <= 1.0);
 
+    // Numeric state variables retain their native units. A temperature-like
+    // prediction of 30 followed by 35 must not be silently clipped to 1.
+    AdaptationModel physical_units;
+    const auto physical = physical_units.observe("temperature", 30.0, 35.0);
+    assert(physical.observations == 1);
+    assert(std::abs(physical.estimate - 35.0) < 1e-9);
+    assert(std::abs(physical.mean_error - (5.0 / 35.0)) < 1e-9);
+    assert(std::abs(normalized_prediction_error(-100.0, -90.0) - 0.1) < 1e-9);
+    assert(normalized_prediction_error(-1e308, 1e308) == 1.0);
+    assert(std::isfinite(physical_units.confidence("temperature")));
+
     return 0;
 }
