@@ -124,41 +124,38 @@ int main() {
     std::filesystem::remove(metadata_journal.string() + ".lock", ignored);
     ignored.clear();
 
-    // Exclusive ownership prevents two independently constructed instances
-    // from loading the same next_sequence and appending duplicate sequence IDs.
+    // Two independent instances may coexist, but every mutation reloads the
+    // latest journal under the OS lock before allocating a sequence or snapshot.
     const auto ownership_journal = root / "jarvis_memory_exclusive_ownership.bin";
     const auto ownership_lock = std::filesystem::path(ownership_journal.string() + ".lock");
     std::filesystem::remove(ownership_journal, ignored);
     ignored.clear();
     std::filesystem::remove(ownership_lock, ignored);
     {
-        Memory owner(32, ownership_journal);
+        const auto alias_path = ownership_journal.parent_path() / "." / ownership_journal.filename();
+        Memory first_owner(32, ownership_journal);
+        Memory stale_owner(32, alias_path);
         Event first{0, 10, "ownership-test", "action_outcome",
                     {{"action", std::string("first")}, {"reward", 1.0}}};
-        assert(owner.append(first) == 1);
-        bool rejected = false;
-        try {
-            const auto alias_path = ownership_journal.parent_path() / "." / ownership_journal.filename();
-            Memory competing(32, alias_path);
-        } catch (const std::system_error&) {
-            rejected = true;
-        }
-        assert(rejected);
-        assert(owner.size() == 1);
-    }
-    {
-        Memory next_owner(32, ownership_journal);
         Event second{0, 11, "ownership-test", "action_outcome",
                      {{"action", std::string("second")}, {"reward", 0.5}}};
-        assert(next_owner.append(second) == 2);
+        Event third{0, 12, "ownership-test", "action_outcome",
+                    {{"action", std::string("third")}, {"reward", 0.25}}};
+        assert(first_owner.append(first) == 1);
+        // stale_owner was constructed before the first append and still has
+        // an empty local snapshot; it must reload under lock and allocate 2.
+        assert(stale_owner.append(second) == 2);
+        // The first instance is stale now too and must allocate 3, not 2.
+        assert(first_owner.append(third) == 3);
     }
     {
         Memory reopened(32, ownership_journal);
         const auto events = reopened.all();
-        assert(events.size() == 2);
+        assert(events.size() == 3);
         assert(events[0].sequence == 1);
         assert(events[1].sequence == 2);
-        assert(reopened.next_sequence() == 3);
+        assert(events[2].sequence == 3);
+        assert(reopened.next_sequence() == 4);
     }
     std::filesystem::remove(ownership_journal, ignored);
     ignored.clear();
