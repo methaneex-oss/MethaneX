@@ -46,7 +46,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
         input.candidate_actions = environment_.available_actions
             ? environment_.available_actions() : std::vector<CandidateAction>{};
 
-        if (capability_path_ready) {
+        if (config_.capability_registry) {
             const auto registered = config_.capability_registry->discover(
                 CapabilityAvailability::unavailable);
             std::unordered_set<std::string> registered_ids;
