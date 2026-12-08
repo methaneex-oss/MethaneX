@@ -45,6 +45,31 @@ int main() {
         assert(memory.size() == 1);
     }
 
+    // A second independent instance must fail closed while the first owns
+    // the journal. Kernel locks are released automatically after process exit,
+    // so no stale lock-file deletion protocol is needed.
+    {
+        Memory owner(32, journal);
+        assert(owner.storage_available());
+        Memory contender(32, journal);
+        assert(!contender.storage_available());
+        Event rejected{0, 25, "cross-instance", "action_outcome",
+                       {{"action", std::string("must_not_append")}, {"reward", 1.0}}};
+        assert(contender.append(rejected) == 0);
+        assert(contender.size() == 0);
+        Event accepted{0, 26, "cross-instance", "action_outcome",
+                       {{"action", std::string("owner_append")}, {"reward", 1.0}}};
+        assert(owner.append(accepted) == 2);
+    }
+    {
+        Memory reopened_after_owner(32, journal);
+        assert(reopened_after_owner.storage_available());
+        assert(reopened_after_owner.size() == 2);
+        assert(reopened_after_owner.next_sequence() == 3);
+        assert(reopened_after_owner.all()[0].sequence == 1);
+        assert(reopened_after_owner.all()[1].sequence == 2);
+    }
+
     // Inject a torn trailing record. Recovery must retain the valid prefix,
     // truncate the invalid tail, and permit a subsequent append.
     const auto valid_size = std::filesystem::file_size(journal);
