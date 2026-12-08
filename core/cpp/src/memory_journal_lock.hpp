@@ -47,9 +47,21 @@ public:
         }
         overlapped_ = overlapped;
 #else
-        descriptor_ = ::open(lock_path.c_str(), O_CREAT | O_RDWR, 0600);
+        int open_flags = O_CREAT | O_RDWR;
+#ifdef O_CLOEXEC
+        open_flags |= O_CLOEXEC;
+#endif
+        descriptor_ = ::open(lock_path.c_str(), open_flags, 0600);
         if (descriptor_ < 0)
             throw std::system_error(errno, std::generic_category(), "cannot open memory journal lock");
+#ifndef O_CLOEXEC
+        if (::fcntl(descriptor_, F_SETFD, FD_CLOEXEC) != 0) {
+            const int code = errno;
+            ::close(descriptor_);
+            descriptor_ = -1;
+            throw std::system_error(code, std::generic_category(), "cannot protect memory journal lock descriptor");
+        }
+#endif
         if (::flock(descriptor_, LOCK_EX) != 0) {
             const int code = errno;
             ::close(descriptor_);
