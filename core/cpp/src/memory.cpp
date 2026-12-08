@@ -8,6 +8,20 @@
 #include <limits>
 #include <mutex>
 #include <utility>
+#include <stdexcept>
+#include <system_error>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
 
 namespace jarvis::core {
 namespace {
@@ -108,13 +122,81 @@ bool read_metadata_record(std::istream& in, std::uint64_t& sequence, MemoryTier&
 
 } // namespace
 
+class Memory::JournalLock {
+public:
+    explicit JournalLock(const std::filesystem::path& journal_path) {
+        const auto lock_path = std::filesystem::path(journal_path.string() + ".lock");
+        std::error_code error;
+        if (!lock_path.parent_path().empty())
+            std::filesystem::create_directories(lock_path.parent_path(), error);
+        if (error) throw std::system_error(error, "cannot create memory journal lock directory");
+#ifdef _WIN32
+        handle_ = CreateFileW(lock_path.c_str(), GENERIC_READ | GENERIC_WRITE,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle_ == INVALID_HANDLE_VALUE)
+            throw std::system_error(static_cast<int>(GetLastError()), std::system_category(),
+                                    "cannot open memory journal lock");
+        OVERLAPPED overlapped{};
+        if (!LockFileEx(handle_, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                        0, MAXDWORD, MAXDWORD, &overlapped)) {
+            const auto code = GetLastError();
+            CloseHandle(handle_);
+            handle_ = INVALID_HANDLE_VALUE;
+            throw std::system_error(static_cast<int>(code), std::system_category(),
+                                    "memory journal is already owned or cannot be locked");
+        }
+        overlapped_ = overlapped;
+#else
+        descriptor_ = ::open(lock_path.c_str(), O_CREAT | O_RDWR, 0600);
+        if (descriptor_ < 0)
+            throw std::system_error(errno, std::generic_category(), "cannot open memory journal lock");
+        if (::flock(descriptor_, LOCK_EX | LOCK_NB) != 0) {
+            const int code = errno;
+            ::close(descriptor_);
+            descriptor_ = -1;
+            throw std::system_error(code, std::generic_category(),
+                                    "memory journal is already owned or cannot be locked");
+        }
+#endif
+    }
+
+    ~JournalLock() {
+#ifdef _WIN32
+        if (handle_ != INVALID_HANDLE_VALUE) {
+            UnlockFileEx(handle_, 0, MAXDWORD, MAXDWORD, &overlapped_);
+            CloseHandle(handle_);
+        }
+#else
+        if (descriptor_ >= 0) {
+            ::flock(descriptor_, LOCK_UN);
+            ::close(descriptor_);
+        }
+#endif
+    }
+
+    JournalLock(const JournalLock&) = delete;
+    JournalLock& operator=(const JournalLock&) = delete;
+
+private:
+#ifdef _WIN32
+    HANDLE handle_{INVALID_HANDLE_VALUE};
+    OVERLAPPED overlapped_{};
+#else
+    int descriptor_{-1};
+#endif
+};
+
 Memory::Memory(std::size_t working_limit, std::filesystem::path journal_path)
     : working_limit_(std::max<std::size_t>(1, working_limit)),
       journal_path_(std::move(journal_path)),
-      metadata_path_(journal_path_.string() + ".meta") {
+      metadata_path_(journal_path_.string() + ".meta"),
+      journal_lock_(std::make_unique<JournalLock>(journal_path_)) {
     load();
     load_metadata();
 }
+
+Memory::~Memory() = default;
 
 std::uint64_t Memory::append(Event event) {
     std::unique_lock lock(mutex_);
