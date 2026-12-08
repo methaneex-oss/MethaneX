@@ -124,7 +124,11 @@ struct Memory::JournalLock {
         if (!journal.parent_path().empty())
             std::filesystem::create_directories(journal.parent_path(), error);
         if (error) return;
-        const auto lock_path = journal.string() + ".lock";
+        // Resolve existing symlink components so equivalent paths in the same
+        // filesystem namespace converge on one persistent lock-file name.
+        const auto canonical_journal = std::filesystem::weakly_canonical(journal, error);
+        if (error || canonical_journal.empty()) return;
+        const auto lock_path = canonical_journal.string() + ".lock";
 #ifdef _WIN32
         HANDLE handle = CreateFileW(std::filesystem::path(lock_path).c_str(),
             GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
