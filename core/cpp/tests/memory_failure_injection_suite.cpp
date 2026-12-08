@@ -128,6 +128,50 @@ int main() {
     std::filesystem::remove(metadata_journal.string() + ".lock", ignored);
     ignored.clear();
 
+    // A snapshot stores one final metadata state per sequence. Repeated
+    // promotions must therefore produce the same learned-tier decision before
+    // and after restart, rather than accumulating phantom historical counts.
+    const auto repeated_promotion_journal =
+        root / "jarvis_memory_repeated_promotion_replay.bin";
+    const auto repeated_promotion_metadata =
+        std::filesystem::path(repeated_promotion_journal.string() + ".meta");
+    const auto repeated_promotion_lock =
+        std::filesystem::path(repeated_promotion_journal.string() + ".lock");
+    std::filesystem::remove(repeated_promotion_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(repeated_promotion_metadata, ignored);
+    ignored.clear();
+    std::filesystem::remove(repeated_promotion_lock, ignored);
+    {
+        Memory memory(32, repeated_promotion_journal);
+        Event event{0, 11, "promotion-replay", "same_kind",
+                    {{"salience", 0.5}, {"reliability", 0.5}}};
+        assert(memory.append(event) == 1);
+        assert(memory.promote(1, MemoryTier::Semantic, 0.8, 0.8));
+        assert(memory.tier_of(event) == MemoryTier::Semantic);
+        assert(memory.promote(1, MemoryTier::Procedural, 0.9, 0.9));
+        assert(memory.tier_of(event) == MemoryTier::Procedural);
+    }
+    {
+        Memory reopened(32, repeated_promotion_journal);
+        Event event{0, 12, "promotion-replay", "same_kind",
+                    {{"salience", 0.5}, {"reliability", 0.5}}};
+        assert(reopened.tier_of(event) == MemoryTier::Procedural);
+        const auto semantic = reopened.salient(4, MemoryTier::Semantic);
+        const auto procedural = reopened.salient(4, MemoryTier::Procedural);
+        assert(semantic.empty());
+        assert(procedural.size() == 1);
+        assert(procedural.front().event.sequence == 1);
+        assert(procedural.front().salience == 0.9);
+        assert(procedural.front().confidence == 0.9);
+    }
+    std::filesystem::remove(repeated_promotion_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(repeated_promotion_metadata, ignored);
+    ignored.clear();
+    std::filesystem::remove(repeated_promotion_lock, ignored);
+    ignored.clear();
+
     // Two independent instances may coexist, but every mutation reloads the
     // latest journal under the OS lock before allocating a sequence or snapshot.
     const auto ownership_journal = root / "jarvis_memory_exclusive_ownership.bin";
