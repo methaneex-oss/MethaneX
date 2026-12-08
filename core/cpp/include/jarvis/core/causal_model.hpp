@@ -3,8 +3,10 @@
 #include "cognition.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <utility>
+#include <unordered_map>
 #include <vector>
 
 namespace jarvis::core {
@@ -34,7 +36,14 @@ public:
     SimulationResult simulate(const std::vector<Belief>& assumptions, std::size_t horizon = 2) const;
 
 private:
+    struct NumericScale {
+        // A bounded rolling sample supports robust bandwidth estimation without
+        // allowing a single extreme observation to inflate numeric similarity.
+        std::vector<double> samples;
+    };
+
     std::vector<CausalLink> links_;
+    std::unordered_map<std::string, NumericScale> numeric_scales_;
 };
 
 } // namespace jarvis::core

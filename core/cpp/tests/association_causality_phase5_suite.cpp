@@ -201,6 +201,110 @@ int main() {
     assert(std::get<bool>(string_signal->value));
     assert(!std::get<bool>(bool_signal->value));
 
+    // Numeric contexts generalize through a bandwidth learned from observed
+    // prior-state variation. The held-out value 21 is near 20 and 22, while a
+    // distant value remains outside the learned support.
+    CausalModel numeric_generalization;
+    const std::vector<Belief> numeric_20_before{
+        {"temperature", 20.0, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> numeric_20_after{
+        {"temperature", 20.0, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> numeric_22_before{
+        {"temperature", 22.0, 0.9, 1, 3}, {"fan", false, 0.9, 1, 3}};
+    const std::vector<Belief> numeric_22_after{
+        {"temperature", 22.0, 0.9, 2, 4}, {"fan", true, 0.9, 2, 4}};
+    const std::vector<Belief> numeric_24_before{
+        {"temperature", 24.0, 0.9, 1, 5}, {"fan", false, 0.9, 1, 5}};
+    const std::vector<Belief> numeric_24_after{
+        {"temperature", 24.0, 0.9, 2, 6}, {"fan", true, 0.9, 2, 6}};
+    numeric_generalization.observe_transition(numeric_20_before, numeric_20_after);
+    numeric_generalization.observe_transition(numeric_22_before, numeric_22_after);
+    numeric_generalization.observe_transition(numeric_24_before, numeric_24_after);
+    const auto held_out = numeric_generalization.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 7}}, 1);
+    const auto held_out_fan = std::find_if(
+        held_out.predictions.begin(), held_out.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+    assert(held_out_fan != held_out.predictions.end());
+    assert(std::get<bool>(held_out_fan->value));
+    assert(held_out_fan->confidence >= 0.5);
+
+    const auto distant = numeric_generalization.simulate(
+        {Belief{"temperature", 40.0, 0.9, 1, 8}}, 1);
+    assert(std::none_of(distant.predictions.begin(), distant.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
+    CausalModel constant_scale;
+    constant_scale.observe_transition(numeric_20_before, numeric_20_after);
+    constant_scale.observe_transition(numeric_20_before, numeric_20_after);
+    const auto unsupported_neighbour = constant_scale.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 8}}, 1);
+    assert(std::none_of(unsupported_neighbour.predictions.begin(),
+                        unsupported_neighbour.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
+    // Numeric storage types remain distinct; an integer scale must not be used
+    // to generalize a floating-point observation.
+    // One extreme numeric observation must not inflate a Gaussian bandwidth
+    // enough to make unrelated held-out contexts look familiar.
+    CausalModel outlier_resistant;
+    const auto add_numeric_transition = [&](double temperature, std::uint64_t sequence) {
+        outlier_resistant.observe_transition(
+            {Belief{"temperature", temperature, 0.9, 1, sequence},
+             Belief{"fan", false, 0.9, 1, sequence}},
+            {Belief{"temperature", temperature, 0.9, 2, sequence + 1},
+             Belief{"fan", true, 0.9, 2, sequence + 1}});
+    };
+    add_numeric_transition(20.0, 1);
+    add_numeric_transition(22.0, 3);
+    add_numeric_transition(24.0, 5);
+    add_numeric_transition(1000.0, 7);
+    const auto nearby_after_outlier = outlier_resistant.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 9}}, 1);
+    assert(std::any_of(nearby_after_outlier.predictions.begin(),
+                       nearby_after_outlier.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+    const auto distant_after_outlier = outlier_resistant.simulate(
+        {Belief{"temperature", 200.0, 0.9, 1, 10}}, 1);
+    assert(std::none_of(distant_after_outlier.predictions.begin(),
+                        distant_after_outlier.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
+    CausalModel integer_scale;
+    const std::vector<Belief> integer_before{
+        {"temperature", std::int64_t{20}, 0.9, 1, 1}, {"fan", false, 0.9, 1, 1}};
+    const std::vector<Belief> integer_after{
+        {"temperature", std::int64_t{20}, 0.9, 2, 2}, {"fan", true, 0.9, 2, 2}};
+    const std::vector<Belief> integer_before_2{
+        {"temperature", std::int64_t{22}, 0.9, 1, 3}, {"fan", false, 0.9, 1, 3}};
+    const std::vector<Belief> integer_after_2{
+        {"temperature", std::int64_t{22}, 0.9, 2, 4}, {"fan", true, 0.9, 2, 4}};
+    integer_scale.observe_transition(integer_before, integer_after);
+    integer_scale.observe_transition(integer_before_2, integer_after_2);
+    const auto mismatched_numeric_type = integer_scale.simulate(
+        {Belief{"temperature", 21.0, 0.9, 1, 5}}, 1);
+    assert(std::none_of(mismatched_numeric_type.predictions.begin(),
+                        mismatched_numeric_type.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+
+    CausalModel large_integer_scale;
+    const auto beyond_exact = std::int64_t{9007199254740992LL};
+    const std::vector<Belief> large_integer_before{
+        {"counter", beyond_exact, 0.9, 1, 1}, {"signal", false, 0.9, 1, 1}};
+    const std::vector<Belief> large_integer_after{
+        {"counter", beyond_exact, 0.9, 2, 2}, {"signal", true, 0.9, 2, 2}};
+    const std::vector<Belief> large_integer_before_2{
+        {"counter", beyond_exact + 2, 0.9, 1, 3}, {"signal", false, 0.9, 1, 3}};
+    const std::vector<Belief> large_integer_after_2{
+        {"counter", beyond_exact + 2, 0.9, 2, 4}, {"signal", true, 0.9, 2, 4}};
+    large_integer_scale.observe_transition(large_integer_before, large_integer_after);
+    large_integer_scale.observe_transition(large_integer_before_2, large_integer_after_2);
+    const auto unsafe_integer_neighbour = large_integer_scale.simulate(
+        {Belief{"counter", beyond_exact + 1, 0.9, 1, 5}}, 1);
+    assert(std::none_of(unsafe_integer_neighbour.predictions.begin(),
+                        unsafe_integer_neighbour.predictions.end(),
+        [](const CausalPrediction& prediction) { return prediction.key == "signal"; }));
+
     const auto typed_inference = ReasoningEngine{}.infer(
         {Belief{"mode", std::string{"true"}, 0.9, 2, 2}}, typed_values.links(), 1);
     const auto inferred_signal = std::find_if(typed_inference.begin(), typed_inference.end(),
@@ -257,6 +361,49 @@ int main() {
     }
     std::filesystem::remove(partial_path, ec);
     std::filesystem::remove(std::filesystem::path(partial_path.string() + ".meta"), ec);
+
+    const auto numeric_path = std::filesystem::temp_directory_path() /
+                              "jarvis_phase5_numeric_generalization.bin";
+    std::filesystem::remove(numeric_path, ec);
+    std::filesystem::remove(std::filesystem::path(numeric_path.string() + ".meta"), ec);
+    {
+        Brain numeric_brain(numeric_path);
+        numeric_brain.observe(Event{0, 1, "sensor", "observation",
+                                    {{"temperature", 20.0}, {"fan", false}}});
+        numeric_brain.observe(Event{0, 2, "sensor", "observation",
+                                    {{"temperature", 20.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 3, "sensor", "observation",
+                                    {{"temperature", 20.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 4, "sensor", "observation",
+                                    {{"temperature", 22.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 5, "sensor", "observation",
+                                    {{"temperature", 22.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 6, "sensor", "observation",
+                                    {{"temperature", 24.0}, {"fan", true}}});
+        numeric_brain.observe(Event{0, 7, "sensor", "observation",
+                                    {{"temperature", 24.0}, {"fan", true}}});
+        const auto held_out = numeric_brain.simulate(
+            {Belief{"temperature", 21.0, 0.9, 1, 8}}, 1);
+        const auto fan = std::find_if(held_out.predictions.begin(), held_out.predictions.end(),
+            [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+        assert(fan != held_out.predictions.end());
+        assert(std::get<bool>(fan->value));
+    }
+    {
+        Brain restored_numeric(numeric_path);
+        const auto held_out = restored_numeric.simulate(
+            {Belief{"temperature", 21.0, 0.9, 1, 8}}, 1);
+        const auto fan = std::find_if(held_out.predictions.begin(), held_out.predictions.end(),
+            [](const CausalPrediction& prediction) { return prediction.key == "fan"; });
+        assert(fan != held_out.predictions.end());
+        assert(std::get<bool>(fan->value));
+        const auto distant = restored_numeric.simulate(
+            {Belief{"temperature", 40.0, 0.9, 1, 9}}, 1);
+        assert(std::none_of(distant.predictions.begin(), distant.predictions.end(),
+            [](const CausalPrediction& prediction) { return prediction.key == "fan"; }));
+    }
+    std::filesystem::remove(numeric_path, ec);
+    std::filesystem::remove(std::filesystem::path(numeric_path.string() + ".meta"), ec);
 
     const auto replay_path = std::filesystem::temp_directory_path() /
                              "jarvis_phase5_causal_replay.bin";

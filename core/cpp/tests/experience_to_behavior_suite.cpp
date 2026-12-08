@@ -333,6 +333,56 @@ int main() {
             [](const Prediction& prediction) { return prediction.key.ends_with(".fan"); }));
     }
 
+    // Numeric causal generalization must flow through CognitiveCycle, not
+    // remain a standalone CausalModel demonstration. Train exact contexts,
+    // then query an unseen intermediate temperature after journal-backed
+    // observations have established the temporal transitions.
+    const auto numeric_transfer_journal = root / "numeric-transfer.bin";
+    {
+        Brain brain(numeric_transfer_journal);
+        Goal goal;
+        goal.id = goal_id;
+        goal.description = "Predict the environmental state from learned experience";
+        goal.priority = 0.5;
+        assert(brain.create_goal(goal));
+        assert(brain.activate_goal(goal_id));
+        const auto observe = [&](double temperature, bool fan) {
+            assert(brain.observe(state(temperature, fan)).event.sequence != 0);
+        };
+        observe(20.0, false);
+        observe(20.0, true);
+        observe(20.0, true);
+        observe(22.0, true);
+        observe(22.0, true);
+        observe(24.0, true);
+        observe(24.0, true);
+
+        CognitiveCycle cycle(brain);
+        const auto held_out = cycle.run(input_for(state(21.0, true), goal_id));
+        assert(held_out.status == CognitiveCycleStatus::completed);
+        const auto fan_prediction = std::find_if(
+            held_out.context.predictions.begin(), held_out.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.learning_key == "fan"; });
+        assert(fan_prediction != held_out.context.predictions.end());
+        assert(std::get<bool>(fan_prediction->predicted));
+        assert(fan_prediction->confidence >= 0.5);
+        assert(held_out.context.prediction_confidence > 0.0);
+        assert(std::abs(held_out.context.decision_context.prediction_confidence -
+                        held_out.context.prediction_confidence) < 1e-9);
+    }
+    {
+        Brain restored(numeric_transfer_journal);
+        CognitiveCycle cycle(restored);
+        const auto held_out = cycle.run(input_for(state(21.0, true), goal_id));
+        const auto fan_prediction = std::find_if(
+            held_out.context.predictions.begin(), held_out.context.predictions.end(),
+            [](const Prediction& prediction) { return prediction.learning_key == "fan"; });
+        assert(fan_prediction != held_out.context.predictions.end());
+        assert(std::get<bool>(fan_prediction->predicted));
+        assert(fan_prediction->confidence >= 0.5);
+        assert(held_out.context.prediction_confidence > 0.0);
+    }
+
     std::filesystem::remove_all(root, ec);
     return 0;
 }
