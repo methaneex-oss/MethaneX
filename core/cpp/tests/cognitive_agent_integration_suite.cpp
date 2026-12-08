@@ -225,6 +225,14 @@ int main() {
                                        "jarvis_evaluation_isolation_checkpoint.bin";
     std::filesystem::remove(evaluation_checkpoint, ec);
     std::filesystem::remove(std::filesystem::path(evaluation_checkpoint.string() + ".meta"), ec);
+    for (std::size_t episode_index = 0; episode_index < 2; ++episode_index) {
+        const auto stale_episode_path = std::filesystem::path(
+            evaluation_checkpoint.string() + ".run.0.episode." + std::to_string(episode_index));
+        std::filesystem::remove(stale_episode_path, ec);
+        ec.clear();
+        std::filesystem::remove(std::filesystem::path(stale_episode_path.string() + ".meta"), ec);
+        ec.clear();
+    }
     const auto read_file_bytes = [](const std::filesystem::path& path) {
         std::ifstream input(path, std::ios::binary);
         if (!input) return std::vector<char>{};
