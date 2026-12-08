@@ -203,6 +203,9 @@ int main() {
         const auto ranked = contextual_cycle.run(input);
         assert(ranked.status == CognitiveCycleStatus::completed);
         assert(!ranked.context.decisions.empty());
+        assert(ranked.context.action_value_evidence.size() == 2);
+        assert(ranked.context.action_value_evidence.front().action == "turn_off_fan");
+        assert(ranked.context.action_value_evidence.front().estimate.confidence > 0.0);
         return ranked.context.decisions.front().action.name;
     };
     assert(preferred_action(warm_context) == "turn_off_fan");
