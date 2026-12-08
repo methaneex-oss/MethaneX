@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <memory>
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
@@ -35,6 +36,7 @@ class Memory {
 public:
     explicit Memory(std::size_t working_limit = 256,
                     std::filesystem::path journal_path = "data/brain/continuity.bin");
+    ~Memory();
 
     std::uint64_t append(Event event);
     std::optional<Event> latest() const;
@@ -59,6 +61,7 @@ public:
     bool copy_checkpoint_to(const std::filesystem::path& destination) const;
 
 private:
+    class JournalLock;
     MemoryTier tier_of_unlocked(const Event& event) const noexcept;
     void load();
     void load_metadata();
@@ -69,6 +72,7 @@ private:
     static double default_confidence(const Event& event) noexcept;
     static std::size_t tier_index(MemoryTier tier) noexcept;
 
+    std::unique_ptr<JournalLock> journal_lock_;
     mutable std::shared_mutex mutex_;
     std::vector<Event> continuity_;
     std::vector<MemoryRecord> metadata_;
