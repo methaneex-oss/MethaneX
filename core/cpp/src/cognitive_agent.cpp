@@ -181,6 +181,10 @@ CognitiveTrainingResult CognitiveAgent::train(
         training.error = "training_requires_nonzero_episode_and_step_limits";
         return training;
     }
+    if (!environment_.reward) {
+        training.error = "training_requires_measured_environment_reward";
+        return training;
+    }
     if (episodes > 1 && !environment_.reset) {
         training.error = "multi_episode_training_requires_environment_reset";
         return training;
