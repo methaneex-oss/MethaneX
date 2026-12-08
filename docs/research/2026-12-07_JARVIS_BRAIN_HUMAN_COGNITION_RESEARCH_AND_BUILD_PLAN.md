@@ -1498,3 +1498,13 @@ All configured workflows passed on this exact head:
 - Brain ThreadSanitizer: PASS — `48029947020`; 44/44 passed (process-isolation suite is excluded from TSan by workflow configuration).
 
 The previous test failure was fixed by aligning the regression with the established confidence-based conflict policy; production code was not changed to accommodate the mistaken assertion. PR #225 remains draft/unmerged, and independent review, blind fresh testing and Director acceptance remain outstanding.
+
+### Final PR #225 state — exact head verified
+
+PR #225 head is now `75eda7482321f3663ccdd01fec7219acc8f5e756`. Final self-review removed a duplicate assertion only; no production behavior changed after the preceding exact-head CI pass. The final head has its own full workflow evidence:
+- Native Brain Build PASS: `48030336565`; 45/45 tests.
+- Brain CI PASS: `48030336572`; native 45/45 and ASan/UBSan 45/45.
+- JARVIS Brain Tests PASS: `48030336554`; standard 45/45 and sanitizer 45/45.
+- Brain ThreadSanitizer PASS: `48030336647`; 44/44 (process-isolation suite excluded by workflow configuration).
+
+Independent Reviewer request is issue #233; Blind Fresh Tester request is issue #234. Both target the exact head above. PR #225 remains draft and unmerged. Passing CI is builder verification, not independent clearance or Director acceptance.
