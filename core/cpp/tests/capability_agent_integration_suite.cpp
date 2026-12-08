@@ -262,20 +262,7 @@ int main() {
     ignored.clear();
     std::filesystem::remove(journal.string() + ".meta", ignored);
 
-    auto registry = std::make_shared<CapabilityRegistry>();
-    CapabilityDescriptor inspect{
-        .id = "repo.inspect",
-        .name = "Repository inspection",
-        .description = "Inspect repository state.",
-        .input_schema = {"target"},
-        .output_schema = {"repository_state"},
-        .permissions = {"repository.read"},
-        .estimated_cost = 0.1,
-        .risk = CapabilityRisk::low,
-        .reliability = 0.95,
-        .availability = CapabilityAvailability::available,
-        .reversible = true,
-    };
+    auto registry = shared_registry;
     CapabilityDescriptor destructive{
         .id = "system.delete",
         .name = "System deletion",
