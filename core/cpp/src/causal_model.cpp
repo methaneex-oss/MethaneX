@@ -5,6 +5,7 @@
 #include <system_error>
 #include <limits>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <unordered_map>
@@ -77,6 +78,34 @@ std::pair<std::string, Scalar> decode_effect(const std::string& encoded) {
     return {encoded.substr(0, separator), decode(encoded.substr(separator + 1))};
 }
 
+struct NumericToken {
+    std::string key;
+    char type{'d'};
+    double value{0.0};
+};
+
+std::optional<NumericToken> decode_numeric_token(const std::string& encoded) {
+    const auto separator = encoded.find('=');
+    if (separator == std::string::npos || separator + 2 >= encoded.size() ||
+        encoded[separator + 2] != ':') return std::nullopt;
+    const char type = encoded[separator + 1];
+    if (type != 'd' && type != 'i') return std::nullopt;
+    try {
+        std::size_t consumed = 0;
+        const double value = std::stod(encoded.substr(separator + 3), &consumed);
+        if (consumed != encoded.size() - separator - 3 || !std::isfinite(value)) {
+            return std::nullopt;
+        }
+        return NumericToken{encoded.substr(0, separator), type, value};
+    } catch (...) {
+        return std::nullopt;
+    }
+}
+
+std::string numeric_scale_key(const std::string& key, char type) {
+    return key + '\\x1f' + type;
+}
+
 }
 
 void CausalModel::observe_transition(const std::vector<Belief>& before,
@@ -115,6 +144,20 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
 
     for (const auto* cause_belief : causes) {
         const auto cause = encode(cause_belief->key, cause_belief->value);
+        if (const auto numeric = std::get_if<double>(&cause_belief->value)) {
+            auto& scale = numeric_scales_[numeric_scale_key(cause_belief->key, 'd')];
+            ++scale.observations;
+            const double delta = *numeric - scale.mean;
+            scale.mean += delta / static_cast<double>(scale.observations);
+            scale.squared_deviation += delta * (*numeric - scale.mean);
+        } else if (const auto integer = std::get_if<std::int64_t>(&cause_belief->value)) {
+            const double value = static_cast<double>(*integer);
+            auto& scale = numeric_scales_[numeric_scale_key(cause_belief->key, 'i')];
+            ++scale.observations;
+            const double delta = value - scale.mean;
+            scale.mean += delta / static_cast<double>(scale.observations);
+            scale.squared_deviation += delta * (value - scale.mean);
+        }
         for (const auto* effect_belief : effects) {
             if (cause_belief->key == effect_belief->key) continue;
             const auto consequence = encode(effect_belief->key, effect_belief->value);
@@ -172,6 +215,24 @@ SimulationResult CausalModel::simulate(const std::vector<Belief>& assumptions,
     frontier.reserve(assumptions.size());
     for (const auto& assumption : assumptions) frontier.push_back(encode(assumption.key, assumption.value));
 
+    const auto similarity = [&](const std::string& stored_cause,
+                                const std::string& assumed_cause) {
+        if (stored_cause == assumed_cause) return 1.0;
+        const auto stored = decode_numeric_token(stored_cause);
+        const auto assumed = decode_numeric_token(assumed_cause);
+        if (!stored || !assumed || stored->key != assumed->key ||
+            stored->type != assumed->type) return 0.0;
+        const auto scale = numeric_scales_.find(numeric_scale_key(stored->key, stored->type));
+        if (scale == numeric_scales_.end() || scale->second.observations < 2) return 0.0;
+        const double variance = scale->second.squared_deviation /
+            static_cast<double>(scale->second.observations - 1);
+        if (!std::isfinite(variance) || variance <= 1e-12) return 0.0;
+        const double standard_deviation = std::sqrt(variance);
+        const double z_score = (stored->value - assumed->value) / standard_deviation;
+        const double value = std::exp(-0.5 * z_score * z_score);
+        return value >= 0.05 ? value : 0.0;
+    };
+
     // Keep every distinct outcome tied at the strongest confidence for a key.
     // Equal-strength conflicts are ambiguous evidence, not a license to choose
     // whichever link happened to appear first in container iteration order.
@@ -180,10 +241,13 @@ SimulationResult CausalModel::simulate(const std::vector<Belief>& assumptions,
         std::vector<std::string> next;
         for (const auto& cause : frontier) {
             for (const auto& link : links_) {
-                if (link.cause != cause || link.strength < 0.5) continue;
+                const double cause_similarity = similarity(link.cause, cause);
+                if (cause_similarity <= 0.0) continue;
                 const auto [key, value] = decode_effect(link.effect);
                 const double confidence = std::clamp(
-                    link.strength * std::pow(0.92, static_cast<double>(depth - 1)), 0.0, 1.0);
+                    link.strength * cause_similarity *
+                    std::pow(0.92, static_cast<double>(depth - 1)), 0.0, 1.0);
+                if (confidence < 0.5) continue;
                 auto& candidates = predicted[key];
                 if (candidates.empty() || confidence > candidates.front().confidence + 1e-12) {
                     candidates.clear();
