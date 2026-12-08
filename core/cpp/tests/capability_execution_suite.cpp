@@ -86,6 +86,10 @@ int main() {
     assert(std::get<std::string>(events.front().data.at("capability_id")) == "repo.inspect");
     assert(std::get<std::string>(events.front().data.at("provider")) == "provider.test");
     assert(std::get<std::int64_t>(events.front().data.at("status")) == static_cast<std::int64_t>(CapabilityExecutionStatus::succeeded));
+    const auto started = brain.memory().by_kind("capability_execution_started");
+    assert(started.size() == 1);
+    assert(std::get<std::int64_t>(events.front().data.at("intent_sequence")) ==
+           static_cast<std::int64_t>(started.front().sequence));
     std::filesystem::remove(path, ec);
 
     // A provider can complete an external operation even when the durable
