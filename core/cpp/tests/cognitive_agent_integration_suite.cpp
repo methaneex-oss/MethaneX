@@ -172,6 +172,49 @@ int main() {
     assert(brain.feedback_attention(idempotency_observation.event.sequence, 0.25));
     assert(!brain.feedback_attention(idempotency_observation.event.sequence, 0.25));
 
+
+    // Context-conditioned values separate the same action's measured outcomes
+    // across distinct observed states rather than applying one global reward bias.
+    const Attributes warm_context{{"temperature", 30.0}, {"fan", true}};
+    const Attributes cold_context{{"temperature", 18.0}, {"fan", false}};
+    assert(brain.record_action_outcome("turn_off_fan", -1.0, cold_context));
+    const auto warm_value = brain.action_value_estimate("turn_off_fan", warm_context);
+    const auto cold_value = brain.action_value_estimate("turn_off_fan", cold_context);
+    assert(warm_value.observations >= 2);
+    assert(cold_value.observations >= 1);
+    assert(warm_value.confidence > 0.0);
+    assert(cold_value.confidence > 0.0);
+    assert(warm_value.value > cold_value.value);
+    const auto unseen_value = brain.action_value_estimate(
+        "turn_off_fan", Attributes{{"unrelated_feature", std::string("unknown")}});
+    assert(unseen_value.value == 0.0);
+    assert(unseen_value.confidence == 0.0);
+
+
+    // The learned contextual estimate participates in the real CognitiveCycle
+    // ranking path: identical candidate actions can rank differently by state.
+    CognitiveCycle contextual_cycle(brain);
+    const auto preferred_action = [&](const Attributes& context) {
+        CognitiveCycleInput input;
+        input.observation = Event{0, 0, "contextual-evaluation", "observation", context};
+        input.goal_id = goal.id;
+        input.resource_budget = 10.0;
+        input.candidate_actions = {
+            CandidateAction{"turn_off_fan", 0.1, 0.0, 0.0, 1.0, 0.0,
+                            0.0, 0.0, DecisionOutcome::act, {}},
+            CandidateAction{"leave_fan_on", 0.0, 0.0, 0.0, 1.0, 0.0,
+                            0.0, 0.0, DecisionOutcome::act, {}}};
+        const auto ranked = contextual_cycle.run(input);
+        assert(ranked.status == CognitiveCycleStatus::completed);
+        assert(!ranked.context.decisions.empty());
+        assert(ranked.context.action_value_evidence.size() == 2);
+        assert(ranked.context.action_value_evidence.front().action == "turn_off_fan");
+        assert(ranked.context.action_value_evidence.front().estimate.confidence > 0.0);
+        return ranked.context.decisions.front().action.name;
+    };
+    assert(preferred_action(warm_context) == "turn_off_fan");
+    assert(preferred_action(cold_context) == "leave_fan_on");
+
     const auto health = brain.self_test();
     assert(health.healthy());
 
@@ -187,7 +230,8 @@ int main() {
         const auto source = trained.observe(Event{
             0, 0, "sensor", "observation", {{"temperature", 27.0}}});
         assert(source.event.sequence != 0);
-        assert(trained.record_action_outcome("persisted-action", 0.75));
+        assert(trained.record_action_outcome("persisted-action", 0.75,
+                                             Attributes{{"mode", std::string("quiet")}}));
         assert(trained.feedback_attention(source.event.sequence, 0.5));
         assert(std::abs(trained.action_outcome_bias("persisted-action") - 0.75) < 1e-9);
         expected_uncertainty_weight = trained.attention_policy().uncertainty_weight;
@@ -195,6 +239,10 @@ int main() {
     {
         Brain recovered(persistence_journal);
         assert(std::abs(recovered.action_outcome_bias("persisted-action") - 0.75) < 1e-9);
+        const auto restored_context_value = recovered.action_value_estimate(
+            "persisted-action", Attributes{{"mode", std::string("quiet")}});
+        assert(std::abs(restored_context_value.value - 0.25) < 1e-9);
+        assert(restored_context_value.observations == 1);
         assert(std::abs(recovered.attention_policy().uncertainty_weight -
                         expected_uncertainty_weight) < 1e-9);
         assert(recovered.self_test().healthy());

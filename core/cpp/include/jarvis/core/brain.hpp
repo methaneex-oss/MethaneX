@@ -8,6 +8,7 @@
 #include "causal_model.hpp"
 #include "decision.hpp"
 #include "action_model.hpp"
+#include "contextual_action_value.hpp"
 #include "action_execution.hpp"
 #include "capability_evaluator.hpp"
 #include "capability_execution.hpp"
@@ -179,7 +180,13 @@ public:
     AttentionPolicy attention_policy() const;
     bool feedback_attention(std::uint64_t observation_sequence, double reward);
     bool record_action_outcome(const std::string& action, double reward);
+    bool record_action_outcome(const std::string& action, double reward,
+                               const Attributes& context);
     double action_outcome_bias(const std::string& action) const noexcept;
+    double action_outcome_bias(const std::string& action,
+                               const Attributes& context) const noexcept;
+    ContextualActionValueEstimate action_value_estimate(
+        const std::string& action, const Attributes& context) const noexcept;
     ThreatAssessment threat() const;
     Intent intent() const {
         std::shared_lock lock(mutex_);
@@ -307,6 +314,7 @@ private:
     DecisionEngine decision_{};
     ActionModel action_model_{};
     AdaptationModel adaptation_{};
+    ContextualActionValueModel contextual_action_values_{};
     LearningLoop learning_loop_{};
     AttentionModel attention_model_{};
     ThreatModel threat_model_{};

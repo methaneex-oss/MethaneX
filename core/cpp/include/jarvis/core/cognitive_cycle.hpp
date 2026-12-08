@@ -33,6 +33,11 @@ struct CognitiveCycleInput {
     ActionConstraints action_constraints{};
 };
 
+struct CognitiveActionValueEvidence {
+    std::string action;
+    ContextualActionValueEstimate estimate;
+};
+
 struct CognitiveCycleContext {
     Observation observation;
     std::vector<MemoryRecord> memories;
@@ -49,6 +54,7 @@ struct CognitiveCycleContext {
     DecisionContext decision_context;
     std::vector<Decision> decisions;
     std::vector<ActionAssessment> action_assessments;
+    std::vector<CognitiveActionValueEvidence> action_value_evidence;
     Reflection reflection;
 };
 
