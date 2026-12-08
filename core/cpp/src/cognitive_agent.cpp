@@ -302,6 +302,18 @@ CognitiveTrainingResult CognitiveAgent::train(
             training.episodes.push_back(std::move(episode));
             break;
         }
+        const bool has_measured_verified_action = std::any_of(
+            episode.steps.begin(), episode.steps.end(), [](const CognitiveAgentStepResult& step) {
+                return step.execution.has_value() && step.execution->executed &&
+                       step.execution->verified && step.reward_measured;
+            });
+        if (!has_measured_verified_action) {
+            episode.error = "cognitive_training_episode_missing_verified_measured_outcome";
+            training.error = episode.error;
+            ++training.failed_episodes;
+            training.episodes.push_back(std::move(episode));
+            break;
+        }
 
         reward_sum += episode.total_reward;
         if (!std::isfinite(reward_sum)) {
