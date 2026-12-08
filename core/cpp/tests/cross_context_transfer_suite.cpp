@@ -241,7 +241,8 @@ int main() {
         assert(trained.memory().size() == trained_size_before);
     }
 
-    for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path}) {
+    for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path,
+                             baseline_eval_path_2, trained_eval_path_2}) {
         remove_checkpoint(path);
     }
     return 0;
