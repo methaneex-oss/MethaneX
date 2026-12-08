@@ -84,12 +84,28 @@ struct NumericToken {
     double value{0.0};
 };
 
+constexpr std::int64_t max_exact_numeric_integer = 9007199254740991LL;
+
 std::optional<NumericToken> decode_numeric_token(const std::string& encoded) {
     const auto separator = encoded.find('=');
     if (separator == std::string::npos || separator + 2 >= encoded.size() ||
         encoded[separator + 2] != ':') return std::nullopt;
     const char type = encoded[separator + 1];
-    if (type != 'd' && type != 'i') return std::nullopt;
+    if (type == 'i') {
+        try {
+            std::size_t consumed = 0;
+            const auto integer = std::stoll(encoded.substr(separator + 3), &consumed);
+            if (consumed != encoded.size() - separator - 3 ||
+                integer > max_exact_numeric_integer || integer < -max_exact_numeric_integer) {
+                return std::nullopt;
+            }
+            return NumericToken{encoded.substr(0, separator), type,
+                                static_cast<double>(integer)};
+        } catch (...) {
+            return std::nullopt;
+        }
+    }
+    if (type != 'd') return std::nullopt;
     try {
         std::size_t consumed = 0;
         const double value = std::stod(encoded.substr(separator + 3), &consumed);
@@ -151,7 +167,9 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
             const double delta = *numeric - scale.mean;
             scale.mean += delta / static_cast<double>(scale.observations);
             scale.squared_deviation += delta * (*numeric - scale.mean);
-        } else if (const auto integer = std::get_if<std::int64_t>(&cause_belief->value)) {
+        } else if (const auto integer = std::get_if<std::int64_t>(&cause_belief->value);
+                   integer != nullptr && *integer <= max_exact_numeric_integer &&
+                   *integer >= -max_exact_numeric_integer) {
             const double value = static_cast<double>(*integer);
             auto& scale = numeric_scales_[numeric_scale_key(cause_belief->key, 'i')];
             ++scale.observations;
