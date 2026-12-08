@@ -232,8 +232,11 @@ int main() {
                                  std::istreambuf_iterator<char>());
     };
     const auto training_journal_before = read_file_bytes(brain.memory().journal_path());
+    const bool training_metadata_existed_before =
+        std::filesystem::exists(brain.memory().metadata_path());
     const auto training_metadata_before = read_file_bytes(brain.memory().metadata_path());
     assert(!training_journal_before.empty());
+    assert(!training_metadata_existed_before || !training_metadata_before.empty());
     const auto training_events_before_evaluation = brain.memory().size();
     const auto training_cycle_before_evaluation = brain.state().cycle;
     const auto training_snapshot_before_evaluation = brain.snapshot();
@@ -279,8 +282,11 @@ int main() {
         // The fork must begin from byte-identical journal and metadata files,
         // not merely matching event counts or selected learned values.
         assert(read_file_bytes(evaluation_checkpoint) == training_journal_before);
-        assert(read_file_bytes(std::filesystem::path(evaluation_checkpoint.string() + ".meta")) ==
-               training_metadata_before);
+        const auto evaluation_metadata_path =
+            std::filesystem::path(evaluation_checkpoint.string() + ".meta");
+        assert(std::filesystem::exists(evaluation_metadata_path) ==
+               training_metadata_existed_before);
+        assert(read_file_bytes(evaluation_metadata_path) == training_metadata_before);
         const auto checkpoint_action_value =
             evaluation_checkpoint_brain->action_value_estimate("turn_off_fan", warm_context);
         assert(checkpoint_action_value.observations ==
@@ -295,8 +301,11 @@ int main() {
         assert(held_out.episodes.size() == 2);
         // Episode writes must not advance the stable session checkpoint.
         assert(read_file_bytes(evaluation_checkpoint) == training_journal_before);
-        assert(read_file_bytes(std::filesystem::path(evaluation_checkpoint.string() + ".meta")) ==
-               training_metadata_before);
+        const auto evaluation_metadata_path =
+            std::filesystem::path(evaluation_checkpoint.string() + ".meta");
+        assert(std::filesystem::exists(evaluation_metadata_path) ==
+               training_metadata_existed_before);
+        assert(read_file_bytes(evaluation_metadata_path) == training_metadata_before);
         for (const auto& episode : held_out.episodes) {
             assert(episode.steps.size() == 1);
             assert(episode.steps.front().execution.has_value());
@@ -333,6 +342,8 @@ int main() {
     // Compare durable source files byte-for-byte. This catches accidental
     // writes that leave event counts or selected model metrics unchanged.
     assert(read_file_bytes(brain.memory().journal_path()) == training_journal_before);
+    assert(std::filesystem::exists(brain.memory().metadata_path()) ==
+           training_metadata_existed_before);
     assert(read_file_bytes(brain.memory().metadata_path()) == training_metadata_before);
     const auto training_snapshot_after_evaluation = brain.snapshot();
     assert(training_snapshot_after_evaluation.state.cycle ==
