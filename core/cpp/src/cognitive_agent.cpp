@@ -227,4 +227,27 @@ CognitiveTrainingResult CognitiveAgent::train(
     return training;
 }
 
+
+CognitiveEvaluationSession::CognitiveEvaluationSession(
+    Brain& training_brain,
+    std::filesystem::path evaluation_checkpoint,
+    CognitiveEnvironment environment,
+    CognitiveAgentConfig config)
+    : evaluation_brain_(training_brain.fork_for_evaluation(std::move(evaluation_checkpoint))),
+      environment_(std::move(environment)),
+      config_(std::move(config)) {
+    if (!evaluation_brain_) error_ = "evaluation_checkpoint_fork_failed";
+}
+
+CognitiveTrainingResult CognitiveEvaluationSession::run(
+    std::size_t episodes, std::size_t maximum_steps_per_episode) {
+    CognitiveTrainingResult result;
+    if (!evaluation_brain_) {
+        result.error = error_.empty() ? "evaluation_session_not_ready" : error_;
+        return result;
+    }
+    CognitiveAgent evaluator(*evaluation_brain_, environment_, config_);
+    return evaluator.train(episodes, maximum_steps_per_episode);
+}
+
 } // namespace jarvis::core
