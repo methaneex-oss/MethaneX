@@ -1486,3 +1486,15 @@ The first test revision incorrectly expected an equal-confidence conflicting val
 The test now gives the sequence-2 conflicting fact higher confidence (0.9 versus 0.8), which exercises the existing replacement rule without changing it. It asserts the sequence-1 snapshot retains value 20/provenance 1 and the sequence-2 snapshot contains value 21/provenance 2.
 
 Correction commit: `ce16b3c51f3c2be1b820990f63c11ac970d195db`. CI for this corrected head has not yet returned a workflow run at the time of writing. The prior exact-head test failure remains recorded; no pass is claimed.
+
+### Final exact-head CI evidence — direct-observation chronology fix
+
+Corrected head: `ce16b3c51f3c2be1b820990f63c11ac970d195db`.
+
+All configured workflows passed on this exact head:
+- Native Brain Build: PASS — `48029946895`.
+- Brain CI: PASS — `48029946919`; native and ASan/UBSan jobs passed.
+- JARVIS Brain Tests: PASS — `48029946947`; 45/45 standard and 45/45 ASan/UBSan tests passed.
+- Brain ThreadSanitizer: PASS — `48029947020`; 44/44 passed (process-isolation suite is excluded from TSan by workflow configuration).
+
+The previous test failure was fixed by aligning the regression with the established confidence-based conflict policy; production code was not changed to accommodate the mistaken assertion. PR #225 remains draft/unmerged, and independent review, blind fresh testing and Director acceptance remain outstanding.
