@@ -1,0 +1,146 @@
+#include "jarvis/core/cognitive_agent.hpp"
+
+#include <cassert>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <system_error>
+#include <utility>
+
+using namespace jarvis::core;
+
+namespace {
+
+struct CapabilityWorld {
+    bool executed{false};
+    std::string executed_id;
+};
+
+} // namespace
+
+int main() {
+    const auto journal = std::filesystem::temp_directory_path() /
+                         "jarvis_capability_agent_integration.bin";
+    std::error_code ignored;
+    std::filesystem::remove(journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(journal.string() + ".meta", ignored);
+
+    auto registry = std::make_shared<CapabilityRegistry>();
+    CapabilityDescriptor inspect{
+        .id = "repo.inspect",
+        .name = "Repository inspection",
+        .description = "Inspect repository state.",
+        .input_schema = {"target"},
+        .output_schema = {"repository_state"},
+        .permissions = {"repository.read"},
+        .estimated_cost = 0.1,
+        .risk = CapabilityRisk::low,
+        .reliability = 0.95,
+        .availability = CapabilityAvailability::available,
+        .reversible = true,
+    };
+    CapabilityDescriptor destructive{
+        .id = "system.delete",
+        .name = "System deletion",
+        .description = "Delete system data.",
+        .permissions = {"system.write"},
+        .estimated_cost = 0.0,
+        .risk = CapabilityRisk::critical,
+        .reliability = 1.0,
+        .availability = CapabilityAvailability::available,
+        .reversible = false,
+    };
+    assert(registry->register_capability(inspect));
+    assert(registry->register_capability(destructive));
+
+    Brain brain(journal);
+    Goal goal;
+    goal.id = "capability-agent-goal";
+    goal.description = "Inspect the requested repository";
+    goal.priority = 0.8;
+    assert(brain.create_goal(goal));
+    assert(brain.activate_goal(goal.id));
+
+    CapabilityWorld world;
+    CognitiveEnvironment environment;
+    environment.reset = [&world] {
+        world.executed = false;
+        world.executed_id.clear();
+    };
+    environment.observe = [] {
+        return Event{0, 0, "capability-world", "observation",
+                     {{"target", std::string("repository")}, {"mode", std::string("read-only")}}};
+    };
+    // No available_actions/execute/verify callbacks are supplied. The Brain
+    // must generate a CandidateAction from the registry and execute its provider.
+    environment.capability_input = [](
+        const CapabilityDescriptor&, const Event& observation, const Goal&) {
+        return "target=" + std::get<std::string>(observation.data.at("target"));
+    };
+    environment.capability_provider = [&world](const CapabilityDescriptor& descriptor) {
+        return CapabilityProvider{
+            descriptor.id,
+            [&world](const CapabilityExecutionRequest& request) {
+                assert(request.capability.id == "repo.inspect");
+                assert(request.input == "target=repository");
+                world.executed = true;
+                world.executed_id = request.capability.id;
+                return CapabilityExecutionResult::success(
+                    request.capability.id, "repository_state=available", "integration-test-provider");
+            }};
+    };
+    environment.reward = [](const Event&, const ActionExecutionResult& execution,
+                            const Event&) {
+        return execution.verified && execution.action.name == "repo.inspect" ? 1.0 : -1.0;
+    };
+    environment.terminal = [&world] { return world.executed; };
+
+    CognitiveAgentConfig config;
+    config.goal_id = goal.id;
+    config.planning_horizon = 2;
+    config.resource_budget = 1.0;
+    config.capability_registry = registry;
+    config.capability_constraints = CapabilityConstraints{
+        CapabilityRisk::low, 1.0, 0.5, true};
+    config.authorization.granted_permissions = {"repository.read"};
+    config.authorization.maximum_risk = 0.34;
+    config.authorization.require_reversible = true;
+
+    CognitiveAgent agent(brain, std::move(environment), config);
+    const auto training = agent.train(1, 1);
+    assert(training.error.empty());
+    assert(training.completed_episodes == 1);
+    assert(training.failed_episodes == 0);
+    assert(training.episodes.size() == 1);
+    const auto& step = training.episodes.front().steps.front();
+    assert(step.execution.has_value());
+    assert(step.execution->verified);
+    assert(step.execution->action.name == "repo.inspect");
+    assert(step.capability_execution.has_value());
+    assert(step.capability_execution->status == CapabilityExecutionStatus::succeeded);
+    assert(step.capability_execution->output == "repository_state=available");
+    assert(step.reward_measured);
+    assert(step.reward == 1.0);
+    assert(world.executed);
+    assert(world.executed_id == "repo.inspect");
+
+    // The critical, irreversible capability was discovered but rejected by
+    // capability constraints; only the eligible action reached the cycle.
+    assert(step.cognition.context.action_value_evidence.size() == 1);
+    assert(step.cognition.context.action_value_evidence.front().action == "repo.inspect");
+
+    const auto executions = brain.memory().by_kind("capability_execution");
+    const auto outcomes = brain.memory().by_kind("action_outcome");
+    assert(executions.size() == 1);
+    assert(outcomes.size() == 1);
+    assert(brain.action_value_estimate(
+        "repo.inspect", Attributes{{"target", std::string("repository")},
+                                   {"mode", std::string("read-only")}}).value > 0.0);
+    assert(brain.self_test().healthy());
+
+    std::filesystem::remove(journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(journal.string() + ".meta", ignored);
+    return 0;
+}
