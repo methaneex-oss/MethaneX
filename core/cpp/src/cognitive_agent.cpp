@@ -132,10 +132,21 @@ CognitiveAgentStepResult CognitiveAgent::step() {
 
 CognitiveAgentEpisodeResult CognitiveAgent::run_episode(std::size_t maximum_steps) {
     CognitiveAgentEpisodeResult episode;
-    // A new episode begins from the environment's current state, not the
-    // terminal observation cached by the preceding episode. The prior terminal
-    // observation has already been journaled before this cache is discarded.
+    // A new episode begins from the environment's reset state, not the terminal
+    // observation cached by the preceding episode. The prior terminal observation
+    // has already been journaled before this cache is discarded.
     pending_observation_.reset();
+    if (environment_.reset) {
+        try {
+            environment_.reset();
+        } catch (const std::exception& error) {
+            episode.error = error.what();
+            return episode;
+        } catch (...) {
+            episode.error = "cognitive_environment_reset_failed";
+            return episode;
+        }
+    }
     if (maximum_steps == 0) {
         episode.step_limit_reached = true;
         return episode;
@@ -161,6 +172,52 @@ CognitiveAgentEpisodeResult CognitiveAgent::run_episode(std::size_t maximum_step
     episode.step_limit_reached = !episode.terminal && episode.error.empty() &&
                                  episode.steps.size() == maximum_steps;
     return episode;
+}
+
+CognitiveTrainingResult CognitiveAgent::train(
+    std::size_t episodes, std::size_t maximum_steps_per_episode) {
+    CognitiveTrainingResult training;
+    if (episodes == 0 || maximum_steps_per_episode == 0) {
+        training.error = "training_requires_nonzero_episode_and_step_limits";
+        return training;
+    }
+    if (episodes > 1 && !environment_.reset) {
+        training.error = "multi_episode_training_requires_environment_reset";
+        return training;
+    }
+
+    training.episodes.reserve(episodes);
+    double reward_sum = 0.0;
+    bool has_best = false;
+    for (std::size_t index = 0; index < episodes; ++index) {
+        auto episode = run_episode(maximum_steps_per_episode);
+        if (!episode.error.empty()) {
+            training.error = episode.error;
+            ++training.failed_episodes;
+            training.episodes.push_back(std::move(episode));
+            break;
+        }
+
+        reward_sum += episode.total_reward;
+        if (!std::isfinite(reward_sum)) {
+            training.error = "cognitive_training_reward_overflow";
+            ++training.failed_episodes;
+            training.episodes.push_back(std::move(episode));
+            break;
+        }
+        if (!has_best || episode.total_reward > training.best_reward) {
+            training.best_reward = episode.total_reward;
+            has_best = true;
+        }
+        ++training.completed_episodes;
+        training.episodes.push_back(std::move(episode));
+    }
+
+    if (training.completed_episodes != 0) {
+        training.mean_reward = reward_sum /
+            static_cast<double>(training.completed_episodes);
+    }
+    return training;
 }
 
 } // namespace jarvis::core
