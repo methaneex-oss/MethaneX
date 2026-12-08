@@ -32,7 +32,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         return result;
     }
 
-    result.context.observation = brain_.observe(input.observation);
+    result.context.observation = input.recorded_observation.has_value()
+        ? *input.recorded_observation : brain_.observe(input.observation);
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
     result.context.memories = brain_.memory().recall_ranked(input.observation.data, input.memory_limit);
