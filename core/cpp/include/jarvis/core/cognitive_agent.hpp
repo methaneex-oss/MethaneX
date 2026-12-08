@@ -3,6 +3,8 @@
 #include "cognitive_cycle.hpp"
 
 #include <cstddef>
+#include <filesystem>
+#include <memory>
 #include <functional>
 #include <optional>
 #include <string>
