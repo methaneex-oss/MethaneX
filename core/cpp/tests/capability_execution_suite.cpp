@@ -44,6 +44,19 @@ int main() {
     assert(result.output == "repository_state=available");
     assert(result.provider == "provider.test");
 
+    CapabilityExecutionBoundary identity_boundary;
+    assert(identity_boundary.register_provider(CapabilityProvider{
+        capability.id,
+        [](const CapabilityExecutionRequest&) {
+            return CapabilityExecutionResult::success(
+                "system.delete", "must-not-be-accepted", "provider.test");
+        }}));
+    const auto identity_mismatch = identity_boundary.execute(request);
+    assert(identity_mismatch.status == CapabilityExecutionStatus::failed);
+    assert(identity_mismatch.capability_id == capability.id);
+    assert(identity_mismatch.output.empty());
+    assert(identity_mismatch.reason == "capability_execution_identity_mismatch");
+
     const auto denied = boundary.execute(
         CapabilityExecutionRequest{capability, "repository=MethaneX", {}, 0.5});
     assert(denied.status == CapabilityExecutionStatus::rejected);
