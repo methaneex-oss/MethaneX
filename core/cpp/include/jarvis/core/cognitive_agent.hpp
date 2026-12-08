@@ -15,6 +15,7 @@ namespace jarvis::core {
 // persistent experience and learning. This boundary deliberately contains no
 // task-specific state mapping or built-in reward function.
 struct CognitiveEnvironment {
+    std::function<void()> reset;
     std::function<Event()> observe;
     std::function<std::vector<CandidateAction>()> available_actions;
     std::function<bool(const CandidateAction&)> execute;
@@ -56,6 +57,15 @@ struct CognitiveAgentEpisodeResult {
     std::string error;
 };
 
+struct CognitiveTrainingResult {
+    std::vector<CognitiveAgentEpisodeResult> episodes;
+    double mean_reward{0.0};
+    double best_reward{0.0};
+    std::size_t completed_episodes{0};
+    std::size_t failed_episodes{0};
+    std::string error;
+};
+
 // Synchronous closed-loop controller. Call from one owning thread per agent;
 // Brain itself retains its internal synchronization. Repeated episodes reuse
 // the same Brain/journal, while callers must reset their environment explicitly.
@@ -66,6 +76,7 @@ public:
 
     CognitiveAgentStepResult step();
     CognitiveAgentEpisodeResult run_episode(std::size_t maximum_steps);
+    CognitiveTrainingResult train(std::size_t episodes, std::size_t maximum_steps_per_episode);
 
 private:
     Brain& brain_;
