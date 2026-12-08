@@ -3,6 +3,7 @@
 #include "event.hpp"
 
 #include <cstddef>
+#include <deque>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -20,6 +21,7 @@ struct ContextualActionValueEstimate {
 // Brain only after measured, verified action outcomes have been journaled.
 class ContextualActionValueModel {
 public:
+    static constexpr std::size_t max_samples_per_action = 512;
     void observe(const std::string& action, double reward, Attributes context);
     ContextualActionValueEstimate estimate(const std::string& action,
                                            const Attributes& context,
@@ -33,7 +35,7 @@ private:
     };
 
     static double similarity(const Attributes& left, const Attributes& right) noexcept;
-    std::unordered_map<std::string, std::vector<Sample>> samples_;
+    std::unordered_map<std::string, std::deque<Sample>> samples_;
 };
 
 } // namespace jarvis::core
