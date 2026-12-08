@@ -106,8 +106,56 @@ int main() {
         }
     }
 
+    const auto tier_journal = std::filesystem::temp_directory_path() /
+                              "jarvis_memory_tier_lookup_stress.bin";
+    ignored.clear();
+    std::filesystem::remove(tier_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(tier_journal.string() + ".meta", ignored);
+    {
+        Memory memory(16, tier_journal);
+        Event event{0, 1, "tier-concurrency", "tier_lookup_stress", {}};
+        assert(memory.append(event) == 1);
+
+        std::atomic<bool> start{false};
+        std::atomic<bool> writer_done{false};
+        std::vector<std::thread> tier_readers;
+        for (std::size_t reader = 0; reader < 4; ++reader) {
+            tier_readers.emplace_back([&] {
+                while (!start.load(std::memory_order_acquire)) std::this_thread::yield();
+                do {
+                    const auto tier = memory.tier_of(event);
+                    assert(static_cast<std::uint8_t>(tier) <=
+                           static_cast<std::uint8_t>(MemoryTier::Procedural));
+                } while (!writer_done.load(std::memory_order_acquire));
+            });
+        }
+        std::thread promoter([&] {
+            start.store(true, std::memory_order_release);
+            for (std::size_t i = 0; i < 32; ++i) {
+                const auto tier = (i % 2 == 0) ? MemoryTier::Semantic
+                                               : MemoryTier::Procedural;
+                assert(memory.promote(1, tier, 0.8, 0.9));
+            }
+            writer_done.store(true, std::memory_order_release);
+        });
+        promoter.join();
+        for (auto& reader : tier_readers) reader.join();
+        assert(memory.size() == 1);
+    }
+    {
+        Memory recovered(16, tier_journal);
+        const Event event{0, 1, "tier-concurrency", "tier_lookup_stress", {}};
+        assert(static_cast<std::uint8_t>(recovered.tier_of(event)) <=
+               static_cast<std::uint8_t>(MemoryTier::Procedural));
+    }
+
     std::filesystem::remove(journal, ignored);
     ignored.clear();
     std::filesystem::remove(journal.string() + ".meta", ignored);
+    ignored.clear();
+    std::filesystem::remove(tier_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(tier_journal.string() + ".meta", ignored);
     return 0;
 }
