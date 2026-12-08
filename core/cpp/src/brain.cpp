@@ -398,7 +398,7 @@ std::vector<CapabilityCandidate> Brain::evaluate_capabilities(
 CapabilityExecutionResult Brain::execute_capability(
     const CapabilityDescriptor& capability, std::string input,
     std::vector<std::string> granted_permissions, double maximum_risk,
-    CapabilityProvider provider) {
+    CapabilityProvider provider, bool record_execution_feedback) {
     if (provider.capability_id.empty() || !provider.execute) {
         return {CapabilityExecutionStatus::rejected, capability.id, {}, {},
                 "capability_provider_required"};
@@ -417,7 +417,7 @@ CapabilityExecutionResult Brain::execute_capability(
     const auto result = boundary.execute(
         CapabilityExecutionRequest{capability, std::move(input),
                                    std::move(granted_permissions), maximum_risk});
-    if (!capability.id.empty()) {
+    if (record_execution_feedback && !capability.id.empty()) {
         const double reliability =
             result.status == CapabilityExecutionStatus::succeeded ? 1.0 :
             result.status == CapabilityExecutionStatus::unavailable ? 0.25 : 0.0;
