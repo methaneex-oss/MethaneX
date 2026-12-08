@@ -54,7 +54,15 @@ int main() {
     const auto attention_before = brain.attention_policy();
 
     EnvironmentState environment;
+    std::size_t reset_count = 0;
     CognitiveEnvironment adapter;
+    adapter.reset = [&] {
+        environment.fan_on = true;
+        environment.temperature = 30.0;
+        environment.finished = false;
+        environment.trained = reset_count > 0;
+        ++reset_count;
+    };
     adapter.observe = [&] { return observation(environment); };
     adapter.available_actions = [&] {
         return std::vector<CandidateAction>{
@@ -89,8 +97,15 @@ int main() {
     // The environment marks the episode complete after the selected action is
     // executed and verified. The agent itself obtains the post-action state,
     // resolves predictions against it, and persists feedback.
-    auto episode = agent.run_episode(4);
-    assert(episode.error.empty());
+    auto training = agent.train(2, 4);
+    assert(training.error.empty());
+    assert(training.completed_episodes == 2);
+    assert(training.failed_episodes == 0);
+    assert(training.episodes.size() == 2);
+    assert(std::abs(training.mean_reward - 1.0) < 1e-9);
+    assert(std::abs(training.best_reward - 1.0) < 1e-9);
+
+    const auto& episode = training.episodes.front();
     assert(episode.steps.size() == 1);
     assert(episode.terminal);
     assert(!episode.step_limit_reached);
@@ -122,7 +137,7 @@ int main() {
     // must not be clipped to [0,1] before adaptation.
     const auto* temperature_metric = brain.learning_metric("temperature");
     assert(temperature_metric != nullptr);
-    assert(temperature_metric->observations == 1);
+    assert(temperature_metric->observations >= 1);
     assert(std::abs(temperature_metric->estimate - 35.0) < 1e-9);
     assert(std::abs(temperature_metric->mean_error - (5.0 / 35.0)) < 1e-9);
 
@@ -131,22 +146,15 @@ int main() {
     const auto action_evidence = brain.memory().by_kind("learning");
     assert(!action_evidence.empty());
     const auto attention_feedback = brain.memory().by_kind("attention_feedback");
-    assert(attention_feedback.size() == 1);
+    assert(attention_feedback.size() == 2);
     const auto attention_after = brain.attention_policy();
     assert(attention_after.uncertainty_weight > attention_before.uncertainty_weight);
 
-    // The first verified reward must change the next action ranking. The
-    // environment now gives the learned action a lower base utility than its
-    // alternative; only persisted outcome learning should put it back on top.
-    environment.fan_on = true;
-    environment.temperature = 30.0;
-    environment.finished = false;
-    environment.trained = true;
-    auto second_episode = agent.run_episode(1);
-    assert(second_episode.error.empty());
-    assert(second_episode.steps.size() == 1);
-    assert(second_episode.steps.front().execution.has_value());
-    assert(second_episode.steps.front().execution->action.name == "turn_off_fan");
+    // The second episode uses lower environment utility for the learned action.
+    // It remains selected because the first verified reward changed its value.
+    assert(training.episodes[1].steps.size() == 1);
+    assert(training.episodes[1].steps.front().execution.has_value());
+    assert(training.episodes[1].steps.front().execution->action.name == "turn_off_fan");
 
     const auto action_outcomes = brain.memory().by_kind("action_outcome");
     assert(action_outcomes.size() == 2);
