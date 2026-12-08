@@ -550,6 +550,9 @@ int main() {
                            }));
         assert(transfer_step.attention_updated);
         assert(transfer_step.action_outcome_updated);
+        assert(transfer_step.next_observation.has_value());
+        assert(std::get<double>(transfer_step.next_observation->data.at("temperature")) == 35.0);
+        assert(!std::get<bool>(transfer_step.next_observation->data.at("fan")));
         assert(training_brain.memory().by_kind("prediction_outcome").size() >= 1);
         const auto learned_audit = training_brain.action_value_estimate(
             "repo.audit", Attributes{{"target", std::string("repository")},
@@ -642,6 +645,9 @@ int main() {
                            }));
         assert(next_decision.attention_updated);
         assert(next_decision.action_outcome_updated);
+        assert(next_decision.next_observation.has_value());
+        assert(std::get<double>(next_decision.next_observation->data.at("temperature")) == 25.0);
+        assert(std::get<bool>(next_decision.next_observation->data.at("fan")));
         assert(restored.self_test().healthy());
     }
 
