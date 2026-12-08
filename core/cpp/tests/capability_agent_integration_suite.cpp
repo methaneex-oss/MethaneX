@@ -41,6 +41,62 @@ int main() {
     assert(shared_registry->register_capability(inspect));
     config.capability_registry = shared_registry;
 
+    // A capability may be revoked after discovery but before the selected
+    // action reaches its provider. The execution boundary must revalidate the
+    // registry snapshot and refuse to run the stale capability.
+    const auto revocation_journal = std::filesystem::temp_directory_path() /
+                                    "jarvis_capability_agent_revocation.bin";
+    std::filesystem::remove(revocation_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(revocation_journal.string() + ".meta", ignored);
+    Brain revocation_brain(revocation_journal);
+    Goal revocation_goal;
+    revocation_goal.id = "capability-revocation-goal";
+    revocation_goal.description = "Do not execute a capability revoked after discovery";
+    revocation_goal.priority = 0.8;
+    assert(revocation_brain.create_goal(revocation_goal));
+    assert(revocation_brain.activate_goal(revocation_goal.id));
+    auto revocation_registry = std::make_shared<CapabilityRegistry>();
+    assert(revocation_registry->register_capability(inspect));
+    bool stale_provider_called = false;
+    bool stale_input_called = false;
+    CognitiveEnvironment revocation_environment;
+    revocation_environment.observe = [] {
+        return Event{0, 0, "capability-revocation-world", "observation",
+                     {{"target", std::string("repository")}}};
+    };
+    revocation_environment.capability_input = [&stale_input_called](
+        const CapabilityDescriptor&, const Event&, const Goal&) {
+        stale_input_called = true;
+        return "target=repository";
+    };
+    revocation_environment.capability_provider = [&revocation_registry](
+        const CapabilityDescriptor& descriptor) {
+        assert(revocation_registry->unregister_capability(descriptor.id));
+        return CapabilityProvider{descriptor.id, [](const CapabilityExecutionRequest&) {
+            return CapabilityExecutionResult::success(
+                "repo.inspect", "must-not-run", "revoked-provider");
+        }};
+    };
+    auto revocation_config = config;
+    revocation_config.goal_id = revocation_goal.id;
+    revocation_config.capability_registry = revocation_registry;
+    revocation_config.capability_constraints = CapabilityConstraints{
+        CapabilityRisk::low, 1.0, 0.5, true};
+    CognitiveAgent revocation_agent(revocation_brain, std::move(revocation_environment),
+                                    revocation_config);
+    const auto revoked_training = revocation_agent.train(1, 1);
+    assert(revoked_training.completed_episodes == 0);
+    assert(revoked_training.failed_episodes == 1);
+    assert(!stale_provider_called);
+    assert(!stale_input_called);
+    assert(revocation_brain.memory().by_kind("capability_execution_started").empty());
+    assert(revocation_brain.memory().by_kind("capability_execution").empty());
+    assert(revocation_brain.self_test().healthy());
+    std::filesystem::remove(revocation_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(revocation_journal.string() + ".meta", ignored);
+
     const auto collision_journal = std::filesystem::temp_directory_path() /
                                    "jarvis_capability_agent_collision.bin";
     std::filesystem::remove(collision_journal, ignored);
