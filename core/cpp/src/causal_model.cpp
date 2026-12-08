@@ -83,9 +83,9 @@ void CausalModel::observe_transition(const std::vector<Belief>& before,
                                      const std::vector<Belief>& after) {
     if (before.empty() || after.empty()) return;
 
-    // Belief.updated_sequence identifies which attributes were observed together
-    // in the preceding and current experience. Use the previous observation as
-    // the cause context and the current observation as the transition outcome.
+    // Belief.updated_sequence identifies the latest prior belief snapshot and the
+    // fields observed in the current experience. Use that prior snapshot as the
+    // cause context and only current observation fields as transition outcomes.
     // This is a predictive temporal association, not proof of intervention-level
     // causation. Stale fields from older partial observations are excluded.
     const auto latest_sequence = [](const std::vector<Belief>& beliefs) {
