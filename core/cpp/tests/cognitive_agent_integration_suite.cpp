@@ -150,6 +150,13 @@ int main() {
 
     const auto action_outcomes = brain.memory().by_kind("action_outcome");
     assert(action_outcomes.size() == 2);
+
+    const auto idempotency_observation = brain.observe(Event{
+        0, 0, "sensor", "observation", {{"temperature", 40.0}, {"fan", false}}});
+    assert(idempotency_observation.event.sequence != 0);
+    assert(brain.feedback_attention(idempotency_observation.event.sequence, 0.25));
+    assert(!brain.feedback_attention(idempotency_observation.event.sequence, 0.25));
+
     const auto health = brain.self_test();
     assert(health.healthy());
 
