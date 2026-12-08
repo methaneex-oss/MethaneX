@@ -39,7 +39,6 @@ int main() {
     assert(std::get<double>(observed_chronology.at(1)->facts.front().value) == 20.0);
     assert(observed_chronology.at(2)->facts.front().updated_sequence == 2);
     assert(std::get<double>(observed_chronology.at(2)->facts.front().value) == 21.0);
-    assert(std::get<double>(observed_chronology.at(2)->facts.front().value) == 21.0);
 
     // Event application is append-only: duplicate or out-of-order sequence
     // numbers must not corrupt the chronology assumed by at(sequence).
