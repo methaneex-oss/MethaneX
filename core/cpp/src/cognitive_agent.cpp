@@ -409,6 +409,9 @@ CognitiveEvaluationSession::CognitiveEvaluationSession(
 }
 
 CognitiveEvaluationSession::~CognitiveEvaluationSession() {
+    // A failed fork does not transfer ownership of the caller's checkpoint
+    // path. Preserve any pre-existing path unless this session created a Brain.
+    if (!evaluation_brain_) return;
     // Release every Memory lock before unlinking the private checkpoint files.
     evaluation_brain_.reset();
     remove_evaluation_checkpoint_files(evaluation_checkpoint_);
