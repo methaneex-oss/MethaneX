@@ -143,8 +143,18 @@ struct Memory::JournalLock {
         native_handle = handle;
         valid = true;
 #else
-        const int descriptor = ::open(lock_path.c_str(), O_CREAT | O_RDWR, 0600);
+        int open_flags = O_CREAT | O_RDWR;
+#ifdef O_CLOEXEC
+        open_flags |= O_CLOEXEC;
+#endif
+        const int descriptor = ::open(lock_path.c_str(), open_flags, 0600);
         if (descriptor < 0) return;
+#ifndef O_CLOEXEC
+        if (::fcntl(descriptor, F_SETFD, FD_CLOEXEC) != 0) {
+            ::close(descriptor);
+            return;
+        }
+#endif
         if (::flock(descriptor, LOCK_EX | LOCK_NB) != 0) {
             ::close(descriptor);
             return;
