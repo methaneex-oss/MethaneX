@@ -1478,3 +1478,11 @@ The immediate implementation priorities remain:
 - continual-learning regression and transfer benchmarks.
 
 These are engineering hypotheses derived from neuroscience and AI research, not claims that software modules should mimic specific neural circuits one-to-one. The research does not establish that a single brain-inspired architecture is optimal, nor does it imply machine consciousness.
+
+### CI-driven correction to the direct-observation regression
+
+The first test revision incorrectly expected an equal-confidence conflicting value to replace the current fact. Exact-head CI caught this in both Native Brain Build and ThreadSanitizer test execution: `jarvis_world_state_suite` failed at the assertion for the sequence-2 value. The production checkpoint change compiled successfully; the failing assertion conflicted with the established `WorldModel::observe()` rule that equal-confidence conflicts remain disputed and do not replace the current value.
+
+The test now gives the sequence-2 conflicting fact higher confidence (0.9 versus 0.8), which exercises the existing replacement rule without changing it. It asserts the sequence-1 snapshot retains value 20/provenance 1 and the sequence-2 snapshot contains value 21/provenance 2.
+
+Correction commit: `ce16b3c51f3c2be1b820990f63c11ac970d195db`. CI for this corrected head has not yet returned a workflow run at the time of writing. The prior exact-head test failure remains recorded; no pass is claimed.
