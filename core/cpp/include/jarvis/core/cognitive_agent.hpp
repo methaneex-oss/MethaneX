@@ -72,7 +72,7 @@ private:
     CognitiveEnvironment environment_;
     CognitiveAgentConfig config_;
     CognitiveCycle cycle_;
-    std::optional<Event> pending_observation_;
+    std::optional<Observation> pending_observation_;
 };
 
 } // namespace jarvis::core
