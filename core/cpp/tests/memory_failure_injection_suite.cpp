@@ -147,6 +147,9 @@ int main() {
         assert(stale_owner.append(second) == 2);
         // The first instance is stale now too and must allocate 3, not 2.
         assert(first_owner.append(third) == 3);
+        assert(first_owner.promote(1, MemoryTier::Semantic, 0.9, 0.95));
+        // A stale metadata snapshot must not erase the first owner's promotion.
+        assert(stale_owner.promote(2, MemoryTier::Procedural, 0.8, 0.85));
     }
     {
         Memory reopened(32, ownership_journal);
@@ -156,6 +159,10 @@ int main() {
         assert(events[1].sequence == 2);
         assert(events[2].sequence == 3);
         assert(reopened.next_sequence() == 4);
+        const auto semantic = reopened.salient(4, MemoryTier::Semantic);
+        const auto procedural = reopened.salient(4, MemoryTier::Procedural);
+        assert(semantic.size() == 1 && semantic.front().event.sequence == 1);
+        assert(procedural.size() == 1 && procedural.front().event.sequence == 2);
     }
     std::filesystem::remove(ownership_journal, ignored);
     ignored.clear();
