@@ -138,7 +138,8 @@ int main() {
         assert(owner.append(first) == 1);
         bool rejected = false;
         try {
-            Memory competing(32, ownership_journal);
+            const auto alias_path = ownership_journal.parent_path() / "." / ownership_journal.filename();
+            Memory competing(32, alias_path);
         } catch (const std::system_error&) {
             rejected = true;
         }
