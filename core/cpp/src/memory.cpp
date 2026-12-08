@@ -128,12 +128,14 @@ std::uint64_t Memory::append(Event event) {
     std::unique_lock lock(mutex_);
     try {
         detail::JournalFileLock disk_lock(journal_path_);
-        if (!load_unlocked()) return 0;
-        load_metadata_unlocked();
+        if (!refresh_journal_unlocked()) return 0;
         if (event.sequence == 0 || event.sequence < next_sequence_) event.sequence = next_sequence_;
         const auto assigned_sequence = event.sequence;
         if (assigned_sequence == std::numeric_limits<std::uint64_t>::max()) return 0;
         if (!persist(event)) return 0;
+        std::error_code size_error;
+        journal_size_ = std::filesystem::file_size(journal_path_, size_error);
+        if (size_error) journal_size_ = std::numeric_limits<std::uintmax_t>::max();
         metadata_.push_back(MemoryRecord{event, tier_of_unlocked(event), default_salience(event), default_confidence(event)});
         continuity_.push_back(std::move(event));
         next_sequence_ = assigned_sequence + 1;
@@ -148,6 +150,7 @@ bool Memory::load_unlocked() {
     metadata_.clear();
     learned_tiers_.clear();
     next_sequence_ = 1;
+    journal_size_ = 0;
 
     std::error_code error;
     const bool journal_exists = std::filesystem::exists(journal_path_, error);
@@ -182,6 +185,50 @@ bool Memory::load_unlocked() {
         std::filesystem::resize_file(journal_path_, valid_end, error);
         if (error) return false;
     }
+    journal_size_ = std::min(file_size, valid_end);
+    return true;
+}
+
+bool Memory::refresh_journal_unlocked() {
+    std::error_code error;
+    const bool journal_exists = std::filesystem::exists(journal_path_, error);
+    if (error) return false;
+    if (!journal_exists) {
+        if (journal_size_ != 0) return load_unlocked();
+        return true;
+    }
+
+    const auto current_size = std::filesystem::file_size(journal_path_, error);
+    if (error) return false;
+    if (current_size < journal_size_) return load_unlocked();
+    if (current_size == journal_size_) return true;
+
+    std::ifstream in(journal_path_, std::ios::binary);
+    if (!in) return false;
+    in.seekg(static_cast<std::streamoff>(journal_size_));
+    if (!in) return false;
+
+    std::uintmax_t valid_end = journal_size_;
+    std::uint64_t previous_sequence = continuity_.empty() ? 0 : continuity_.back().sequence;
+    while (valid_end < current_size) {
+        Event event;
+        if (!read_event(in, event)) break;
+        if (event.sequence == 0 || (previous_sequence != 0 && event.sequence <= previous_sequence)) break;
+        previous_sequence = event.sequence;
+        metadata_.push_back(MemoryRecord{event, MemoryTier::Episodic, default_salience(event), default_confidence(event)});
+        continuity_.push_back(std::move(event));
+        const auto position = in.tellg();
+        if (position < 0) break;
+        valid_end = static_cast<std::uintmax_t>(position);
+        if (previous_sequence == std::numeric_limits<std::uint64_t>::max()) break;
+        next_sequence_ = std::max(next_sequence_, previous_sequence + 1);
+    }
+    in.close();
+    if (current_size > valid_end) {
+        std::filesystem::resize_file(journal_path_, valid_end, error);
+        if (error) return false;
+    }
+    journal_size_ = valid_end;
     return true;
 }
 
