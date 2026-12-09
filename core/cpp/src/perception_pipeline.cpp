@@ -11,6 +11,10 @@ void PerceptionPipeline::add_provider(std::shared_ptr<const PerceptionProvider> 
 
 PerceptualRepresentation PerceptionPipeline::process(
     const PerceptionInput& input, const PerceptionContext& context) const {
+    const PerceptionContext effective_context{
+        input.sequence != 0 ? input.sequence : context.sequence,
+        context.session_id,
+        context.hints.empty() ? input.payload : context.hints};
     PerceptualRepresentation best;
     bool found = false;
 
@@ -30,7 +34,7 @@ PerceptualRepresentation PerceptionPipeline::process(
         if (!supported) continue;
 
         try {
-            auto candidate = provider->perceive(input, context);
+            auto candidate = provider->perceive(input, effective_context);
             if (!validate(candidate)) continue;
             if (!found || candidate.confidence > best.confidence) {
                 best = std::move(candidate);
@@ -45,7 +49,7 @@ PerceptualRepresentation PerceptionPipeline::process(
 
     if (found) return best;
 
-    Event event{context.sequence, input.timestamp_ns, input.source, input.kind, input.payload};
+    Event event{effective_context.sequence, input.timestamp_ns, input.source, input.kind, input.payload};
     return representation_.normalize(event);
 }
 
