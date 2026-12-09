@@ -98,6 +98,18 @@ int main() {
     const auto learned = cycle.learn_from_outcome(Evidence{"sensor", "temperature", 43.0, 0.9});
     assert(learned >= 0.0 && learned <= 1.0);
 
+    CognitiveCycleInput invalid_perception = input;
+    PerceptualRepresentation malformed_perception;
+    malformed_perception.sequence = 77;
+    malformed_perception.modality = Modality::sensor;
+    malformed_perception.confidence = 1.5;
+    invalid_perception.perception = malformed_perception;
+    const auto events_before_invalid_perception = brain.memory().size();
+    const auto invalid_perception_result = cycle.run(invalid_perception);
+    assert(invalid_perception_result.status == CognitiveCycleStatus::failed);
+    assert(invalid_perception_result.error == "cognitive_cycle_perception_invalid");
+    assert(brain.memory().size() == events_before_invalid_perception);
+
     CognitiveCycleInput invalid = input;
     invalid.goal_id = "missing-goal";
     const auto invalid_result = cycle.run(invalid);
