@@ -286,11 +286,28 @@ void Brain::replay(const Event& event, const Event* previous_event) {
     after.reserve(beliefs_.size());
     for (const auto& [_, belief] : beliefs_) after.push_back(belief);
     // Learning events add evidence to knowledge; they are not physical state
-    // transitions. Only observed world-state changes may train causal and
-    // associative transition models.
+    // transitions. For observations, only facts present in this observation
+    // may participate in a transition. Persistent but unobserved beliefs are
+    // background knowledge, not simultaneous effects of the current sensor.
     if (event.kind == "observation") {
-        causal_.observe_transition(before, after);
-        association_.observe(before, after, event.sequence);
+        std::vector<Belief> observed_before;
+        std::vector<Belief> observed_after;
+        for (const auto& belief : before) {
+            if (event.data.contains(belief.key) &&
+                belief.key != "__perception_v1" &&
+                belief.key != "__perception_confidence") {
+                observed_before.push_back(belief);
+            }
+        }
+        for (const auto& belief : after) {
+            if (event.data.contains(belief.key) &&
+                belief.key != "__perception_v1" &&
+                belief.key != "__perception_confidence") {
+                observed_after.push_back(belief);
+            }
+        }
+        causal_.observe_transition(observed_before, observed_after);
+        association_.observe(observed_before, observed_after, event.sequence);
     }
     if (event.kind == "observation") {
         Event cognitive_event = event;
