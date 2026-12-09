@@ -628,7 +628,7 @@ int main() {
         };
         first_environment.execute = [](const CandidateAction&) { return true; };
         first_environment.verify = [](const CandidateAction&) { return true; };
-        first_environment.reward = [](const Event&, const CandidateAction&, const Event& after) {
+        first_environment.reward = [](const Event&, const ActionExecutionResult&, const Event& after) {
             const auto temperature = after.data.find("temperature");
             if (temperature == after.data.end()) return 0.0;
             const auto* value = std::get_if<double>(&temperature->second);
