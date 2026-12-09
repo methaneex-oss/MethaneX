@@ -459,6 +459,11 @@ int main() {
         Brain callback_training_brain(callback_training_journal);
         assert(callback_training_brain.observe(
             Event{0, 100, "callback-trust", "seed", {}}).event.sequence == 1);
+        Goal callback_goal;
+        callback_goal.id = "callback-control-goal";
+        callback_goal.description = "Exercise the isolated evaluation callback contract";
+        callback_goal.priority = 0.8;
+        assert(callback_training_brain.create_goal(callback_goal));
         const auto source_events_before = callback_training_brain.memory().size();
         std::size_t callback_observations = 0;
         CognitiveEnvironment capturing_adapter;
@@ -486,9 +491,9 @@ int main() {
         };
         capturing_adapter.terminal = [] { return true; };
         CognitiveAgentConfig callback_config = config;
-        // The control Brain is intentionally independent of the earlier
-        // trained fixture; do not carry its goal ID into this fresh checkpoint.
-        callback_config.goal_id.reset();
+        // Use the goal owned by this independent control Brain, not the
+        // goal ID from the earlier integration fixture.
+        callback_config.goal_id = callback_goal.id;
         callback_config.learn_from_outcomes = false;
         {
             CognitiveEvaluationSession control(
