@@ -8,6 +8,19 @@
 #include <limits>
 #include <mutex>
 #include <utility>
+#include <string>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
 
 namespace jarvis::core {
 namespace {
@@ -108,15 +121,86 @@ bool read_metadata_record(std::istream& in, std::uint64_t& sequence, MemoryTier&
 
 } // namespace
 
+class Memory::JournalLock {
+public:
+    explicit JournalLock(const std::filesystem::path& journal_path) {
+        const auto lock_path = std::filesystem::path(journal_path.string() + ".lock");
+        std::error_code error;
+        if (!lock_path.parent_path().empty()) {
+            std::filesystem::create_directories(lock_path.parent_path(), error);
+            if (error) return;
+        }
+#ifdef _WIN32
+        handle_ = CreateFileW(lock_path.c_str(), GENERIC_READ | GENERIC_WRITE,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle_ == INVALID_HANDLE_VALUE) return;
+        OVERLAPPED overlapped{};
+        if (!LockFileEx(handle_, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                        0, MAXDWORD, MAXDWORD, &overlapped)) {
+            CloseHandle(handle_);
+            handle_ = INVALID_HANDLE_VALUE;
+            return;
+        }
+        locked_ = true;
+#else
+        fd_ = ::open(lock_path.c_str(), O_CREAT | O_RDWR, 0600);
+        if (fd_ < 0) return;
+        if (::flock(fd_, LOCK_EX | LOCK_NB) != 0) {
+            ::close(fd_);
+            fd_ = -1;
+            return;
+        }
+        locked_ = true;
+#endif
+    }
+
+    ~JournalLock() {
+#ifdef _WIN32
+        if (handle_ != INVALID_HANDLE_VALUE) {
+            if (locked_) {
+                OVERLAPPED overlapped{};
+                UnlockFileEx(handle_, 0, MAXDWORD, MAXDWORD, &overlapped);
+            }
+            CloseHandle(handle_);
+        }
+#else
+        if (fd_ >= 0) {
+            if (locked_) ::flock(fd_, LOCK_UN);
+            ::close(fd_);
+        }
+#endif
+    }
+
+    bool owns_lock() const noexcept { return locked_; }
+
+private:
+#ifdef _WIN32
+    HANDLE handle_{INVALID_HANDLE_VALUE};
+#else
+    int fd_{-1};
+#endif
+    bool locked_{false};
+};
+
 Memory::Memory(std::size_t working_limit, std::filesystem::path journal_path)
     : working_limit_(std::max<std::size_t>(1, working_limit)),
       journal_path_(std::move(journal_path)),
       metadata_path_(journal_path_.string() + ".meta") {
+    journal_lock_ = std::make_unique<JournalLock>(journal_path_);
+    if (!journal_lock_->owns_lock()) return;
     load();
     load_metadata();
 }
 
+Memory::~Memory() = default;
+
+bool Memory::available() const noexcept {
+    return journal_lock_ && journal_lock_->owns_lock();
+}
+
 std::uint64_t Memory::append(Event event) {
+    if (!available()) return 0;
     std::unique_lock lock(mutex_);
     if (event.sequence == 0 || event.sequence < next_sequence_) event.sequence = next_sequence_;
     const auto assigned_sequence = event.sequence;
@@ -352,6 +436,7 @@ std::vector<MemoryRecord> Memory::salient(std::size_t limit, MemoryTier tier) co
 }
 
 bool Memory::promote(std::uint64_t sequence, MemoryTier tier, double salience, double confidence) {
+    if (!available()) return false;
     std::unique_lock lock(mutex_);
     const auto it = std::find_if(metadata_.begin(), metadata_.end(), [sequence](const MemoryRecord& r) { return r.event.sequence == sequence; });
     if (it == metadata_.end()) return false;
@@ -376,6 +461,7 @@ bool Memory::promote(std::uint64_t sequence, MemoryTier tier, double salience, d
 }
 
 bool Memory::forget_working(std::size_t keep) {
+    if (!available()) return false;
     std::unique_lock lock(mutex_);
     std::vector<MemoryRecord*> working;
     for (auto& record : metadata_) if (record.tier == MemoryTier::Working) working.push_back(&record);
