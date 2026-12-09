@@ -10,6 +10,7 @@
 #include <sstream>
 #include <utility>
 #include <unordered_map>
+#include <variant>
 
 namespace jarvis::core {
 namespace {
