@@ -48,6 +48,14 @@ void test_attention_state_ranks_and_learns() {
     assert(state.get("critical")->priority >= before);
     state.suppress("critical", 1.0);
     assert(state.get("critical")->priority <= 1.0);
+
+    // High historical salience must not monopolize attention indefinitely.
+    AttentionState recency;
+    recency.ingest(AttentionSignal{"stale", 1.0, 1.0, 1.0, 1.0}, 1);
+    recency.ingest(AttentionSignal{"current", 0.5, 0.5, 0.5, 0.0}, 100);
+    const auto recent_focus = recency.focus(1);
+    assert(recent_focus.size() == 1);
+    assert(recent_focus.front().key == "current");
 }
 
 } // namespace
