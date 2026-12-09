@@ -105,30 +105,14 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     result.context.causal_links = brain_.causal_links();
 
     ReasoningProblem problem;
-    // Long-term beliefs are not all facts about the present moment. Use
-    // facts corroborated by this observation plus recent working-memory
-    // context. Older beliefs remain historical and are retrieved episodically.
-    std::uint64_t working_memory_floor =
-        result.context.observation.event.sequence;
-    if (input.working_memory_window != 0) {
-        const auto recent_events = brain_.memory().recent(input.working_memory_window);
-        if (!recent_events.empty()) working_memory_floor = recent_events.front().sequence;
-    }
-    for (const auto& belief : result.context.beliefs) {
-        const auto observed = cognitive_observation.data.find(belief.key);
-        const bool observed_now = observed != cognitive_observation.data.end() &&
-            observed->second == belief.value &&
-            belief.updated_sequence <= result.context.observation.event.sequence;
-        const bool in_working_memory = input.working_memory_window != 0 &&
-            belief.updated_sequence >= working_memory_floor &&
-            belief.updated_sequence <= result.context.observation.event.sequence;
-        if (observed_now || in_working_memory) problem.premises.push_back(belief);
-    }
+    problem.premises = result.context.beliefs;
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     problem.episodic_memories = result.context.memories;
-    problem.current_context = cognitive_observation.data;
+    problem.current_context = attended_query;
+    problem.observed_context = cognitive_observation.data;
     problem.current_sequence = result.context.observation.event.sequence;
+    problem.working_memory_floor = working_memory_floor;
     result.context.reasoning = ReasoningEngine{}.solve(problem);
     if (!result.context.reasoning.valid) {
         // Contradictory premises or deductions invalidate the current decision
