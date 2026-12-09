@@ -4,10 +4,30 @@
 #include <utility>
 
 namespace jarvis::core {
+namespace {
+constexpr std::size_t kMaxAttentionContexts = 256;
+
+double focus_score(const AttentionContext& context, std::uint64_t current_cycle) {
+    const auto age = current_cycle >= context.last_seen
+        ? current_cycle - context.last_seen : 0;
+    return (context.salience + context.priority) /
+        (1.0 + static_cast<double>(age));
+}
+} // namespace
 
 void AttentionState::ingest(const AttentionSignal& signal, std::uint64_t cycle) {
     if (signal.key.empty()) return;
     current_cycle_ = std::max(current_cycle_, cycle);
+    if (!contexts_.contains(signal.key) &&
+        contexts_.size() >= kMaxAttentionContexts) {
+        const auto victim = std::min_element(
+            contexts_.begin(), contexts_.end(),
+            [&](const auto& a, const auto& b) {
+                return focus_score(a.second, current_cycle_) <
+                       focus_score(b.second, current_cycle_);
+            });
+        if (victim != contexts_.end()) contexts_.erase(victim);
+    }
     auto& context = contexts_[signal.key];
     context.key = signal.key;
     const double incoming = std::clamp(signal.salience, 0.0, 1.0);
@@ -46,15 +66,7 @@ std::vector<AttentionContext> AttentionState::focus(std::size_t limit) const {
     result.reserve(contexts_.size());
     for (const auto& [_, context] : contexts_) result.push_back(context);
     std::sort(result.begin(), result.end(), [&](const auto& a, const auto& b) {
-        const auto age_a = current_cycle_ >= a.last_seen
-            ? current_cycle_ - a.last_seen : 0;
-        const auto age_b = current_cycle_ >= b.last_seen
-            ? current_cycle_ - b.last_seen : 0;
-        const double as = (a.salience + a.priority) /
-            (1.0 + static_cast<double>(age_a));
-        const double bs = (b.salience + b.priority) /
-            (1.0 + static_cast<double>(age_b));
-        return as > bs;
+        return focus_score(a, current_cycle_) > focus_score(b, current_cycle_);
     });
     if (result.size() > limit) result.resize(limit);
     for (auto& context : result) context.focused = true;
