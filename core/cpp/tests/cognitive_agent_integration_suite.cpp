@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -43,14 +42,7 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
     const auto& a = left.state;
     const auto& b = right.state;
     if (a.cycle != b.cycle || a.events_seen != b.events_seen ||
-        a.novelty != b.novelty || a.attention != b.attention || a.threat != b.threat) {
-        std::cerr << "snapshot mismatch: BrainState cycle/events/novelty/attention/threat: "
-                  << a.cycle << "/" << a.events_seen << "/" << a.novelty << "/"
-                  << a.attention << "/" << a.threat << " vs "
-                  << b.cycle << "/" << b.events_seen << "/" << b.novelty << "/"
-                  << b.attention << "/" << b.threat << "\\n";
-        return false;
-    }
+        a.novelty != b.novelty || a.attention != b.attention || a.threat != b.threat) return false;
 
     const auto& sa = left.self_state;
     const auto& sb = right.self_state;
@@ -59,40 +51,17 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
     if (sa.events_seen != sb.events_seen || sa.activity != sb.activity ||
         !(sa.health == sb.health) || sa.workload != sb.workload ||
         sa.uncertainty != sb.uncertainty || sa.active_goals != sb.active_goals ||
-        sa.resource_pressure != sb.resource_pressure) {
-        std::cerr << "snapshot mismatch: SelfState\\n"
-                  << "cycle/events: " << sa.cycle << "/" << sa.events_seen
-                  << " vs " << sb.cycle << "/" << sb.events_seen
-                  << "\\nactivity: " << sa.activity << " vs " << sb.activity
-                  << "\\nhealth: " << sa.health.overall << "," << sa.health.memory << ","
-                  << sa.health.reasoning << "," << sa.health.execution << " vs "
-                  << sb.health.overall << "," << sb.health.memory << ","
-                  << sb.health.reasoning << "," << sb.health.execution
-                  << "\\nworkload/uncertainty: " << sa.workload << "/" << sa.uncertainty
-                  << " vs " << sb.workload << "/" << sb.uncertainty
-                  << "\\nactive goals: " << sa.active_goals.size() << " vs "
-                  << sb.active_goals.size()
-                  << "\\nresource pressure entries: " << sa.resource_pressure.size()
-                  << " vs " << sb.resource_pressure.size() << "\\n";
-        for (const auto& [key, value] : sa.resource_pressure) {
-            const auto found = sb.resource_pressure.find(key);
-            std::cerr << "  " << key << ": " << value << " vs "
-                      << (found == sb.resource_pressure.end() ? -1.0 : found->second) << "\\n";
-        }
-        return false;
-    }
+        sa.resource_pressure != sb.resource_pressure) return false;
 
     const auto by_key = [](const auto& x, const auto& y) { return x.key < y.key; };
     std::sort(left.beliefs.begin(), left.beliefs.end(), by_key);
     std::sort(right.beliefs.begin(), right.beliefs.end(), by_key);
-    if (left.beliefs.size() != right.beliefs.size()) { std::cerr << "snapshot mismatch: belief count\\n"; return false; }
+    if (left.beliefs.size() != right.beliefs.size()) return false;
     for (std::size_t i = 0; i < left.beliefs.size(); ++i) {
         const auto& x = left.beliefs[i];
         const auto& y = right.beliefs[i];
         if (x.key != y.key || x.value != y.value || x.confidence != y.confidence ||
-            x.observations != y.observations || x.updated_sequence != y.updated_sequence) {
-            std::cerr << "snapshot mismatch: belief " << x.key << "\\n"; return false;
-        }
+            x.observations != y.observations || x.updated_sequence != y.updated_sequence) return false;
     }
 
     const auto by_prediction_key = [](const Prediction& x, const Prediction& y) {
@@ -100,16 +69,14 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
     };
     std::sort(left.predictions.begin(), left.predictions.end(), by_prediction_key);
     std::sort(right.predictions.begin(), right.predictions.end(), by_prediction_key);
-    if (left.predictions.size() != right.predictions.size()) { std::cerr << "snapshot mismatch: prediction count\\n"; return false; }
+    if (left.predictions.size() != right.predictions.size()) return false;
     for (std::size_t i = 0; i < left.predictions.size(); ++i) {
         const auto& x = left.predictions[i];
         const auto& y = right.predictions[i];
         if (x.key != y.key || x.predicted != y.predicted ||
             x.confidence != y.confidence || x.created_sequence != y.created_sequence ||
             x.resolved != y.resolved || x.error != y.error ||
-            x.learning_key != y.learning_key) {
-            std::cerr << "snapshot mismatch: prediction " << x.key << "\\n"; return false;
-        }
+            x.learning_key != y.learning_key) return false;
     }
 
     const auto by_causal_key = [](const CausalLink& x, const CausalLink& y) {
@@ -117,29 +84,25 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
     };
     std::sort(left.causal_links.begin(), left.causal_links.end(), by_causal_key);
     std::sort(right.causal_links.begin(), right.causal_links.end(), by_causal_key);
-    if (left.causal_links.size() != right.causal_links.size()) { std::cerr << "snapshot mismatch: causal link count\\n"; return false; }
+    if (left.causal_links.size() != right.causal_links.size()) return false;
     for (std::size_t i = 0; i < left.causal_links.size(); ++i) {
         const auto& x = left.causal_links[i];
         const auto& y = right.causal_links[i];
         if (x.cause != y.cause || x.effect != y.effect || x.strength != y.strength ||
-            x.observations != y.observations || x.contradictions != y.contradictions) {
-            std::cerr << "snapshot mismatch: causal link " << x.cause << " -> " << x.effect << "\\n"; return false;
-        }
+            x.observations != y.observations || x.contradictions != y.contradictions) return false;
     }
 
     const auto by_goal_id = [](const Goal& x, const Goal& y) { return x.id < y.id; };
     std::sort(left.goals.begin(), left.goals.end(), by_goal_id);
     std::sort(right.goals.begin(), right.goals.end(), by_goal_id);
-    if (left.goals.size() != right.goals.size()) { std::cerr << "snapshot mismatch: goal count\\n"; return false; }
+    if (left.goals.size() != right.goals.size()) return false;
     for (std::size_t i = 0; i < left.goals.size(); ++i) {
         const auto& x = left.goals[i];
         const auto& y = right.goals[i];
         if (x.id != y.id || x.description != y.description || x.priority != y.priority ||
             x.progress != y.progress || x.created_cycle != y.created_cycle ||
             x.deadline_cycle != y.deadline_cycle || x.status != y.status ||
-            x.prerequisites != y.prerequisites || x.subgoals != y.subgoals) {
-            std::cerr << "snapshot mismatch: goal " << x.id << "\\n"; return false;
-        }
+            x.prerequisites != y.prerequisites || x.subgoals != y.subgoals) return false;
     }
     return true;
 }
@@ -180,8 +143,11 @@ int main() {
 
     // Seed an association through observed state transitions, not a rule in the
     // agent: the same temperature has previously co-occurred with fan states.
-    assert(brain.observe(Event{0, 1, "sensor", "observation",
-                               {{"temperature", 20.0}, {"fan", false}}}).event.sequence != 0);
+    const auto first_observation = brain.observe(Event{
+        0, 1, "sensor", "observation",
+        {{"temperature", 20.0}, {"fan", false}}});
+    assert(first_observation.event.sequence != 0);
+    assert(first_observation.novelty == 1.0);
     assert(brain.observe(Event{0, 2, "sensor", "observation",
                                {{"temperature", 30.0}, {"fan", true}}}).event.sequence != 0);
     assert(!brain.causal_links().empty());
