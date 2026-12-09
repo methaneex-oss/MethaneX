@@ -129,6 +129,10 @@ std::uint64_t Memory::append(Event event) {
     try {
         detail::JournalFileLock disk_lock(journal_path_);
         if (!refresh_journal_unlocked()) return 0;
+        // Another instance may have changed learned metadata without changing
+        // the journal size. Rebuild the feedback-derived tier model while the
+        // same inter-process lock is held, before assigning this event's tier.
+        load_metadata_unlocked();
         if (event.sequence == 0 || event.sequence < next_sequence_) event.sequence = next_sequence_;
         const auto assigned_sequence = event.sequence;
         if (assigned_sequence == std::numeric_limits<std::uint64_t>::max()) return 0;
@@ -243,6 +247,16 @@ bool Memory::refresh_journal_unlocked() {
 }
 
 void Memory::load_metadata_unlocked() {
+    // This routine is also used to refresh an already-live instance. Reset
+    // derived state first so repeated reloads are idempotent and do not count
+    // the same persisted feedback more than once.
+    learned_tiers_.clear();
+    for (auto& record : metadata_) {
+        record.tier = MemoryTier::Episodic;
+        record.salience = default_salience(record.event);
+        record.confidence = default_confidence(record.event);
+    }
+
     std::ifstream in(metadata_path_, std::ios::binary);
     if (!in) return;
 
