@@ -219,8 +219,10 @@ int main() {
         eco_before_restart = conditioned.action_value_estimate("adapt_power", eco_probe);
         turbo_before_restart = conditioned.action_value_estimate("adapt_power", turbo_probe);
         unseen_before_restart = conditioned.action_value_estimate("adapt_power", unseen_probe);
-        assert(eco_before_restart.observations == 6);
-        assert(turbo_before_restart.observations == 6);
+        // observations counts every non-zero kernel contribution, including
+        // weak cross-context samples; effective_support carries their weight.
+        assert(eco_before_restart.observations == 12);
+        assert(turbo_before_restart.observations == 12);
         assert(eco_before_restart.value > 0.45);
         assert(turbo_before_restart.value < -0.45);
         assert(eco_before_restart.confidence > 0.65);
