@@ -84,13 +84,14 @@ bool read_scalar(std::istream& in, Scalar& value) {
             } catch (...) { return false; }
         }
         case 'd': {
-            try {
-                std::size_t used = 0;
-                const double parsed = std::stod(encoded, &used);
-                if (used != encoded.size() || !std::isfinite(parsed)) return false;
-                value = parsed;
-                return true;
-            } catch (...) { return false; }
+            std::istringstream value_stream(encoded);
+            value_stream.imbue(std::locale::classic());
+            double parsed{};
+            if (!(value_stream >> parsed) || !std::isfinite(parsed)) return false;
+            value_stream >> std::ws;
+            if (!value_stream.eof()) return false;
+            value = parsed;
+            return true;
         }
         case 's':
             value = std::move(encoded);
