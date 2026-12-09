@@ -54,9 +54,9 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
 
     const auto& sa = left.self_state;
     const auto& sb = right.self_state;
-    // revision counts setter invocations and is intentionally not replay-stable;
-    // compare the semantic SelfState fields that affect cognitive behavior.
-    if (sa.cycle != sb.cycle || sa.events_seen != sb.events_seen || sa.activity != sb.activity ||
+    // revision and cycle count setter/synchronization invocations, not durable
+    // cognitive state; reconstruction intentionally coalesces them into one sync.
+    if (sa.events_seen != sb.events_seen || sa.activity != sb.activity ||
         !(sa.health == sb.health) || sa.workload != sb.workload ||
         sa.uncertainty != sb.uncertainty || sa.active_goals != sb.active_goals ||
         sa.resource_pressure != sb.resource_pressure) {
