@@ -475,7 +475,18 @@ bool Memory::promote(std::uint64_t sequence, MemoryTier tier, double salience, d
         it->tier = tier;
         it->salience = std::clamp(salience, 0.0, 1.0);
         it->confidence = std::clamp(confidence, 0.0, 1.0);
-        learned_tiers_[it->event.kind][tier_index(tier)] += 1.0;
+        // The metadata snapshot stores the latest state per event, not a
+        // promotion history. Rebuild learned-tier evidence from that same
+        // representation so live inference and restart replay cannot diverge
+        // after repeated promotions of one record.
+        learned_tiers_.clear();
+        for (const auto& record : metadata_) {
+            if (record.tier != MemoryTier::Episodic ||
+                record.salience != default_salience(record.event) ||
+                record.confidence != default_confidence(record.event)) {
+                learned_tiers_[record.event.kind][tier_index(record.tier)] += 1.0;
+            }
+        }
 
         if (persist_metadata_snapshot()) return true;
 
