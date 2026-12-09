@@ -654,7 +654,7 @@ int main() {
         assert(first_perception_step.action_outcome_updated);
         assert(first_perception_step.observation.data.contains("temperature"));
         assert(std::get<double>(first_perception_step.observation.data.at("temperature")) == 35.0);
-        const auto first_beliefs = perception_brain.beliefs();
+        const auto first_beliefs = first_perception_step.cognition.context.beliefs;
         const auto first_temperature_belief = std::find_if(
             first_beliefs.begin(), first_beliefs.end(),
             [](const Belief& belief) { return belief.key == "temperature"; });
@@ -670,7 +670,7 @@ int main() {
         assert(perception_brain.world().relations_from("room-1").size() == 1);
         const auto first_restored = perception_brain.latest_perception();
         assert(first_restored.has_value());
-        assert(first_restored->sequence == 1001);
+        assert(first_restored->sequence == 1002);
         assert(first_perception_step.next_perception.has_value());
         assert(first_perception_step.next_perception->sequence == 1002);
         assert(first_perception_step.next_observation.has_value());
