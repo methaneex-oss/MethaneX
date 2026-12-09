@@ -45,12 +45,24 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     result.context.reasoning = ReasoningEngine{}.solve(problem);
+    if (!result.context.reasoning.valid) {
+        // Contradictory premises or deductions invalidate the current decision
+        // basis. Do not execute an action from a cognitively inconsistent state.
+        result.status = CognitiveCycleStatus::failed;
+        result.error = "cognitive_cycle_reasoning_contradiction";
+        result.context.reflection = brain_.reflect();
+        return result;
+    }
 
-    // Project the current belief state through the causal model and persist the
+    // Reasoning is part of the decision path, not a diagnostic side-channel:
+    // supported deductions become assumptions for the next predictive stage.
+    const auto& reasoned_assumptions = result.context.reasoning.conclusions;
+
+    // Project the reasoned state through the causal model and persist the
     // resulting predictions. Keys are cycle-scoped so every prediction remains
     // independently resolvable by the outcome/learning layer.
     if (!result.context.causal_links.empty()) {
-        const auto simulation = brain_.simulate(result.context.beliefs, input.planning_horizon);
+        const auto simulation = brain_.simulate(reasoned_assumptions, input.planning_horizon);
         // Preserve the causal model's ambiguity penalty, then temper it with
         // persisted outcome error for each stable prediction key. The empirical
         // reliability factor is an error complement, not a calibrated probability.
@@ -63,14 +75,22 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         }
         const double feedback_reliability = reliability_count == 0
             ? 1.0 : reliability_sum / static_cast<double>(reliability_count);
-        result.context.prediction_confidence =
+        const double model_confidence =
             std::clamp(simulation.confidence * feedback_reliability, 0.0, 1.0);
+        const double reasoning_confidence =
+            result.context.reasoning.kind == ReasoningKind::deduction
+                ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0;
+        result.context.prediction_confidence =
+            std::min(model_confidence, reasoning_confidence);
         const std::string prefix = "cycle." + std::to_string(result.context.observation.event.sequence) + ".";
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
             if (projected.key.empty()) continue;
-            const double prediction_confidence = std::clamp(
-                projected.confidence * brain_.prediction_reliability(projected.key), 0.0, 1.0);
+            const double prediction_confidence = std::min(
+                std::clamp(projected.confidence *
+                    brain_.prediction_reliability(projected.key), 0.0, 1.0),
+                result.context.reasoning.kind == ReasoningKind::deduction
+                    ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0);
             const auto prediction = brain_.predict(
                 prefix + projected.key,
                 projected.value,
@@ -114,8 +134,12 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     const double threat = std::clamp(brain_.threat().score, 0.0, 1.0);
     // Do not let the planner treat expected values as fully trustworthy when the
     // current causal model has weak predictive support.
+    // Absence of supported predictions is uncertainty, not certainty.
+    // Carry the weakest of the self-model and model/reasoning support into
+    // planning so low-confidence inference cannot be treated as a firm premise.
     const double uncertainty = std::clamp(
-        self_state.uncertainty * (1.0 - result.context.prediction_confidence), 0.0, 1.0);
+        std::max(self_state.uncertainty,
+                 1.0 - result.context.prediction_confidence), 0.0, 1.0);
     const double deadline_pressure = std::clamp(
         std::max(input.deadline_pressure, result.context.strategy.planning.deadline_pressure),
         0.0, 1.0);
