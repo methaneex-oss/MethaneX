@@ -193,6 +193,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
         input.resource_budget = config_.resource_budget;
         input.deadline_pressure = config_.deadline_pressure;
         input.action_constraints = config_.action_constraints;
+        input.working_memory_window = config_.working_memory_window;
         result.cognition = cycle_.run(input);
 
         if (result.cognition.status == CognitiveCycleStatus::completed) {
