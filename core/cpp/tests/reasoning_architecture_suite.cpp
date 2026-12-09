@@ -128,6 +128,17 @@ int main() {
     assert(self_evidence.episodic_evidence.empty());
     assert(self_evidence.episodic_conflict == 0.0);
 
+    ReasoningProblem empty_live_context{{enabled}, links, 8};
+    empty_live_context.current_sequence = 11;
+    empty_live_context.working_memory_floor = 11;
+    empty_live_context.has_observation_context = true;
+    const auto no_active_evidence = engine.solve(empty_live_context);
+    assert(no_active_evidence.valid);
+    assert(no_active_evidence.kind == ReasoningKind::consistency);
+    assert(no_active_evidence.confidence == 0.0);
+    assert(no_active_evidence.conclusions.size() == 1);
+    assert(no_active_evidence.background_beliefs.size() == 1);
+
     // max_steps bounds inference depth: the first causal edge is allowed,
     // but the second edge requires another step.
     const auto bounded = engine.infer({enabled}, links, 1);
