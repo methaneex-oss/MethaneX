@@ -741,9 +741,12 @@ int main() {
         assert(recovered_relations.size() == 1);
         assert(recovered_relations.front().type == "contains");
         assert(recovered_relations.front().to == "sensor-1");
+        assert(recovered_perception_brain.memory().by_kind("action_outcome").size() >= 2);
+        assert(recovered_perception_brain.action_value_estimate(
+            "observe_only", Attributes{{"temperature", 35.0}}).value > 0.0);
         const auto recovered_perception_events =
             recovered_perception_brain.memory().by_kind("observation");
-        assert(recovered_perception_events.size() == 2);
+        assert(recovered_perception_events.size() == 4);
         const auto& latest = recovered_perception_events.back();
         const auto encoded = latest.data.find("__perception_v1");
         assert(encoded != latest.data.end());
@@ -751,7 +754,7 @@ int main() {
         assert(serialized != nullptr);
         const auto restored = RepresentationEngine{}.deserialize(*serialized);
         assert(restored.has_value());
-        assert(restored->sequence == 1002);
+        assert(restored->sequence == 1004);
         assert(restored->relations.size() == 1);
         const auto recovered_representation = recovered_perception_brain.latest_perception();
         assert(recovered_representation.has_value());
