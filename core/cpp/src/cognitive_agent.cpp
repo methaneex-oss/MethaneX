@@ -28,9 +28,6 @@ PerceivedObservation make_perceived_observation(
     if (representation.sequence != sequence || !pipeline.validate(representation)) {
         throw std::runtime_error("perception_representation_invalid_or_sequence_mismatch");
     }
-    if (representation.nodes.empty() && !input.payload.empty()) {
-        throw std::runtime_error("perception_representation_empty_for_nonempty_input");
-    }
     representation.metadata.try_emplace("input_source", input.source);
     representation.metadata.try_emplace("input_kind", input.kind);
 
