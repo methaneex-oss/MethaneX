@@ -246,6 +246,26 @@ int main() {
     std::filesystem::remove(
         std::filesystem::path(novelty_journal.string() + ".meta"), ec);
 
+    // Per-source novelty history is bounded even when source identifiers
+    // are dynamic or malformed input attempts to create unbounded source keys.
+    const auto source_journal = std::filesystem::temp_directory_path() /
+                                "jarvis_cognitive_cycle_sources.bin";
+    std::filesystem::remove(source_journal, ec);
+    {
+        Brain source_brain(source_journal);
+        for (std::uint64_t index = 0; index < 65; ++index) {
+            source_brain.observe(Event{0, index + 1,
+                "source-" + std::to_string(index), "observation",
+                {{"signal", static_cast<double>(index)}}});
+        }
+        const auto evicted_source = source_brain.observe(Event{
+            0, 100, "source-0", "observation", {{"signal", 0.0}}});
+        assert(evicted_source.novelty > 0.0);
+    }
+    std::filesystem::remove(source_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(source_journal.string() + ".meta"), ec);
+
     const auto learned = cycle.learn_from_outcome(Evidence{"sensor", "temperature", 43.0, 0.9});
     assert(learned >= 0.0 && learned <= 1.0);
 
