@@ -114,11 +114,15 @@ int main() {
         const auto assessment = first.context.action_assessments.front();
         assert(assessment.action.name == initial_action);
         assert(assessment.permitted);
+        const auto causal_links_before_execution = brain.causal_links().size();
+        const auto associations_before_execution = brain.associations().size();
         const auto executed = brain.execute_action(
             assessment,
             [](const CandidateAction&) { return true; },
             [](const CandidateAction&) { return true; });
         assert(executed.status == ActionExecutionStatus::verified);
+        assert(brain.causal_links().size() == causal_links_before_execution);
+        assert(brain.associations().size() == associations_before_execution);
         assert(executed.verified);
 
         // Prediction IDs are cycle-scoped, but feedback must transfer to a later
@@ -148,6 +152,11 @@ int main() {
             assert(brain.observe(state(0.4, true)).event.sequence != 0);
             assert(brain.observe(state(30.0, false)).event.sequence != 0);
         }
+        const auto world_links = brain.causal_links();
+        assert(std::none_of(world_links.begin(), world_links.end(), [](const CausalLink& link) {
+            return link.effect.starts_with("action.conservative=") ||
+                   link.effect.starts_with("action.efficient=");
+        }));
 
         const auto learned = cycle.run(input_for(state(30.0, false), goal_id));
         assert(learned.context.prediction_confidence > initial_prediction_confidence);

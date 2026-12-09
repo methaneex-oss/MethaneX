@@ -155,28 +155,144 @@ ReasoningResult ReasoningEngine::solve(const ReasoningProblem& problem) const {
         result.explanation = "Premises contain incompatible values for the same belief key.";
         return result;
     }
-    const auto conclusions = infer(problem.premises, problem.causal_links, problem.max_steps);
-    result.conclusions = conclusions;
-    if (!consistent(conclusions)) {
+
+    std::vector<Belief> active_premises;
+    std::vector<Belief> background_premises;
+    active_premises.reserve(problem.premises.size());
+    background_premises.reserve(problem.premises.size());
+    if (problem.current_sequence == 0 || !problem.has_observation_context) {
+        active_premises = problem.premises;
+    } else {
+        for (const auto& belief : problem.premises) {
+            const auto observed = problem.observed_context.find(belief.key);
+            const bool observed_now = observed != problem.observed_context.end() &&
+                observed->second == belief.value &&
+                belief.updated_sequence <= problem.current_sequence;
+            const bool in_working_memory = problem.working_memory_floor != 0 &&
+                belief.updated_sequence >= problem.working_memory_floor &&
+                belief.updated_sequence <= problem.current_sequence;
+            if (observed_now || in_working_memory) {
+                active_premises.push_back(belief);
+            } else {
+                background_premises.push_back(belief);
+            }
+        }
+    }
+
+    if (active_premises.empty()) {
+        result.conclusions = background_premises;
+        result.background_beliefs = background_premises;
+        result.valid = true;
+        result.kind = ReasoningKind::consistency;
+        result.confidence = 0.0;
+        result.explanation = "No active premises were observed; older beliefs remain background context.";
+        return result;
+    }
+
+    const auto active_conclusions =
+        infer(active_premises, problem.causal_links, problem.max_steps);
+    result.conclusions = active_conclusions;
+    if (!consistent(active_conclusions)) {
         result.kind = ReasoningKind::contradiction;
         result.valid = false;
         result.confidence = 1.0;
         result.explanation =
-            "Premises and derived conclusions contain incompatible values for the same belief key.";
+            "Current premises and derived conclusions contain incompatible values for the same belief key.";
         return result;
     }
+
+    // Retrieved episodes are compared against attended current context, then
+    // used only as corroborating or conflicting evidence for inferred
+    // conclusions. They never overwrite a present-state fact.
+    if (problem.current_sequence != 0 && !problem.current_context.empty() &&
+        !problem.episodic_memories.empty()) {
+        std::size_t comparable_context_fields = 0;
+        for (const auto& [key, _] : problem.current_context) {
+            if (key == "__perception_v1" || key == "__perception_confidence") continue;
+            ++comparable_context_fields;
+        }
+        if (comparable_context_fields != 0) {
+            for (std::size_t index = active_premises.size();
+                 index < active_conclusions.size(); ++index) {
+                const auto& conclusion = active_conclusions[index];
+                for (const auto& episode : problem.episodic_memories) {
+                    if (episode.tier != MemoryTier::Episodic ||
+                        episode.event.sequence == 0 ||
+                        episode.event.sequence >= problem.current_sequence) continue;
+
+                    std::size_t exact_context_matches = 0;
+                    for (const auto& [key, value] : problem.current_context) {
+                        if (key == "__perception_v1" ||
+                            key == "__perception_confidence") continue;
+                        const auto prior = episode.event.data.find(key);
+                        if (prior != episode.event.data.end() && prior->second == value) {
+                            ++exact_context_matches;
+                        }
+                    }
+                    if (exact_context_matches == 0) continue;
+                    const auto prior_conclusion =
+                        episode.event.data.find(conclusion.key);
+                    if (prior_conclusion == episode.event.data.end()) continue;
+
+                    const double similarity = std::clamp(
+                        static_cast<double>(exact_context_matches) /
+                            static_cast<double>(comparable_context_fields),
+                        0.0, 1.0);
+                    const double reliability = std::clamp(
+                        episode.confidence * episode.salience, 0.0, 1.0);
+                    const bool agrees = prior_conclusion->second == conclusion.value;
+                    result.episodic_evidence.push_back(EpisodicReasoningEvidence{
+                        conclusion.key, conclusion.value, episode.event.sequence,
+                        similarity, reliability, agrees});
+                    const double support = similarity * reliability;
+                    if (agrees) {
+                        result.episodic_support = std::max(
+                            result.episodic_support, support);
+                    } else {
+                        result.episodic_conflict = std::max(
+                            result.episodic_conflict, support);
+                    }
+                }
+            }
+        }
+    }
+
+    // Preserve long-term beliefs as background context unless a current
+    // observation or supported inference already supplies that semantic key.
+    for (const auto& background : background_premises) {
+        const auto known = std::find_if(
+            result.conclusions.begin(), result.conclusions.end(),
+            [&](const Belief& belief) { return belief.key == background.key; });
+        if (known == result.conclusions.end()) {
+            result.background_beliefs.push_back(background);
+            result.conclusions.push_back(background);
+        }
+    }
+    if (!consistent(result.conclusions)) {
+        result.kind = ReasoningKind::contradiction;
+        result.valid = false;
+        result.confidence = 1.0;
+        result.explanation = "Background beliefs conflict with the current reasoning snapshot.";
+        return result;
+    }
+
     result.valid = true;
-    result.kind = conclusions.size() > problem.premises.size()
+    const std::size_t inferred_count = active_conclusions.size() - active_premises.size();
+    result.kind = inferred_count != 0
         ? ReasoningKind::deduction : ReasoningKind::consistency;
     if (result.kind == ReasoningKind::deduction) {
         double confidence = 1.0;
-        for (std::size_t i = problem.premises.size(); i < conclusions.size(); ++i)
-            confidence = std::min(confidence, conclusions[i].confidence);
+        for (std::size_t index = active_premises.size();
+             index < active_conclusions.size(); ++index) {
+            confidence = std::min(confidence, active_conclusions[index].confidence);
+        }
         result.confidence = std::clamp(confidence, 0.0, 1.0);
-        result.explanation = "Conclusions were derived from supplied premises and observed causal links.";
+        result.explanation =
+            "Conclusions were derived from present observations and recent working memory; older beliefs remain background context.";
     } else {
         result.confidence = 1.0;
-        result.explanation = "Premises are internally consistent; no supported new conclusion was derivable.";
+        result.explanation =
+            "Active premises are internally consistent; no supported new conclusion was derivable.";
     }
     return result;
 }

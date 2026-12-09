@@ -266,6 +266,11 @@ double Memory::default_salience(const Event& event) noexcept {
 }
 
 double Memory::default_confidence(const Event& event) noexcept {
+    const auto perception = event.data.find("__perception_confidence");
+    if (perception != event.data.end()) {
+        if (const auto p = std::get_if<double>(&perception->second))
+            return std::clamp(*p, 0.0, 1.0);
+    }
     const auto it = event.data.find("reliability");
     if (it != event.data.end()) {
         if (const auto p = std::get_if<double>(&it->second)) return std::clamp(*p, 0.0, 1.0);

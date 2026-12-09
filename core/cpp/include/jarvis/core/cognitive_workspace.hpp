@@ -5,6 +5,7 @@
 #include "event.hpp"
 #include "intent.hpp"
 #include "memory.hpp"
+#include "perception_pipeline.hpp"
 #include "reasoning.hpp"
 #include "reflection.hpp"
 #include "strategy.hpp"
@@ -33,6 +34,7 @@ struct CognitiveWorkspace {
     std::optional<Intent> intent;
     std::optional<StrategyContext> strategy;
     Reflection reflection;
+    std::optional<PerceptualRepresentation> perception;
 };
 
 class CognitiveWorkspaceStore {

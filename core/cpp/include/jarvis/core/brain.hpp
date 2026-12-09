@@ -1,6 +1,7 @@
 #pragma once
 
 #include "event.hpp"
+#include "representation.hpp"
 #include "memory.hpp"
 #include "world_model.hpp"
 #include "cognition.hpp"
@@ -290,6 +291,7 @@ public:
     const SelfStateModel& self_state_model() const noexcept { return self_state_model_; }
     const WorldModel& world() const noexcept { return world_; }
     const Memory& memory() const noexcept { return memory_; }
+    std::optional<PerceptualRepresentation> latest_perception() const;
     BrainSnapshot snapshot() const;
     BrainState state() const;
 

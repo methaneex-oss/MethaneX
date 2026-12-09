@@ -2,6 +2,7 @@
 
 #include "brain.hpp"
 #include "reasoning.hpp"
+#include "perception_pipeline.hpp"
 #include "action_model.hpp"
 
 #include <cstddef>
@@ -31,6 +32,8 @@ struct CognitiveCycleInput {
     double resource_budget{0.0};
     double deadline_pressure{0.0};
     ActionConstraints action_constraints{};
+    std::optional<PerceptualRepresentation> perception;
+    std::size_t working_memory_window{16};
 };
 
 struct CognitiveActionValueEvidence {
@@ -56,6 +59,7 @@ struct CognitiveCycleContext {
     std::vector<ActionAssessment> action_assessments;
     std::vector<CognitiveActionValueEvidence> action_value_evidence;
     Reflection reflection;
+    std::optional<PerceptualRepresentation> perception;
 };
 
 struct CognitiveCycleResult {

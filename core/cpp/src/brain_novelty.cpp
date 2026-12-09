@@ -14,6 +14,7 @@ double Brain::compute_novelty(const Event& event, const std::vector<Event>& hist
         std::size_t matches = 0;
         std::size_t comparable = 0;
         for (const auto& [key, value] : event.data) {
+            if (key == "__perception_v1" || key == "__perception_confidence") continue;
             const auto it = previous.data.find(key);
             if (it == previous.data.end()) continue;
             ++comparable;

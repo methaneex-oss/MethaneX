@@ -1,5 +1,6 @@
 // Cognitive core: persistent state, reasoning, adaptation, recovery and evolution.
 #include "jarvis/core/brain.hpp"
+#include "jarvis/core/representation.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -8,6 +9,8 @@
 #include <limits>
 #include <sstream>
 #include <utility>
+#include <unordered_map>
+#include <variant>
 
 namespace jarvis::core {
 namespace {
@@ -228,12 +231,105 @@ void Brain::replay(const Event& event, const Event* previous_event) {
         return;
     }
     if (event.kind != "observation" && event.kind != "learning") return;
-    const double reliability = event.kind == "learning" ? std::clamp(double_value(event.data, "reliability", 0.5), 0.0, 1.0) : 0.7;
+    const double reliability = event.kind == "learning"
+        ? std::clamp(double_value(event.data, "reliability", 0.5), 0.0, 1.0)
+        : std::clamp(double_value(event.data, "__perception_confidence", 0.7), 0.0, 1.0);
+    std::optional<PerceptualRepresentation> perceived_representation;
+    std::unordered_map<std::string, double> attribute_confidences;
+    if (event.kind == "observation") {
+        if (const auto* encoded = string_value(event.data, "__perception_v1")) {
+            perceived_representation = RepresentationEngine{}.deserialize(*encoded);
+            if (perceived_representation.has_value()) {
+                attribute_confidences =
+                    RepresentationEngine{}.attribute_confidences(*perceived_representation);
+            }
+        }
+    }
     if (event.kind == "learning") for (const auto& [key, value] : event.data) if (key != "reliability") { knowledge_.assimilate(Evidence{event.source, key, value, reliability}); break; }
     std::vector<Belief> before; before.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) before.push_back(belief);
-    for (const auto& [key, value] : event.data) { if (event.kind == "learning" && key == "reliability") continue; const auto it = beliefs_.find(key); if (it == beliefs_.end()) beliefs_.emplace(key, Belief{key, value, reliability, 1, event.sequence}); else { const bool same = it->second.value == value; it->second.value = value; it->second.confidence = same ? std::min(0.999, it->second.confidence + (1.0 - it->second.confidence) * reliability) : std::max(0.05, it->second.confidence * (1.0 - reliability)); ++it->second.observations; it->second.updated_sequence = event.sequence; } world_.observe(Fact{event.source, key, value, reliability, 1}); const auto subject = string_value(event.data, "subject"); const auto predicate = string_value(event.data, "predicate"); const auto object = string_value(event.data, "object"); if (subject != nullptr && predicate != nullptr && object != nullptr) world_.relate(Relation{*subject, *predicate, *object, reliability, event.sequence, false}); }
-    std::vector<Belief> after; after.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) after.push_back(belief); causal_.observe_transition(before, after); association_.observe(before, after, event.sequence);
-    if (event.kind == "observation") { std::vector<Event> previous; if (previous_event != nullptr) previous.push_back(*previous_event); const double novelty = compute_novelty(event, previous); double strongest = 0.0; for (const auto& [_, belief] : beliefs_) strongest = std::max(strongest, belief.confidence); attention_state_ = attention_model_.score(event, novelty, strongest); attention_sequence_ = event.sequence; threat_state_ = threat_model_.assess(event); state_.novelty = novelty; state_.attention = attention_state_.salience; state_.threat = threat_state_.score; const auto health = event.data.find("health"); if (health != event.data.end()) resilience_.observe(event.source, std::clamp(double_value(event.data, "health", 1.0), 0.0, 1.0)); }
+    for (const auto& [key, value] : event.data) {
+        if ((event.kind == "learning" && key == "reliability") ||
+            key == "__perception_v1" || key == "__perception_confidence") continue;
+        double field_reliability = reliability;
+        if (const auto confidence = attribute_confidences.find(key);
+            confidence != attribute_confidences.end()) {
+            field_reliability = std::min(
+                reliability, std::clamp(confidence->second, 0.0, 1.0));
+        }
+        const auto it = beliefs_.find(key);
+        if (it == beliefs_.end()) beliefs_.emplace(
+            key, Belief{key, value, field_reliability, 1, event.sequence});
+        else {
+            const bool same = it->second.value == value;
+            it->second.value = value;
+            it->second.confidence = same
+                ? std::min(0.999, it->second.confidence +
+                    (1.0 - it->second.confidence) * field_reliability)
+                : std::max(0.05, it->second.confidence * (1.0 - field_reliability));
+            ++it->second.observations;
+            it->second.updated_sequence = event.sequence;
+        }
+        world_.observe(Fact{event.source, key, value, field_reliability, 1});
+    }
+    const auto* subject = string_value(event.data, "subject");
+    const auto* predicate = string_value(event.data, "predicate");
+    const auto* object = string_value(event.data, "object");
+    if (subject != nullptr && predicate != nullptr && object != nullptr)
+        world_.relate(Relation{*subject, *predicate, *object, reliability, event.sequence, false});
+    if (perceived_representation.has_value()) {
+        for (const auto& relation : perceived_representation->relations) {
+            world_.relate(Relation{relation.subject_id, relation.predicate,
+                relation.object_id, relation.confidence, event.sequence, false});
+        }
+    }
+    std::vector<Belief> after;
+    after.reserve(beliefs_.size());
+    for (const auto& [_, belief] : beliefs_) after.push_back(belief);
+    // Learning events add evidence to knowledge; they are not physical state
+    // transitions. For observations, only facts present in this observation
+    // may participate in a transition. Persistent but unobserved beliefs are
+    // background knowledge, not simultaneous effects of the current sensor.
+    if (event.kind == "observation") {
+        std::vector<Belief> observed_before;
+        std::vector<Belief> observed_after;
+        for (const auto& belief : before) {
+            if (event.data.contains(belief.key) &&
+                belief.key != "__perception_v1" &&
+                belief.key != "__perception_confidence") {
+                observed_before.push_back(belief);
+            }
+        }
+        for (const auto& belief : after) {
+            if (event.data.contains(belief.key) &&
+                belief.key != "__perception_v1" &&
+                belief.key != "__perception_confidence") {
+                observed_after.push_back(belief);
+            }
+        }
+        causal_.observe_transition(observed_before, observed_after);
+        association_.observe(observed_before, observed_after, event.sequence);
+    }
+    if (event.kind == "observation") {
+        Event cognitive_event = event;
+        cognitive_event.data.erase("__perception_v1");
+        cognitive_event.data.erase("__perception_confidence");
+        std::vector<Event> previous;
+        if (previous_event != nullptr) previous.push_back(*previous_event);
+        const double novelty = compute_novelty(cognitive_event, previous);
+        double strongest = 0.0;
+        for (const auto& [_, belief] : beliefs_)
+            strongest = std::max(strongest, belief.confidence);
+        attention_state_ = attention_model_.score(cognitive_event, novelty, strongest);
+        attention_sequence_ = event.sequence;
+        threat_state_ = threat_model_.assess(cognitive_event);
+        state_.novelty = novelty;
+        state_.attention = attention_state_.salience;
+        state_.threat = threat_state_.score;
+        const auto health = cognitive_event.data.find("health");
+        if (health != cognitive_event.data.end())
+            resilience_.observe(event.source,
+                std::clamp(double_value(cognitive_event.data, "health", 1.0), 0.0, 1.0));
+    }
 }
 Observation Brain::observe(Event event) { std::unique_lock lock(mutex_); event.timestamp_ns = event.timestamp_ns == 0 ? now_ns() : event.timestamp_ns; const auto previous = memory_.recent(1); const double novelty = compute_novelty(event, previous); event.sequence = memory_.append(event); if (event.sequence == 0) return Observation{}; ++state_.events_seen; state_.cycle = event.sequence; replay(event, previous.empty() ? nullptr : &previous.back()); state_.novelty = novelty; sync_self_state(); return Observation{std::move(event), novelty}; }
 bool Brain::feedback_attention(std::uint64_t observation_sequence, double reward) {
@@ -322,6 +418,32 @@ AttentionPolicy Brain::attention_policy() const {
 }
 
 double Brain::learn(const Evidence& evidence) { std::unique_lock lock(mutex_); if (evidence.key.empty()) return 0.0; const double reliability = std::clamp(evidence.reliability, 0.0, 1.0); Event event{0, now_ns(), evidence.source, "learning", {{evidence.key, evidence.value}, {"reliability", reliability}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return 0.0; ++state_.events_seen; state_.cycle = event.sequence; replay(event); sync_self_state(); if (const auto* metric = knowledge_.source_metric(evidence.source)) return metric->reliability; return reliability; }
+std::optional<PerceptualRepresentation> Brain::latest_perception() const {
+    const auto observations = memory_.by_kind("observation");
+    RepresentationEngine codec;
+    for (auto event = observations.rbegin(); event != observations.rend(); ++event) {
+        const auto encoded_it = event->data.find("__perception_v1");
+        if (encoded_it == event->data.end()) continue;
+        const auto* encoded = std::get_if<std::string>(&encoded_it->second);
+        if (encoded == nullptr) return std::nullopt;
+        auto representation = codec.deserialize(*encoded);
+        if (!representation.has_value()) return std::nullopt;
+        Event raw = codec.cognitive_view(*event);
+        for (auto field = raw.data.begin(); field != raw.data.end();) {
+            if (field->first.rfind("percept.node.", 0) == 0) {
+                field = raw.data.erase(field);
+            } else {
+                ++field;
+            }
+        }
+        const auto reconstructed = codec.materialize(std::move(raw), *representation);
+        if (!reconstructed.has_value() ||
+            reconstructed->persisted_event.data != event->data) return std::nullopt;
+        return representation;
+    }
+    return std::nullopt;
+}
+
 std::vector<Belief> Brain::beliefs() const { std::shared_lock lock(mutex_); std::vector<Belief> result; result.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) result.push_back(belief); return result; }
 Prediction Brain::predict(std::string key, Scalar value, double confidence) {
     return predict(std::move(key), std::move(value), confidence, {});

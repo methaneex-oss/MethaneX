@@ -21,6 +21,72 @@ struct EnvironmentState {
     bool trained{false};
 };
 
+struct EmptyRepresentationProvider final : PerceptionProvider {
+    bool supports(const PerceptionInput& input) const noexcept override {
+        return input.source == "empty-sensor";
+    }
+
+    PerceptualRepresentation perceive(const PerceptionInput&,
+                                       const PerceptionContext& context) const override {
+        PerceptualRepresentation representation;
+        representation.sequence = context.sequence;
+        representation.modality = Modality::sensor;
+        representation.confidence = 0.0;
+        return representation;
+    }
+};
+
+struct SemanticTemperatureProvider final : PerceptionProvider {
+    explicit SemanticTemperatureProvider(double interpretation) : interpretation_(interpretation) {}
+
+    bool supports(const PerceptionInput& input) const noexcept override {
+        return input.source == "semantic-sensor";
+    }
+
+    PerceptualRepresentation perceive(const PerceptionInput& input,
+                                       const PerceptionContext& context) const override {
+        PerceptualRepresentation representation;
+        representation.sequence = context.sequence;
+        representation.modality = Modality::sensor;
+        representation.confidence = 0.93;
+
+        SemanticNode temperature;
+        temperature.id = "temperature-reading";
+        temperature.kind = RepresentationKind::attribute;
+        temperature.label = "temperature";
+        temperature.attributes.emplace("value", interpretation_);
+        temperature.confidence = 0.91;
+        temperature.evidence.push_back(
+            EvidenceSpan{input.source, context.sequence, 0.91});
+
+        SemanticNode room;
+        room.id = "room-1";
+        room.kind = RepresentationKind::entity;
+        room.label = "room";
+        room.attributes.emplace("name", std::string("laboratory"));
+        room.confidence = 0.9;
+        room.evidence.push_back(EvidenceSpan{input.source, context.sequence, 0.9});
+
+        SemanticNode sensor;
+        sensor.id = "sensor-1";
+        sensor.kind = RepresentationKind::entity;
+        sensor.label = "sensor";
+        sensor.attributes.emplace("type", std::string("temperature"));
+        sensor.confidence = 0.9;
+        sensor.evidence.push_back(EvidenceSpan{input.source, context.sequence, 0.9});
+
+        representation.nodes = {temperature, room, sensor};
+        representation.relations.push_back(SemanticRelation{
+            "room-contains-sensor", "room-1", "contains", "sensor-1", 0.88,
+            {EvidenceSpan{input.source, context.sequence, 0.88}}});
+        return representation;
+    }
+
+private:
+    double interpretation_;
+};
+
+
 Event observation(const EnvironmentState& state) {
     return Event{0, 0, "test_environment", "observation",
                  {{"temperature", state.temperature}, {"fan", state.fan_on}}};
@@ -531,6 +597,222 @@ int main() {
 
     std::filesystem::remove(persistence_journal, ec);
     std::filesystem::remove(std::filesystem::path(persistence_journal.string() + ".meta"), ec);
+
+    // Perception is part of the actual CognitiveAgent path, not a standalone
+    // normalizer. The same raw input is interpreted by two providers; their
+    // semantic outputs alter Brain beliefs and are reconstructed after restart.
+    const auto perception_journal = std::filesystem::temp_directory_path() /
+                                    "jarvis_cognitive_perception_integration.bin";
+    std::filesystem::remove(perception_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(perception_journal.string() + ".meta"), ec);
+    {
+        Brain perception_brain(perception_journal);
+        Goal perception_goal;
+        perception_goal.id = "understand-sensory-state";
+        perception_goal.description = "Build a reliable semantic model from sensory input";
+        perception_goal.priority = 0.9;
+        assert(perception_brain.create_goal(perception_goal));
+        assert(perception_brain.activate_goal(perception_goal.id));
+
+        auto first_pipeline = std::make_shared<PerceptionPipeline>();
+        first_pipeline->add_provider(std::make_shared<SemanticTemperatureProvider>(35.0));
+        std::uint64_t sensor_sequence = 1001;
+        CognitiveEnvironment first_environment;
+        first_environment.perceive = [&] {
+            return PerceptionInput{1, "semantic-sensor", "temperature-frame",
+                                   {{"raw_temperature", 29.0}}, sensor_sequence++};
+        };
+        first_environment.available_actions = [] {
+            return std::vector<CandidateAction>{action("observe_only", 0.2)};
+        };
+        first_environment.execute = [](const CandidateAction&) { return true; };
+        first_environment.verify = [](const CandidateAction&) { return true; };
+        first_environment.reward = [](const Event&, const ActionExecutionResult&, const Event& after) {
+            const auto temperature = after.data.find("temperature");
+            if (temperature == after.data.end()) return 0.0;
+            const auto* value = std::get_if<double>(&temperature->second);
+            return value != nullptr && *value > 30.0 ? 1.0 : 0.0;
+        };
+
+        CognitiveAgentConfig perception_config;
+        perception_config.goal_id = perception_goal.id;
+        perception_config.resource_budget = 10.0;
+        perception_config.perception_pipeline = first_pipeline;
+        CognitiveAgent first_perception_agent(
+            perception_brain, std::move(first_environment), perception_config);
+        const auto first_perception_step = first_perception_agent.step();
+        assert(first_perception_step.cognition.status == CognitiveCycleStatus::completed);
+        assert(first_perception_step.perception.has_value());
+        assert(first_perception_step.cognition.context.perception.has_value());
+        assert(first_perception_step.cognition.context.perception->relations.size() == 1);
+        assert(first_perception_step.execution.has_value());
+        assert(first_perception_step.execution->executed);
+        assert(first_perception_step.execution->verified);
+        assert(first_perception_step.reward_measured);
+        assert(first_perception_step.reward == 1.0);
+        assert(first_perception_step.action_outcome_updated);
+        assert(first_perception_step.observation.data.contains("temperature"));
+        assert(std::get<double>(first_perception_step.observation.data.at("temperature")) == 35.0);
+        const auto first_beliefs = first_perception_step.cognition.context.beliefs;
+        const auto first_temperature_belief = std::find_if(
+            first_beliefs.begin(), first_beliefs.end(),
+            [](const Belief& belief) { return belief.key == "temperature"; });
+        assert(first_temperature_belief != first_beliefs.end());
+        assert(std::get<double>(first_temperature_belief->value) == 35.0);
+        assert(std::abs(first_temperature_belief->confidence - 0.91) < 1e-12);
+        const auto recalled_perception = std::find_if(
+            first_perception_step.cognition.context.memories.begin(),
+            first_perception_step.cognition.context.memories.end(),
+            [](const MemoryRecord& record) { return record.event.kind == "observation"; });
+        assert(recalled_perception != first_perception_step.cognition.context.memories.end());
+        assert(std::abs(recalled_perception->confidence - 0.93) < 1e-12);
+        assert(perception_brain.world().relations_from("room-1").size() == 1);
+        const auto first_restored = perception_brain.latest_perception();
+        assert(first_restored.has_value());
+        assert(first_restored->sequence == 1002);
+        assert(first_perception_step.next_perception.has_value());
+        assert(first_perception_step.next_perception->sequence == 1002);
+        assert(first_perception_step.next_observation.has_value());
+        assert(std::get<double>(first_perception_step.next_observation->data.at("temperature")) == 35.0);
+
+        // The post-action sensory record is handed to the next cycle without
+        // asking the environment for a duplicate observation.
+        const auto pending_perception_step = first_perception_agent.step();
+        assert(pending_perception_step.cognition.status == CognitiveCycleStatus::completed);
+        assert(pending_perception_step.perception.has_value());
+        assert(pending_perception_step.perception->sequence == 1002);
+        assert(pending_perception_step.execution.has_value());
+        assert(pending_perception_step.execution->executed);
+        assert(pending_perception_step.execution->verified);
+        assert(pending_perception_step.next_perception.has_value());
+        assert(pending_perception_step.next_perception->sequence == 1003);
+
+        auto second_pipeline = std::make_shared<PerceptionPipeline>();
+        second_pipeline->add_provider(std::make_shared<SemanticTemperatureProvider>(18.0));
+        CognitiveEnvironment second_environment;
+        second_environment.perceive = [&] {
+            return PerceptionInput{2, "semantic-sensor", "temperature-frame",
+                                   {{"raw_temperature", 29.0}}, sensor_sequence++};
+        };
+        second_environment.available_actions = [] {
+            return std::vector<CandidateAction>{action("observe_only", 0.2)};
+        };
+        second_environment.execute = [](const CandidateAction&) { return false; };
+        second_environment.verify = [](const CandidateAction&) { return false; };
+        perception_config.perception_pipeline = second_pipeline;
+        CognitiveAgent second_perception_agent(
+            perception_brain, std::move(second_environment), perception_config);
+        const auto second_perception_step = second_perception_agent.step();
+        assert(second_perception_step.cognition.status == CognitiveCycleStatus::completed);
+        assert(second_perception_step.perception.has_value());
+        assert(second_perception_step.perception->sequence == 1004);
+        assert(std::get<double>(second_perception_step.observation.data.at("temperature")) == 18.0);
+        const auto changed_beliefs = perception_brain.beliefs();
+        const auto changed_temperature = std::find_if(
+            changed_beliefs.begin(), changed_beliefs.end(),
+            [](const Belief& belief) { return belief.key == "temperature"; });
+        assert(changed_temperature != changed_beliefs.end());
+        assert(std::get<double>(changed_temperature->value) == 18.0);
+
+        const auto perception_events = perception_brain.memory().by_kind("observation");
+        assert(perception_events.size() == 4);
+        const auto& latest_perception_event = perception_events.back();
+        const auto encoded_representation =
+            latest_perception_event.data.find("__perception_v1");
+        assert(encoded_representation != latest_perception_event.data.end());
+        const auto* encoded_value = std::get_if<std::string>(&encoded_representation->second);
+        assert(encoded_value != nullptr);
+        const auto restored_representation = RepresentationEngine{}.deserialize(*encoded_value);
+        assert(restored_representation.has_value());
+        assert(restored_representation->nodes.size() == 3);
+        assert(restored_representation->relations.size() == 1);
+        assert(restored_representation->relations.front().predicate == "contains");
+        assert(perception_brain.self_test().healthy());
+    }
+    {
+        Brain recovered_perception_brain(perception_journal);
+        const auto recovered_beliefs = recovered_perception_brain.beliefs();
+        const auto recovered_temperature = std::find_if(
+            recovered_beliefs.begin(), recovered_beliefs.end(),
+            [](const Belief& belief) { return belief.key == "temperature"; });
+        assert(recovered_temperature != recovered_beliefs.end());
+        assert(std::get<double>(recovered_temperature->value) == 18.0);
+        const auto recovered_relations =
+            recovered_perception_brain.world().relations_from("room-1");
+        assert(recovered_relations.size() == 1);
+        assert(recovered_relations.front().type == "contains");
+        assert(recovered_relations.front().to == "sensor-1");
+        assert(recovered_perception_brain.memory().by_kind("action_outcome").size() >= 2);
+        const auto recovered_perception_events =
+            recovered_perception_brain.memory().by_kind("observation");
+        assert(recovered_perception_events.size() == 4);
+        Attributes recovered_action_context = recovered_perception_events.front().data;
+        recovered_action_context.erase("__perception_v1");
+        recovered_action_context.erase("__perception_confidence");
+        assert(recovered_perception_brain.action_value_estimate(
+            "observe_only", recovered_action_context).value > 0.0);
+        const auto& latest = recovered_perception_events.back();
+        const auto encoded = latest.data.find("__perception_v1");
+        assert(encoded != latest.data.end());
+        const auto* serialized = std::get_if<std::string>(&encoded->second);
+        assert(serialized != nullptr);
+        const auto restored = RepresentationEngine{}.deserialize(*serialized);
+        assert(restored.has_value());
+        assert(restored->sequence == 1004);
+        assert(restored->relations.size() == 1);
+        const auto recovered_representation = recovered_perception_brain.latest_perception();
+        assert(recovered_representation.has_value());
+        assert(recovered_representation->sequence == 1004);
+        assert(recovered_representation->relations.size() == 1);
+        assert(recovered_perception_brain.self_test().healthy());
+    }
+    std::filesystem::remove(perception_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(perception_journal.string() + ".meta"), ec);
+
+    const auto invalid_perception_journal = std::filesystem::temp_directory_path() /
+                                            "jarvis_invalid_perception_integration.bin";
+    std::filesystem::remove(invalid_perception_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(invalid_perception_journal.string() + ".meta"), ec);
+    {
+        Brain invalid_perception_brain(invalid_perception_journal);
+        Goal invalid_goal;
+        invalid_goal.id = "reject-empty-perception";
+        invalid_goal.description = "Reject an empty semantic parse for nonempty sensory input";
+        invalid_goal.priority = 0.8;
+        assert(invalid_perception_brain.create_goal(invalid_goal));
+        assert(invalid_perception_brain.activate_goal(invalid_goal.id));
+        const auto events_before = invalid_perception_brain.memory().size();
+
+        auto invalid_pipeline = std::make_shared<PerceptionPipeline>();
+        invalid_pipeline->add_provider(std::make_shared<EmptyRepresentationProvider>());
+        CognitiveEnvironment invalid_environment;
+        invalid_environment.perceive = [] {
+            return PerceptionInput{3, "empty-sensor", "frame", {{"raw_value", 1.0}}, 3001};
+        };
+        invalid_environment.available_actions = [] {
+            return std::vector<CandidateAction>{action("observe_only", 0.2)};
+        };
+        invalid_environment.execute = [](const CandidateAction&) { return false; };
+        invalid_environment.verify = [](const CandidateAction&) { return false; };
+        CognitiveAgentConfig invalid_config;
+        invalid_config.goal_id = invalid_goal.id;
+        invalid_config.perception_pipeline = invalid_pipeline;
+        CognitiveAgent invalid_agent(
+            invalid_perception_brain, std::move(invalid_environment), invalid_config);
+        const auto rejected_perception = invalid_agent.step();
+        assert(rejected_perception.cognition.status == CognitiveCycleStatus::failed);
+        assert(rejected_perception.cognition.error ==
+               "perception_representation_empty_for_nonempty_input");
+        assert(invalid_perception_brain.memory().size() == events_before);
+        assert(invalid_perception_brain.beliefs().empty());
+    }
+    std::filesystem::remove(invalid_perception_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(invalid_perception_journal.string() + ".meta"), ec);
+
     std::filesystem::remove(journal, ec);
     std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
     return 0;

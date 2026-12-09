@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <string>
 #include <thread>
+#include <utility>
 
 using namespace jarvis::core;
 
@@ -21,6 +22,19 @@ CognitiveCycleInput make_input(const std::string& goal_id, std::int64_t value) {
     input.planning_horizon = 2;
     input.memory_limit = 4;
     input.reasoning_steps = 4;
+    PerceptualRepresentation perception;
+    perception.sequence = static_cast<std::uint64_t>(value + 1);
+    perception.modality = Modality::sensor;
+    perception.confidence = 0.75;
+    SemanticNode node;
+    node.id = "runtime-node-" + std::to_string(value);
+    node.kind = RepresentationKind::attribute;
+    node.label = "value";
+    node.attributes.emplace("value", value);
+    node.confidence = 0.75;
+    node.evidence.push_back(EvidenceSpan{"runtime", perception.sequence, 0.75});
+    perception.nodes.push_back(std::move(node));
+    input.perception = std::move(perception);
     return input;
 }
 }
@@ -69,6 +83,13 @@ int main() {
 
     assert(completed == submitted);
     assert(runtime.pending_inputs() == 0);
+    const auto workspace = runtime.workspace();
+    assert(workspace.perception.has_value());
+    assert(workspace.perception->sequence >= 1);
+    assert(workspace.perception->sequence <= submitted);
+    const auto persisted_perception = brain.latest_perception();
+    assert(persisted_perception.has_value());
+    assert(persisted_perception->sequence == workspace.perception->sequence);
 
     const auto metrics = runtime.metrics();
     assert(metrics.accepted == submitted);

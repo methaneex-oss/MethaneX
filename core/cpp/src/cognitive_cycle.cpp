@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 namespace jarvis::core {
 
@@ -27,23 +28,99 @@ std::optional<Goal> CognitiveCycle::select_goal(const CognitiveCycleInput& input
 CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const {
     CognitiveCycleResult result;
 
-    if (input.planning_horizon == 0) {
+    if (input.perception.has_value() &&
+        (input.perception->sequence == 0 ||
+         !RepresentationEngine{}.validate(*input.perception))) {
+        result.status = CognitiveCycleStatus::failed;
+        result.error = "cognitive_cycle_perception_invalid";
+        return result;
+    }
+    result.context.perception = input.perception;
+
+    if (input.planning_horizon == 0 && !input.perception.has_value()) {
         result.status = CognitiveCycleStatus::no_action;
         return result;
     }
 
-    result.context.observation = input.recorded_observation.has_value()
-        ? *input.recorded_observation : brain_.observe(input.observation);
+    Event cognitive_observation = input.observation;
+    if (input.perception.has_value()) {
+        RepresentationEngine codec;
+        if (input.recorded_observation.has_value()) {
+            Event raw_recorded = codec.cognitive_view(
+                input.recorded_observation->event);
+            for (auto field = raw_recorded.data.begin(); field != raw_recorded.data.end();) {
+                if (field->first.rfind("percept.node.", 0) == 0) {
+                    field = raw_recorded.data.erase(field);
+                } else {
+                    ++field;
+                }
+            }
+            const auto reconstructed = codec.materialize(
+                std::move(raw_recorded), *input.perception);
+            if (input.recorded_observation->event.sequence == 0 ||
+                !reconstructed.has_value() ||
+                reconstructed->persisted_event.data !=
+                    input.recorded_observation->event.data) {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_record_mismatch";
+                return result;
+            }
+            result.context.observation = *input.recorded_observation;
+            cognitive_observation = codec.cognitive_view(
+                input.recorded_observation->event);
+        } else {
+            if (input.observation.kind != "observation") {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_requires_observation_event";
+                return result;
+            }
+            auto materialized = codec.materialize(input.observation, *input.perception);
+            if (!materialized.has_value()) {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_materialization_failed";
+                return result;
+            }
+            result.context.observation = brain_.observe(materialized->persisted_event);
+            if (result.context.observation.event.sequence == 0) {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_persistence_failed";
+                return result;
+            }
+            cognitive_observation = std::move(materialized->cognitive_event);
+            cognitive_observation.sequence = result.context.observation.event.sequence;
+            cognitive_observation.timestamp_ns = result.context.observation.event.timestamp_ns;
+        }
+    } else {
+        result.context.observation = input.recorded_observation.has_value()
+            ? *input.recorded_observation : brain_.observe(input.observation);
+    }
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
-    result.context.memories = brain_.memory().recall_ranked(input.observation.data, input.memory_limit);
+    result.context.memories = brain_.memory().recall_ranked(cognitive_observation.data, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
+    if (input.planning_horizon == 0) {
+        result.status = CognitiveCycleStatus::no_action;
+        return result;
+    }
     result.context.causal_links = brain_.causal_links();
+
+    std::uint64_t working_memory_floor =
+        result.context.observation.event.sequence;
+    if (input.working_memory_window != 0) {
+        const auto recent_events = brain_.memory().recent(input.working_memory_window);
+        if (!recent_events.empty()) working_memory_floor = recent_events.front().sequence;
+    }
 
     ReasoningProblem problem;
     problem.premises = result.context.beliefs;
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
+    problem.episodic_memories = result.context.memories;
+    problem.current_context = cognitive_observation.data;
+    problem.observed_context = cognitive_observation.data;
+    problem.has_observation_context = true;
+    problem.current_sequence = result.context.observation.event.sequence;
+    problem.working_memory_floor = working_memory_floor;
     result.context.reasoning = ReasoningEngine{}.solve(problem);
     if (!result.context.reasoning.valid) {
         // Contradictory premises or deductions invalidate the current decision
@@ -78,19 +155,33 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         const double model_confidence =
             std::clamp(simulation.confidence * feedback_reliability, 0.0, 1.0);
         const double reasoning_confidence =
-            result.context.reasoning.kind == ReasoningKind::deduction
-                ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0;
+            std::clamp(result.context.reasoning.confidence, 0.0, 1.0) *
+            (1.0 - std::clamp(result.context.reasoning.episodic_conflict, 0.0, 1.0));
+        const double perception_confidence = input.perception.has_value()
+            ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0;
         result.context.prediction_confidence =
-            std::min(model_confidence, reasoning_confidence);
+            std::min({model_confidence, reasoning_confidence, perception_confidence});
         const std::string prefix = "cycle." + std::to_string(result.context.observation.event.sequence) + ".";
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
             if (projected.key.empty()) continue;
+            double episodic_conflict = 0.0;
+            for (const auto& evidence : result.context.reasoning.episodic_evidence) {
+                if (evidence.conclusion_key == projected.key && !evidence.agrees) {
+                    episodic_conflict = std::max(
+                        episodic_conflict, evidence.context_similarity *
+                            evidence.memory_reliability);
+                }
+            }
             const double prediction_confidence = std::min(
                 std::clamp(projected.confidence *
                     brain_.prediction_reliability(projected.key), 0.0, 1.0),
-                result.context.reasoning.kind == ReasoningKind::deduction
-                    ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0);
+                std::min(
+                    std::clamp(result.context.reasoning.confidence, 0.0, 1.0),
+                    std::min(
+                        input.perception.has_value()
+                            ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0,
+                        1.0 - episodic_conflict)));
             const auto prediction = brain_.predict(
                 prefix + projected.key,
                 projected.value,
@@ -122,7 +213,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     auto candidate_actions = input.candidate_actions;
     result.context.action_value_evidence.reserve(candidate_actions.size());
     for (auto& action : candidate_actions) {
-        const auto estimate = brain_.action_value_estimate(action.name, input.observation.data);
+        const auto estimate = brain_.action_value_estimate(action.name, cognitive_observation.data);
         action.utility += estimate.value;
         result.context.action_value_evidence.push_back(
             CognitiveActionValueEvidence{action.name, estimate});

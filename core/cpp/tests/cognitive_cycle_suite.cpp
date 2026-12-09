@@ -3,7 +3,9 @@
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <algorithm>
 #include <string>
+#include <utility>
 
 using namespace jarvis::core;
 
@@ -95,8 +97,100 @@ int main() {
     const auto duplicate_feedback = cycle.process_outcome(prediction.key, Scalar{45.0});
     assert(!duplicate_feedback.prediction_resolved);
 
+    // A historical belief remains in long-term memory, but it must not be
+    // treated as a present observation when the current sensor omits it.
+    // The reasoner should infer the missing state from the observed cause and
+    // compare that inference with similar prior episodes.
+    const auto episodic_journal = std::filesystem::temp_directory_path() /
+                                  "jarvis_cognitive_cycle_episodic.bin";
+    std::filesystem::remove(episodic_journal, ec);
+    {
+        Brain episodic_brain(episodic_journal);
+        Goal episodic_goal;
+        episodic_goal.id = "episodic-goal";
+        episodic_goal.description = "Maintain the current system state";
+        episodic_goal.priority = 0.8;
+        assert(episodic_brain.create_goal(episodic_goal));
+        assert(episodic_brain.activate_goal(episodic_goal.id));
+        episodic_brain.observe(Event{0, 1, "sensor", "observation",
+            {{"sensor.zone", std::string("north")}, {"switch", false},
+             {"door", false}, {"battery", std::string("full")}}});
+        episodic_brain.observe(Event{0, 2, "sensor", "observation",
+            {{"sensor.zone", std::string("north")}, {"switch", true}, {"door", true}}});
+        CognitiveCycle episodic_cycle(episodic_brain);
+        CognitiveCycleInput episodic_input;
+        episodic_input.observation = Event{0, 3, "sensor", "observation",
+            {{"sensor.zone", std::string("north")}, {"switch", true}}};
+        episodic_input.candidate_actions = {
+            CandidateAction{"inspect", 0.6, 0.5, 0.1, 1.0, 0.5, 0.0, 0.4}
+        };
+        episodic_input.goal_id = episodic_goal.id;
+        episodic_input.planning_horizon = 2;
+        episodic_input.memory_limit = 8;
+        episodic_input.reasoning_steps = 4;
+        episodic_input.resource_budget = 2.0;
+        episodic_input.working_memory_window = 1;
+        const auto episodic_result = episodic_cycle.run(episodic_input);
+        assert(episodic_result.status == CognitiveCycleStatus::completed);
+        assert(episodic_result.context.reasoning.valid);
+        const auto inferred_door = std::find_if(
+            episodic_result.context.reasoning.conclusions.begin(),
+            episodic_result.context.reasoning.conclusions.end(),
+            [](const Belief& belief) {
+                return belief.key == "door" && std::get<bool>(belief.value);
+            });
+        assert(inferred_door != episodic_result.context.reasoning.conclusions.end());
+        assert(!episodic_result.context.reasoning.episodic_evidence.empty());
+        assert(episodic_result.context.reasoning.episodic_support > 0.0);
+        assert(episodic_result.context.reasoning.episodic_conflict > 0.0);
+        assert(std::any_of(
+            episodic_result.context.reasoning.background_beliefs.begin(),
+            episodic_result.context.reasoning.background_beliefs.end(),
+            [](const Belief& belief) { return belief.key == "battery"; }));
+        assert(episodic_result.context.prediction_confidence >= 0.0);
+        assert(episodic_result.context.prediction_confidence < 1.0);
+    }
+    std::filesystem::remove(episodic_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(episodic_journal.string() + ".meta"), ec);
+
     const auto learned = cycle.learn_from_outcome(Evidence{"sensor", "temperature", 43.0, 0.9});
     assert(learned >= 0.0 && learned <= 1.0);
+
+    CognitiveCycleInput invalid_perception = input;
+    PerceptualRepresentation malformed_perception;
+    malformed_perception.sequence = 77;
+    malformed_perception.modality = Modality::sensor;
+    malformed_perception.confidence = 1.5;
+    invalid_perception.perception = malformed_perception;
+    const auto events_before_invalid_perception = brain.memory().size();
+    const auto invalid_perception_result = cycle.run(invalid_perception);
+    assert(invalid_perception_result.status == CognitiveCycleStatus::failed);
+    assert(invalid_perception_result.error == "cognitive_cycle_perception_invalid");
+    assert(brain.memory().size() == events_before_invalid_perception);
+
+    CognitiveCycleInput sensory_only;
+    sensory_only.observation = Event{0, 0, "sensor", "observation", {{"raw_value", 1.0}}};
+    sensory_only.planning_horizon = 0;
+    PerceptualRepresentation sensory_representation;
+    sensory_representation.sequence = 88;
+    sensory_representation.modality = Modality::sensor;
+    sensory_representation.confidence = 0.8;
+    SemanticNode sensory_node;
+    sensory_node.id = "sensory-value";
+    sensory_node.kind = RepresentationKind::attribute;
+    sensory_node.label = "value";
+    sensory_node.attributes.emplace("value", 1.0);
+    sensory_node.confidence = 0.8;
+    sensory_node.evidence.push_back(EvidenceSpan{"sensor", 88, 0.8});
+    sensory_representation.nodes.push_back(std::move(sensory_node));
+    sensory_only.perception = sensory_representation;
+    const auto events_before_sensory_only = brain.memory().size();
+    const auto sensory_only_result = cycle.run(sensory_only);
+    assert(sensory_only_result.status == CognitiveCycleStatus::no_action);
+    assert(brain.memory().size() == events_before_sensory_only + 1);
+    assert(brain.latest_perception().has_value());
+    assert(brain.latest_perception()->sequence == 88);
 
     CognitiveCycleInput invalid = input;
     invalid.goal_id = "missing-goal";

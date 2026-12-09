@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <exception>
 #include <stdexcept>
 #include <utility>
@@ -9,19 +10,79 @@
 #include <unordered_set>
 
 namespace jarvis::core {
+namespace {
+
+struct PerceivedObservation {
+    Event persisted_event;
+    Event cognitive_event;
+    PerceptualRepresentation representation;
+};
+
+PerceivedObservation make_perceived_observation(
+    const PerceptionPipeline& pipeline, const PerceptionInput& input,
+    std::uint64_t fallback_sequence) {
+    const auto sequence = input.sequence != 0 ? input.sequence : fallback_sequence;
+    if (sequence == 0) throw std::runtime_error("perception_sequence_unavailable");
+    PerceptionContext context{sequence, "cognitive-agent", input.payload};
+    auto representation = pipeline.process(input, context);
+    if (representation.sequence != sequence || !pipeline.validate(representation)) {
+        throw std::runtime_error("perception_representation_invalid_or_sequence_mismatch");
+    }
+    representation.metadata.try_emplace("input_source", input.source);
+    representation.metadata.try_emplace("input_kind", input.kind);
+    if (representation.nodes.empty() && !input.payload.empty()) {
+        throw std::runtime_error("perception_representation_empty_for_nonempty_input");
+    }
+
+    RepresentationEngine codec;
+    Event raw_event{0, input.timestamp_ns, input.source, "observation", input.payload};
+    auto materialized = codec.materialize(std::move(raw_event), representation);
+    if (!materialized.has_value()) {
+        throw std::runtime_error("perception_representation_materialization_failed");
+    }
+    return PerceivedObservation{
+        std::move(materialized->persisted_event),
+        std::move(materialized->cognitive_event),
+        std::move(representation)};
+}
+
+void advance_perception_sequence(std::uint64_t& next_sequence,
+                                 std::uint64_t used_sequence) noexcept {
+    if (next_sequence == 0 || used_sequence < next_sequence) return;
+    next_sequence = used_sequence == std::numeric_limits<std::uint64_t>::max()
+        ? 0 : used_sequence + 1;
+}
+
+Event cognitive_view(Event event) {
+    return RepresentationEngine{}.cognitive_view(std::move(event));
+}
+
+} // namespace
 
 CognitiveAgent::CognitiveAgent(Brain& brain, CognitiveEnvironment environment,
                                CognitiveAgentConfig config)
     : brain_(brain), environment_(std::move(environment)), config_(std::move(config)),
-      cycle_(brain) {}
+      cycle_(brain) {
+    if (environment_.perceive && !config_.perception_pipeline) {
+        config_.perception_pipeline = std::make_shared<PerceptionPipeline>();
+    }
+    if (environment_.perceive) {
+        if (const auto latest = brain_.latest_perception(); latest.has_value()) {
+            next_perception_sequence_ = latest->sequence ==
+                std::numeric_limits<std::uint64_t>::max() ? 0 : latest->sequence + 1;
+        }
+    }
+}
 
 CognitiveAgentStepResult CognitiveAgent::step() {
     CognitiveAgentStepResult result;
     std::optional<Event> unjournaled_after_action;
+    std::optional<PerceptualRepresentation> unjournaled_after_perception;
     try {
         const bool capability_path_ready = config_.capability_registry &&
             environment_.capability_input && environment_.capability_provider;
-        if (!environment_.observe ||
+        const bool perception_path_ready = environment_.perceive && config_.perception_pipeline;
+        if ((!environment_.observe && !perception_path_ready) ||
             (!environment_.available_actions && !capability_path_ready) ||
             ((!environment_.execute || !environment_.verify) && !capability_path_ready)) {
             result.cognition.status = CognitiveCycleStatus::failed;
@@ -37,8 +98,32 @@ CognitiveAgentStepResult CognitiveAgent::step() {
         CognitiveCycleInput input;
         if (pending_observation_.has_value()) {
             input.recorded_observation = std::move(*pending_observation_);
-            result.observation = input.recorded_observation->event;
+            result.observation = cognitive_view(input.recorded_observation->event);
+            if (pending_perception_.has_value()) {
+                input.perception = std::move(*pending_perception_);
+                result.perception = input.perception;
+            }
             pending_observation_.reset();
+            pending_perception_.reset();
+        } else if (perception_path_ready) {
+            if (next_perception_sequence_ == 0) {
+                throw std::runtime_error("perception_sequence_exhausted");
+            }
+            auto perceived = make_perceived_observation(
+                *config_.perception_pipeline, environment_.perceive(),
+                next_perception_sequence_++);
+            advance_perception_sequence(next_perception_sequence_,
+                                        perceived.representation.sequence);
+            auto recorded = brain_.observe(std::move(perceived.persisted_event));
+            if (recorded.event.sequence == 0) {
+                throw std::runtime_error("perceived_observation_persistence_failed");
+            }
+            result.observation = std::move(perceived.cognitive_event);
+            result.observation.sequence = recorded.event.sequence;
+            result.observation.timestamp_ns = recorded.event.timestamp_ns;
+            result.perception = perceived.representation;
+            input.recorded_observation = std::move(recorded);
+            input.perception = result.perception;
         } else {
             result.observation = environment_.observe();
         }
@@ -108,6 +193,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
         input.resource_budget = config_.resource_budget;
         input.deadline_pressure = config_.deadline_pressure;
         input.action_constraints = config_.action_constraints;
+        input.working_memory_window = config_.working_memory_window;
         result.cognition = cycle_.run(input);
 
         if (result.cognition.status == CognitiveCycleStatus::completed) {
@@ -174,9 +260,25 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                 }
 
                 if (result.execution->executed) {
-                    Event after = environment_.observe();
+                    Event after;
+                    if (perception_path_ready) {
+                        if (next_perception_sequence_ == 0) {
+                            throw std::runtime_error("perception_sequence_exhausted");
+                        }
+                        auto perceived_after = make_perceived_observation(
+                            *config_.perception_pipeline, environment_.perceive(),
+                            next_perception_sequence_++);
+                        advance_perception_sequence(next_perception_sequence_,
+                                                    perceived_after.representation.sequence);
+                        after = std::move(perceived_after.cognitive_event);
+                        unjournaled_after_action = std::move(perceived_after.persisted_event);
+                        unjournaled_after_perception = std::move(perceived_after.representation);
+                        result.next_perception = unjournaled_after_perception;
+                    } else {
+                        after = environment_.observe();
+                        unjournaled_after_action = after;
+                    }
                     result.next_observation = after;
-                    unjournaled_after_action = after;
 
                     if (environment_.reward) {
                         const double measured = environment_.reward(
@@ -213,9 +315,14 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     // Journal the resulting state now, including terminal outcomes.
                     // The next cycle consumes this exact Observation without adding
                     // it to memory a second time.
-                    auto recorded = brain_.observe(std::move(after));
-                    result.next_observation = recorded.event;
+                    auto recorded = brain_.observe(*unjournaled_after_action);
+                    if (recorded.event.sequence == 0) {
+                        throw std::runtime_error("post_action_observation_persistence_failed");
+                    }
+                    result.next_observation->sequence = recorded.event.sequence;
+                    result.next_observation->timestamp_ns = recorded.event.timestamp_ns;
                     pending_observation_ = std::move(recorded);
+                    pending_perception_ = std::move(unjournaled_after_perception);
                     unjournaled_after_action.reset();
                 }
             }
@@ -226,8 +333,12 @@ CognitiveAgentStepResult CognitiveAgent::step() {
         if (unjournaled_after_action.has_value()) {
             try {
                 auto recorded = brain_.observe(std::move(*unjournaled_after_action));
-                result.next_observation = recorded.event;
-                pending_observation_ = std::move(recorded);
+                if (recorded.event.sequence != 0) {
+                    result.next_observation = cognitive_view(recorded.event);
+                    pending_observation_ = std::move(recorded);
+                    pending_perception_ = std::move(unjournaled_after_perception);
+                    unjournaled_after_action.reset();
+                }
             } catch (...) {
                 // Preserve the original environment/learning failure in the result.
             }
@@ -239,8 +350,12 @@ CognitiveAgentStepResult CognitiveAgent::step() {
         if (unjournaled_after_action.has_value()) {
             try {
                 auto recorded = brain_.observe(std::move(*unjournaled_after_action));
-                result.next_observation = recorded.event;
-                pending_observation_ = std::move(recorded);
+                if (recorded.event.sequence != 0) {
+                    result.next_observation = cognitive_view(recorded.event);
+                    pending_observation_ = std::move(recorded);
+                    pending_perception_ = std::move(unjournaled_after_perception);
+                    unjournaled_after_action.reset();
+                }
             } catch (...) {
                 // Preserve the original failure classification.
             }
@@ -258,6 +373,7 @@ CognitiveAgentEpisodeResult CognitiveAgent::run_episode(std::size_t maximum_step
     // observation cached by the preceding episode. The prior terminal observation
     // has already been journaled before this cache is discarded.
     pending_observation_.reset();
+    pending_perception_.reset();
     if (environment_.reset) {
         try {
             environment_.reset();

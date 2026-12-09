@@ -30,6 +30,7 @@ struct CognitiveEnvironment {
     // Measured reward for the transition, constrained to [-1,1].
     std::function<double(const Event&, const ActionExecutionResult&, const Event&)> reward;
     std::function<bool()> terminal;
+    std::function<PerceptionInput()> perceive;
 };
 
 struct CognitiveAgentConfig {
@@ -45,6 +46,8 @@ struct CognitiveAgentConfig {
     CapabilityConstraints capability_constraints{};
     // Disable all outcome/reward reinforcement during held-out evaluation.
     bool learn_from_outcomes{true};
+    std::shared_ptr<const PerceptionPipeline> perception_pipeline;
+    std::size_t working_memory_window{16};
 };
 
 struct CognitiveAgentStepResult {
@@ -59,6 +62,8 @@ struct CognitiveAgentStepResult {
     bool action_outcome_updated{false};
     bool attention_updated{false};
     bool terminal{false};
+    std::optional<PerceptualRepresentation> perception;
+    std::optional<PerceptualRepresentation> next_perception;
 };
 
 struct CognitiveAgentEpisodeResult {
@@ -96,6 +101,8 @@ private:
     CognitiveAgentConfig config_;
     CognitiveCycle cycle_;
     std::optional<Observation> pending_observation_;
+    std::optional<PerceptualRepresentation> pending_perception_;
+    std::uint64_t next_perception_sequence_{1};
 };
 
 // Owns an isolated checkpoint fork and runs evaluation episodes exclusively

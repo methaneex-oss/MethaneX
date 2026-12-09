@@ -15,6 +15,7 @@ double finite_priority(double value) noexcept {
 CognitiveWorkspace make_workspace(const CognitiveCycleResult& result) {
     CognitiveWorkspace workspace;
     workspace.observation = result.context.observation;
+    workspace.perception = result.context.perception;
     workspace.memories = result.context.memories;
     workspace.beliefs = result.context.beliefs;
     workspace.causal_links = result.context.causal_links;

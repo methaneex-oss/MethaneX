@@ -14,6 +14,8 @@ struct PerceptionInput {
     std::string source;
     std::string kind;
     Attributes payload;
+    // Source-local sequence; distinct from the Brain journal sequence.
+    std::uint64_t sequence{0};
 };
 
 struct PerceptionContext {
