@@ -338,7 +338,7 @@ int main() {
     const auto training_cycle_before_evaluation = brain.state().cycle;
     const auto training_snapshot_before_evaluation = brain.snapshot();
     const auto training_memory_before_evaluation = brain.memory().all();
-    const auto training_journal_before_evaluation = read_bytes(brain.memory( , true).journal_path());
+    const auto training_journal_before_evaluation = read_bytes(brain.memory().journal_path(), true);
     const auto training_metadata_before_evaluation = read_bytes(brain.memory().metadata_path());
     const auto training_action_value_before_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
@@ -389,7 +389,7 @@ int main() {
         const auto checkpoint_snapshot_before = evaluation_checkpoint_brain->snapshot();
         const auto checkpoint_memory_before = evaluation_checkpoint_brain->memory().all();
         const auto checkpoint_journal_before =
-            read_bytes(evaluation_checkpoint_brain->memory( , true).journal_path());
+            read_bytes(evaluation_checkpoint_brain->memory().journal_path(), true);
         const auto checkpoint_metadata_before =
             read_bytes(evaluation_checkpoint_brain->memory().metadata_path());
         // The fork must reconstruct the same public cognitive snapshot and
@@ -435,7 +435,7 @@ int main() {
         assert(same_snapshot(checkpoint_snapshot_before, evaluation_checkpoint_brain->snapshot()));
         assert(same_events(checkpoint_memory_before, evaluation_checkpoint_brain->memory().all()));
         assert(checkpoint_journal_before ==
-               read_bytes(evaluation_checkpoint_brain->memory( , true).journal_path()));
+               read_bytes(evaluation_checkpoint_brain->memory().journal_path(), true));
         assert(checkpoint_metadata_before ==
                read_bytes(evaluation_checkpoint_brain->memory().metadata_path()));
     }
@@ -444,7 +444,7 @@ int main() {
     assert(brain.state().cycle == training_cycle_before_evaluation);
     assert(same_snapshot(training_snapshot_before_evaluation, brain.snapshot()));
     assert(same_events(training_memory_before_evaluation, brain.memory().all()));
-    assert(training_journal_before_evaluation == read_bytes(brain.memory( , true).journal_path()));
+    assert(training_journal_before_evaluation == read_bytes(brain.memory().journal_path(), true));
     assert(training_metadata_before_evaluation == read_bytes(brain.memory().metadata_path()));
     const auto training_action_value_after_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
