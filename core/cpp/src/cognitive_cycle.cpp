@@ -34,6 +34,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
 
     result.context.observation = input.recorded_observation.has_value()
         ? *input.recorded_observation : brain_.observe(input.observation);
+    result.context.perception = input.perception;
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
     result.context.memories = brain_.memory().recall_ranked(input.observation.data, input.memory_limit);
@@ -80,8 +81,10 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         const double reasoning_confidence =
             result.context.reasoning.kind == ReasoningKind::deduction
                 ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0;
+        const double perception_confidence = input.perception.has_value()
+            ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0;
         result.context.prediction_confidence =
-            std::min(model_confidence, reasoning_confidence);
+            std::min({model_confidence, reasoning_confidence, perception_confidence});
         const std::string prefix = "cycle." + std::to_string(result.context.observation.event.sequence) + ".";
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
@@ -89,8 +92,11 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
             const double prediction_confidence = std::min(
                 std::clamp(projected.confidence *
                     brain_.prediction_reliability(projected.key), 0.0, 1.0),
-                result.context.reasoning.kind == ReasoningKind::deduction
-                    ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0);
+                std::min(
+                    result.context.reasoning.kind == ReasoningKind::deduction
+                        ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0,
+                    input.perception.has_value()
+                        ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0));
             const auto prediction = brain_.predict(
                 prefix + projected.key,
                 projected.value,
