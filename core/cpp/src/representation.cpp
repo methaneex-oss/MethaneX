@@ -326,7 +326,8 @@ std::optional<PerceptualRepresentation> RepresentationEngine::deserialize(
 
 std::optional<MaterializedPerception> RepresentationEngine::materialize(
     Event observation, const PerceptualRepresentation& representation) const {
-    if (!validate(representation)) return std::nullopt;
+    if (!validate(representation) ||
+        (representation.nodes.empty() && !observation.data.empty())) return std::nullopt;
     for (const auto& [key, _] : observation.data) {
         if (key == "__perception_v1" || key == "__perception_confidence" ||
             key.rfind("percept.node.", 0) == 0) return std::nullopt;
