@@ -49,8 +49,11 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
             return result;
         }
         if (input.recorded_observation.has_value()) {
-            const auto* encoded = string_value(
-                input.recorded_observation->event.data, "__perception_v1");
+            const auto encoded_it =
+                input.recorded_observation->event.data.find("__perception_v1");
+            const auto* encoded = encoded_it ==
+                input.recorded_observation->event.data.end()
+                    ? nullptr : std::get_if<std::string>(&encoded_it->second);
             const auto expected = codec.serialize(*input.perception);
             if (encoded == nullptr || expected.empty() || *encoded != expected) {
                 result.status = CognitiveCycleStatus::failed;
