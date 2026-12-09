@@ -208,6 +208,32 @@ int main() {
     std::filesystem::remove(
         std::filesystem::path(episodic_journal.string() + ".meta"), ec);
 
+    // Novelty must compare sensory events with the prior sensory event,
+    // not with intervening learning/prediction journal records.
+    const auto novelty_journal = std::filesystem::temp_directory_path() /
+                                 "jarvis_cognitive_cycle_novelty.bin";
+    std::filesystem::remove(novelty_journal, ec);
+    double repeated_novelty = 1.0;
+    {
+        Brain novelty_brain(novelty_journal);
+        const Event familiar{0, 1, "sensor", "observation", {{"signal", 7.0}}};
+        const auto first = novelty_brain.observe(familiar);
+        assert(first.novelty > 0.0);
+        novelty_brain.learn(Evidence{"trainer", "unrelated", 1.0, 0.9});
+        const auto repeated = novelty_brain.observe(familiar);
+        repeated_novelty = repeated.novelty;
+        assert(repeated_novelty < first.novelty);
+    }
+    {
+        Brain restored_novelty_brain(novelty_journal);
+        const Event familiar{0, 2, "sensor", "observation", {{"signal", 7.0}}};
+        const auto after_restart = restored_novelty_brain.observe(familiar);
+        assert(after_restart.novelty <= repeated_novelty);
+    }
+    std::filesystem::remove(novelty_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(novelty_journal.string() + ".meta"), ec);
+
     const auto learned = cycle.learn_from_outcome(Evidence{"sensor", "temperature", 43.0, 0.9});
     assert(learned >= 0.0 && learned <= 1.0);
 
