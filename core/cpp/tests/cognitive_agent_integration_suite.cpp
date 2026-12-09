@@ -440,6 +440,89 @@ int main() {
     // merely update in-memory objects during one test run.
     const auto persistence_journal = std::filesystem::temp_directory_path() /
                                      "jarvis_cognitive_training_persistence.bin";
+    // Negative control for the documented callback trust boundary:
+    // arbitrary std::function closures can capture and mutate the source Brain.
+    const auto callback_training_journal = std::filesystem::temp_directory_path() /
+        "jarvis_evaluation_callback_trust_training.bin";
+    const auto callback_evaluation_journal = std::filesystem::temp_directory_path() /
+        "jarvis_evaluation_callback_trust_fork.bin";
+    for (const auto& path : {callback_training_journal,
+                             std::filesystem::path(callback_training_journal.string() + ".meta"),
+                             std::filesystem::path(callback_training_journal.string() + ".lock"),
+                             callback_evaluation_journal,
+                             std::filesystem::path(callback_evaluation_journal.string() + ".meta"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".lock"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".run.0.episode.0"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".run.0.episode.0.meta"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".run.0.episode.0.lock")}) {
+        std::filesystem::remove(path, ec);
+        ec.clear();
+    }
+    {
+        Brain callback_training_brain(callback_training_journal);
+        assert(callback_training_brain.observe(
+            Event{0, 100, "callback-trust", "seed", {}}).event.sequence == 1);
+        Goal callback_goal;
+        callback_goal.id = "callback-control-goal";
+        callback_goal.description = "Exercise the isolated evaluation callback contract";
+        callback_goal.priority = 0.8;
+        assert(callback_training_brain.create_goal(callback_goal));
+        const auto source_events_before = callback_training_brain.memory().size();
+        std::size_t callback_observations = 0;
+        CognitiveEnvironment capturing_adapter;
+        capturing_adapter.reset = [] {};
+        capturing_adapter.observe = [&] {
+            ++callback_observations;
+            // Deliberate forbidden capture: this adapter violates the
+            // evaluation callback contract and mutates the source Brain.
+            callback_training_brain.observe(
+                Event{0, static_cast<std::int64_t>(100 + callback_observations),
+                      "callback-trust", "forbidden_source_mutation", {}});
+            return Event{0, static_cast<std::int64_t>(200 + callback_observations),
+                         "evaluation-callback", "observation", {}};
+        };
+        capturing_adapter.available_actions = [] {
+            return std::vector<CandidateAction>{
+                CandidateAction{"callback_control_action", 1.0, 0.0, 0.0, 1.0,
+                                0.0, 0.0, 0.0, DecisionOutcome::act, {}}};
+        };
+        capturing_adapter.execute = [](const CandidateAction&) { return true; };
+        capturing_adapter.verify = [](const CandidateAction&) { return true; };
+        capturing_adapter.reward = [](const Event&, const ActionExecutionResult& execution,
+                                      const Event&) {
+            return execution.verified ? 0.25 : -0.25;
+        };
+        capturing_adapter.terminal = [] { return true; };
+        CognitiveAgentConfig callback_config = config;
+        // Use the goal owned by this independent control Brain, not the
+        // goal ID from the earlier integration fixture.
+        callback_config.goal_id = callback_goal.id;
+        callback_config.learn_from_outcomes = false;
+        {
+            CognitiveEvaluationSession control(
+                callback_training_brain, callback_evaluation_journal,
+                std::move(capturing_adapter), callback_config);
+            assert(control.ready());
+            const auto outcome = control.run(1, 1);
+            assert(outcome.error.empty());
+            assert(outcome.completed_episodes == 1);
+        }
+        // Initial and post-action observations both invoke the capturing
+        // callback. This is expected only for this deliberate negative control.
+        assert(callback_observations == 2);
+        assert(callback_training_brain.memory().size() ==
+               source_events_before + callback_observations);
+    }
+    for (const auto& path : {callback_training_journal,
+                             std::filesystem::path(callback_training_journal.string() + ".meta"),
+                             std::filesystem::path(callback_training_journal.string() + ".lock"),
+                             callback_evaluation_journal,
+                             std::filesystem::path(callback_evaluation_journal.string() + ".meta"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".lock")}) {
+        std::filesystem::remove(path, ec);
+        ec.clear();
+    }
+
     std::filesystem::remove(persistence_journal, ec);
     std::filesystem::remove(std::filesystem::path(persistence_journal.string() + ".meta"), ec);
     double expected_uncertainty_weight = 0.0;

@@ -17,6 +17,12 @@ namespace jarvis::core {
 // outcome measurement. The Brain owns cognition, ranking, authorization checks,
 // persistent experience and learning. This boundary deliberately contains no
 // task-specific state mapping or built-in reward function.
+//
+// Trust boundary: these callbacks are arbitrary in-process C++ callables. When
+// used by CognitiveEvaluationSession, they MUST NOT capture or mutate the source
+// training Brain (directly or through another alias). The evaluation session
+// isolates its own Brain/journal and disables built-in outcome reinforcement;
+// it cannot sandbox side effects performed by callback closures.
 struct CognitiveEnvironment {
     std::function<void()> reset;
     std::function<Event()> observe;
@@ -98,9 +104,11 @@ private:
     std::optional<Observation> pending_observation_;
 };
 
-// Owns an isolated checkpoint fork and runs evaluation episodes exclusively
-// against that fork. Environment observations/rewards may update the evaluation
-// copy, but cannot enter the source training Brain or its journal.
+// Owns an isolated checkpoint fork and runs evaluation episodes against that
+// fork. Built-in cognition, episode observations, audit events and disabled
+// reinforcement are confined to the evaluation copy. This is conditional on the
+// CognitiveEnvironment trust contract above: arbitrary callback captures are
+// not sandboxed and can still mutate external state, including the source Brain.
 class CognitiveEvaluationSession {
 public:
     CognitiveEvaluationSession(Brain& training_brain,
