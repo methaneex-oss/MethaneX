@@ -438,6 +438,23 @@ int main() {
                read_bytes(evaluation_checkpoint_brain->memory().journal_path(), true));
         assert(checkpoint_metadata_before ==
                read_bytes(evaluation_checkpoint_brain->memory().metadata_path()));
+
+        // A second independent run must fork from the same retained checkpoint,
+        // not from the first episode's disposable mutated Brain.
+        const auto repeated_held_out = evaluation.run(1, 1);
+        assert(repeated_held_out.error.empty());
+        assert(repeated_held_out.completed_episodes == 1);
+        assert(repeated_held_out.failed_episodes == 0);
+        assert(repeated_held_out.episodes.size() == 1);
+        assert(repeated_held_out.episodes.front().steps.size() == 1);
+        assert(repeated_held_out.episodes.front().steps.front().execution->verified);
+        assert(repeated_held_out.episodes.front().total_reward == 0.5);
+        assert(same_snapshot(checkpoint_snapshot_before, evaluation_checkpoint_brain->snapshot()));
+        assert(same_events(checkpoint_memory_before, evaluation_checkpoint_brain->memory().all()));
+        assert(checkpoint_journal_before ==
+               read_bytes(evaluation_checkpoint_brain->memory().journal_path(), true));
+        assert(checkpoint_metadata_before ==
+               read_bytes(evaluation_checkpoint_brain->memory().metadata_path()));
     }
 
     assert(brain.memory().size() == training_events_before_evaluation);
