@@ -646,12 +646,18 @@ int main() {
         assert(first_perception_step.perception.has_value());
         assert(first_perception_step.cognition.context.perception.has_value());
         assert(first_perception_step.cognition.context.perception->relations.size() == 1);
+        assert(!first_perception_step.cognition.context.attended_features.empty());
+        assert(std::any_of(
+            first_perception_step.cognition.context.attended_features.begin(),
+            first_perception_step.cognition.context.attended_features.end(),
+            [](const AttentionContext& feature) { return feature.key == "temperature"; }));
         assert(first_perception_step.execution.has_value());
         assert(first_perception_step.execution->executed);
         assert(first_perception_step.execution->verified);
         assert(first_perception_step.reward_measured);
         assert(first_perception_step.reward == 1.0);
         assert(first_perception_step.action_outcome_updated);
+        assert(first_perception_step.attention_updated);
         assert(first_perception_step.observation.data.contains("temperature"));
         assert(std::get<double>(first_perception_step.observation.data.at("temperature")) == 35.0);
         const auto first_beliefs = first_perception_step.cognition.context.beliefs;
@@ -744,6 +750,10 @@ int main() {
         assert(recovered_relations.front().type == "contains");
         assert(recovered_relations.front().to == "sensor-1");
         assert(recovered_perception_brain.memory().by_kind("action_outcome").size() >= 2);
+        const auto recovered_attention = recovered_perception_brain.attention_focus(256);
+        assert(std::any_of(
+            recovered_attention.begin(), recovered_attention.end(),
+            [](const AttentionContext& feature) { return feature.key == "temperature"; }));
         const auto recovered_perception_events =
             recovered_perception_brain.memory().by_kind("observation");
         assert(recovered_perception_events.size() == 4);
