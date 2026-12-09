@@ -742,11 +742,14 @@ int main() {
         assert(recovered_relations.front().type == "contains");
         assert(recovered_relations.front().to == "sensor-1");
         assert(recovered_perception_brain.memory().by_kind("action_outcome").size() >= 2);
-        assert(recovered_perception_brain.action_value_estimate(
-            "observe_only", Attributes{{"temperature", 35.0}}).value > 0.0);
         const auto recovered_perception_events =
             recovered_perception_brain.memory().by_kind("observation");
         assert(recovered_perception_events.size() == 4);
+        Attributes recovered_action_context = recovered_perception_events.front().data;
+        recovered_action_context.erase("__perception_v1");
+        recovered_action_context.erase("__perception_confidence");
+        assert(recovered_perception_brain.action_value_estimate(
+            "observe_only", recovered_action_context).value > 0.0);
         const auto& latest = recovered_perception_events.back();
         const auto encoded = latest.data.find("__perception_v1");
         assert(encoded != latest.data.end());
