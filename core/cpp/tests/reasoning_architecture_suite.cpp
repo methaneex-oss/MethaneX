@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <iostream>
 #include <vector>
 
 using namespace jarvis::core;
@@ -96,6 +97,13 @@ int main() {
     episodic_problem.current_sequence = 10;
     const auto episodic_conflict = engine.solve(episodic_problem);
     assert(episodic_conflict.valid);
+    std::cerr << "DEBUG episodic evidence size=" << episodic_conflict.episodic_evidence.size() << "\\n";
+    for (const auto& evidence : episodic_conflict.episodic_evidence) {
+        std::cerr << "DEBUG evidence key=" << evidence.conclusion_key
+                  << " seq=" << evidence.episode_sequence
+                  << " agrees=" << evidence.agrees
+                  << " similarity=" << evidence.context_similarity << "\\n";
+    }
     assert(episodic_conflict.episodic_evidence.size() == 1);
     assert(!episodic_conflict.episodic_evidence.front().agrees);
     assert(episodic_conflict.episodic_conflict == 1.0);
