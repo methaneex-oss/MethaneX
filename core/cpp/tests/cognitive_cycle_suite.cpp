@@ -113,7 +113,8 @@ int main() {
         assert(episodic_brain.create_goal(episodic_goal));
         assert(episodic_brain.activate_goal(episodic_goal.id));
         episodic_brain.observe(Event{0, 1, "sensor", "observation",
-            {{"sensor.zone", std::string("north")}, {"switch", false}, {"door", false}}});
+            {{"sensor.zone", std::string("north")}, {"switch", false},
+             {"door", false}, {"battery", std::string("full")}}});
         episodic_brain.observe(Event{0, 2, "sensor", "observation",
             {{"sensor.zone", std::string("north")}, {"switch", true}, {"door", true}}});
         CognitiveCycle episodic_cycle(episodic_brain);
@@ -128,6 +129,7 @@ int main() {
         episodic_input.memory_limit = 8;
         episodic_input.reasoning_steps = 4;
         episodic_input.resource_budget = 2.0;
+        episodic_input.working_memory_window = 1;
         const auto episodic_result = episodic_cycle.run(episodic_input);
         assert(episodic_result.status == CognitiveCycleStatus::completed);
         assert(episodic_result.context.reasoning.valid);
@@ -141,6 +143,10 @@ int main() {
         assert(!episodic_result.context.reasoning.episodic_evidence.empty());
         assert(episodic_result.context.reasoning.episodic_support > 0.0);
         assert(episodic_result.context.reasoning.episodic_conflict > 0.0);
+        assert(std::any_of(
+            episodic_result.context.reasoning.background_beliefs.begin(),
+            episodic_result.context.reasoning.background_beliefs.end(),
+            [](const Belief& belief) { return belief.key == "battery"; }));
         assert(episodic_result.context.prediction_confidence >= 0.0);
         assert(episodic_result.context.prediction_confidence < 1.0);
     }
