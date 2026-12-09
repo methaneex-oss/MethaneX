@@ -2,6 +2,7 @@
 
 #include "brain.hpp"
 #include "reasoning.hpp"
+#include "perception_pipeline.hpp"
 #include "action_model.hpp"
 
 #include <cstddef>
@@ -23,6 +24,7 @@ enum class CognitiveCycleStatus : std::uint8_t {
 struct CognitiveCycleInput {
     Event observation;
     std::optional<Observation> recorded_observation;
+    std::optional<PerceptualRepresentation> perception;
     std::vector<CandidateAction> candidate_actions;
     std::optional<std::string> goal_id;
     std::size_t planning_horizon{1};
@@ -40,6 +42,7 @@ struct CognitiveActionValueEvidence {
 
 struct CognitiveCycleContext {
     Observation observation;
+    std::optional<PerceptualRepresentation> perception;
     std::vector<MemoryRecord> memories;
     std::vector<Belief> beliefs;
     std::vector<CausalLink> causal_links;
