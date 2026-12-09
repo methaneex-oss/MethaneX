@@ -190,6 +190,7 @@ PerceptualRepresentation RepresentationEngine::normalize(const Event& event) con
 }
 
 bool RepresentationEngine::validate(const PerceptualRepresentation& representation) const noexcept {
+    try {
     if (!std::isfinite(representation.confidence) ||
         representation.confidence < 0.0 || representation.confidence > 1.0 ||
         static_cast<unsigned>(representation.modality) >
@@ -231,8 +232,10 @@ bool RepresentationEngine::validate(const PerceptualRepresentation& representati
                 evidence.confidence < 0.0 || evidence.confidence > 1.0) return false;
     }
     return true;
+    } catch (...) {
+        return false;
+    }
 }
-
 std::string RepresentationEngine::serialize(
     const PerceptualRepresentation& representation) const {
     if (!validate(representation)) return {};
