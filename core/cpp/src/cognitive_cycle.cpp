@@ -30,7 +30,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     CognitiveCycleResult result;
 
     if (input.perception.has_value() &&
-        !RepresentationEngine{}.validate(*input.perception)) {
+        (input.perception->sequence == 0 ||
+         !RepresentationEngine{}.validate(*input.perception))) {
         result.status = CognitiveCycleStatus::failed;
         result.error = "cognitive_cycle_perception_invalid";
         return result;
