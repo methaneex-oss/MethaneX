@@ -38,7 +38,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     }
     result.context.perception = input.perception;
 
-    if (input.planning_horizon == 0) {
+    if (input.planning_horizon == 0 && !input.perception.has_value()) {
         result.status = CognitiveCycleStatus::no_action;
         return result;
     }
@@ -91,6 +91,10 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     result.context.strategy = brain_.strategy();
     result.context.memories = brain_.memory().recall_ranked(cognitive_observation.data, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
+    if (input.planning_horizon == 0) {
+        result.status = CognitiveCycleStatus::no_action;
+        return result;
+    }
     result.context.causal_links = brain_.causal_links();
 
     ReasoningProblem problem;
