@@ -228,10 +228,32 @@ void Brain::replay(const Event& event, const Event* previous_event) {
         return;
     }
     if (event.kind != "observation" && event.kind != "learning") return;
-    const double reliability = event.kind == "learning" ? std::clamp(double_value(event.data, "reliability", 0.5), 0.0, 1.0) : 0.7;
+    const double reliability = event.kind == "learning"
+        ? std::clamp(double_value(event.data, "reliability", 0.5), 0.0, 1.0)
+        : std::clamp(double_value(event.data, "__perception_confidence", 0.7), 0.0, 1.0);
     if (event.kind == "learning") for (const auto& [key, value] : event.data) if (key != "reliability") { knowledge_.assimilate(Evidence{event.source, key, value, reliability}); break; }
     std::vector<Belief> before; before.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) before.push_back(belief);
-    for (const auto& [key, value] : event.data) { if (event.kind == "learning" && key == "reliability") continue; const auto it = beliefs_.find(key); if (it == beliefs_.end()) beliefs_.emplace(key, Belief{key, value, reliability, 1, event.sequence}); else { const bool same = it->second.value == value; it->second.value = value; it->second.confidence = same ? std::min(0.999, it->second.confidence + (1.0 - it->second.confidence) * reliability) : std::max(0.05, it->second.confidence * (1.0 - reliability)); ++it->second.observations; it->second.updated_sequence = event.sequence; } world_.observe(Fact{event.source, key, value, reliability, 1}); const auto subject = string_value(event.data, "subject"); const auto predicate = string_value(event.data, "predicate"); const auto object = string_value(event.data, "object"); if (subject != nullptr && predicate != nullptr && object != nullptr) world_.relate(Relation{*subject, *predicate, *object, reliability, event.sequence, false}); }
+    for (const auto& [key, value] : event.data) {
+        if ((event.kind == "learning" && key == "reliability") ||
+            key == "__perception_v1" || key == "__perception_confidence") continue;
+        const auto it = beliefs_.find(key);
+        if (it == beliefs_.end()) beliefs_.emplace(key, Belief{key, value, reliability, 1, event.sequence});
+        else {
+            const bool same = it->second.value == value;
+            it->second.value = value;
+            it->second.confidence = same
+                ? std::min(0.999, it->second.confidence + (1.0 - it->second.confidence) * reliability)
+                : std::max(0.05, it->second.confidence * (1.0 - reliability));
+            ++it->second.observations;
+            it->second.updated_sequence = event.sequence;
+        }
+        world_.observe(Fact{event.source, key, value, reliability, 1});
+    }
+    const auto* subject = string_value(event.data, "subject");
+    const auto* predicate = string_value(event.data, "predicate");
+    const auto* object = string_value(event.data, "object");
+    if (subject != nullptr && predicate != nullptr && object != nullptr)
+        world_.relate(Relation{*subject, *predicate, *object, reliability, event.sequence, false});
     std::vector<Belief> after; after.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) after.push_back(belief); causal_.observe_transition(before, after); association_.observe(before, after, event.sequence);
     if (event.kind == "observation") { std::vector<Event> previous; if (previous_event != nullptr) previous.push_back(*previous_event); const double novelty = compute_novelty(event, previous); double strongest = 0.0; for (const auto& [_, belief] : beliefs_) strongest = std::max(strongest, belief.confidence); attention_state_ = attention_model_.score(event, novelty, strongest); attention_sequence_ = event.sequence; threat_state_ = threat_model_.assess(event); state_.novelty = novelty; state_.attention = attention_state_.salience; state_.threat = threat_state_.score; const auto health = event.data.find("health"); if (health != event.data.end()) resilience_.observe(event.source, std::clamp(double_value(event.data, "health", 1.0), 0.0, 1.0)); }
 }
