@@ -62,8 +62,9 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
                 result.error = "cognitive_cycle_perception_record_mismatch";
                 return result;
             }
-            cognitive_observation = codec.cognitive_view(std::move(cognitive_observation));
             result.context.observation = *input.recorded_observation;
+            cognitive_observation = codec.cognitive_view(
+                input.recorded_observation->event);
         } else {
             if (input.observation.kind != "observation") {
                 result.status = CognitiveCycleStatus::failed;
