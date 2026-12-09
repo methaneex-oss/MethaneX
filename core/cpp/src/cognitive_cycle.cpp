@@ -147,8 +147,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         const double model_confidence =
             std::clamp(simulation.confidence * feedback_reliability, 0.0, 1.0);
         const double reasoning_confidence =
-            (result.context.reasoning.kind == ReasoningKind::deduction
-                ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0) *
+            std::clamp(result.context.reasoning.confidence, 0.0, 1.0) *
             (1.0 - std::clamp(result.context.reasoning.episodic_conflict, 0.0, 1.0));
         const double perception_confidence = input.perception.has_value()
             ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0;
@@ -170,8 +169,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
                 std::clamp(projected.confidence *
                     brain_.prediction_reliability(projected.key), 0.0, 1.0),
                 std::min(
-                    result.context.reasoning.kind == ReasoningKind::deduction
-                        ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0,
+                    std::clamp(result.context.reasoning.confidence, 0.0, 1.0),
                     std::min(
                         input.perception.has_value()
                             ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0,
