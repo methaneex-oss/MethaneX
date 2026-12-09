@@ -21,6 +21,21 @@ struct EnvironmentState {
     bool trained{false};
 };
 
+struct EmptyRepresentationProvider final : PerceptionProvider {
+    bool supports(const PerceptionInput& input) const noexcept override {
+        return input.source == "empty-sensor";
+    }
+
+    PerceptualRepresentation perceive(const PerceptionInput&,
+                                       const PerceptionContext& context) const override {
+        PerceptualRepresentation representation;
+        representation.sequence = context.sequence;
+        representation.modality = Modality::sensor;
+        representation.confidence = 0.0;
+        return representation;
+    }
+};
+
 struct SemanticTemperatureProvider final : PerceptionProvider {
     explicit SemanticTemperatureProvider(double interpretation) : interpretation_(interpretation) {}
 
@@ -714,6 +729,48 @@ int main() {
     std::filesystem::remove(perception_journal, ec);
     std::filesystem::remove(
         std::filesystem::path(perception_journal.string() + ".meta"), ec);
+
+    const auto invalid_perception_journal = std::filesystem::temp_directory_path() /
+                                            "jarvis_invalid_perception_integration.bin";
+    std::filesystem::remove(invalid_perception_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(invalid_perception_journal.string() + ".meta"), ec);
+    {
+        Brain invalid_perception_brain(invalid_perception_journal);
+        Goal invalid_goal;
+        invalid_goal.id = "reject-empty-perception";
+        invalid_goal.description = "Reject an empty semantic parse for nonempty sensory input";
+        invalid_goal.priority = 0.8;
+        assert(invalid_perception_brain.create_goal(invalid_goal));
+        assert(invalid_perception_brain.activate_goal(invalid_goal.id));
+        const auto events_before = invalid_perception_brain.memory().size();
+
+        auto invalid_pipeline = std::make_shared<PerceptionPipeline>();
+        invalid_pipeline->add_provider(std::make_shared<EmptyRepresentationProvider>());
+        CognitiveEnvironment invalid_environment;
+        invalid_environment.perceive = [] {
+            return PerceptionInput{3, "empty-sensor", "frame", {{"raw_value", 1.0}}, 3001};
+        };
+        invalid_environment.available_actions = [] {
+            return std::vector<CandidateAction>{action("observe_only", 0.2)};
+        };
+        invalid_environment.execute = [](const CandidateAction&) { return false; };
+        invalid_environment.verify = [](const CandidateAction&) { return false; };
+        CognitiveAgentConfig invalid_config;
+        invalid_config.goal_id = invalid_goal.id;
+        invalid_config.perception_pipeline = invalid_pipeline;
+        CognitiveAgent invalid_agent(
+            invalid_perception_brain, std::move(invalid_environment), invalid_config);
+        const auto rejected_perception = invalid_agent.step();
+        assert(rejected_perception.cognition.status == CognitiveCycleStatus::failed);
+        assert(rejected_perception.cognition.error ==
+               "perception_representation_empty_for_nonempty_input");
+        assert(invalid_perception_brain.memory().size() == events_before);
+        assert(invalid_perception_brain.beliefs().empty());
+    }
+    std::filesystem::remove(invalid_perception_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(invalid_perception_journal.string() + ".meta"), ec);
 
     std::filesystem::remove(journal, ec);
     std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
