@@ -7,6 +7,7 @@ namespace jarvis::core {
 
 void AttentionState::ingest(const AttentionSignal& signal, std::uint64_t cycle) {
     if (signal.key.empty()) return;
+    current_cycle_ = std::max(current_cycle_, cycle);
     auto& context = contexts_[signal.key];
     context.key = signal.key;
     const double incoming = std::clamp(signal.salience, 0.0, 1.0);
@@ -44,9 +45,15 @@ std::vector<AttentionContext> AttentionState::focus(std::size_t limit) const {
     std::vector<AttentionContext> result;
     result.reserve(contexts_.size());
     for (const auto& [_, context] : contexts_) result.push_back(context);
-    std::sort(result.begin(), result.end(), [](const auto& a, const auto& b) {
-        const double as = a.salience + a.priority;
-        const double bs = b.salience + b.priority;
+    std::sort(result.begin(), result.end(), [&](const auto& a, const auto& b) {
+        const auto age_a = current_cycle_ >= a.last_seen
+            ? current_cycle_ - a.last_seen : 0;
+        const auto age_b = current_cycle_ >= b.last_seen
+            ? current_cycle_ - b.last_seen : 0;
+        const double as = (a.salience + a.priority) /
+            (1.0 + static_cast<double>(age_a));
+        const double bs = (b.salience + b.priority) /
+            (1.0 + static_cast<double>(age_b));
         return as > bs;
     });
     if (result.size() > limit) result.resize(limit);
@@ -61,6 +68,7 @@ const AttentionContext* AttentionState::get(const std::string& key) const noexce
 
 void AttentionState::clear() {
     contexts_.clear();
+    current_cycle_ = 0;
 }
 
 } // namespace jarvis::core
