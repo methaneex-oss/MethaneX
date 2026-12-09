@@ -153,6 +153,11 @@ int main() {
             assert(brain.observe(state(0.4, true)).event.sequence != 0);
             assert(brain.observe(state(30.0, false)).event.sequence != 0);
         }
+        const auto world_links = brain.causal_links();
+        assert(std::none_of(world_links.begin(), world_links.end(), [](const CausalLink& link) {
+            return link.effect.starts_with("action.conservative=") ||
+                   link.effect.starts_with("action.efficient=");
+        }));
 
         const auto learned = cycle.run(input_for(state(30.0, false), goal_id));
         std::cerr << "DEBUG prediction_confidence=" << learned.context.prediction_confidence
