@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <string>
 #include <utility>
-#include <variant>
 
 namespace jarvis::core {
 
@@ -52,22 +51,21 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
             return result;
         }
         if (input.recorded_observation.has_value()) {
-            const auto encoded_it =
-                input.recorded_observation->event.data.find("__perception_v1");
-            const auto* encoded = encoded_it ==
-                input.recorded_observation->event.data.end()
-                    ? nullptr : std::get_if<std::string>(&encoded_it->second);
-            const auto confidence_it =
-                input.recorded_observation->event.data.find("__perception_confidence");
-            const auto* recorded_confidence = confidence_it ==
-                input.recorded_observation->event.data.end()
-                    ? nullptr : std::get_if<double>(&confidence_it->second);
-            const auto expected = codec.serialize(*input.perception);
+            Event raw_recorded = codec.cognitive_view(
+                input.recorded_observation->event);
+            for (auto field = raw_recorded.data.begin(); field != raw_recorded.data.end();) {
+                if (field->first.rfind("percept.node.", 0) == 0) {
+                    field = raw_recorded.data.erase(field);
+                } else {
+                    ++field;
+                }
+            }
+            const auto reconstructed = codec.materialize(
+                std::move(raw_recorded), *input.perception);
             if (input.recorded_observation->event.sequence == 0 ||
-                input.recorded_observation->event.kind != "observation" ||
-                encoded == nullptr || recorded_confidence == nullptr ||
-                *recorded_confidence != input.perception->confidence ||
-                expected.empty() || *encoded != expected) {
+                !reconstructed.has_value() ||
+                reconstructed->persisted_event.data !=
+                    input.recorded_observation->event.data) {
                 result.status = CognitiveCycleStatus::failed;
                 result.error = "cognitive_cycle_perception_record_mismatch";
                 return result;
