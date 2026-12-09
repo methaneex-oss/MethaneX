@@ -114,11 +114,15 @@ int main() {
         const auto assessment = first.context.action_assessments.front();
         assert(assessment.action.name == initial_action);
         assert(assessment.permitted);
+        const auto causal_links_before_execution = brain.causal_links().size();
+        const auto associations_before_execution = brain.associations().size();
         const auto executed = brain.execute_action(
             assessment,
             [](const CandidateAction&) { return true; },
             [](const CandidateAction&) { return true; });
         assert(executed.status == ActionExecutionStatus::verified);
+        assert(brain.causal_links().size() == causal_links_before_execution);
+        assert(brain.associations().size() == associations_before_execution);
         assert(executed.verified);
 
         // Prediction IDs are cycle-scoped, but feedback must transfer to a later
