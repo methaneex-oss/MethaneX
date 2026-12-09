@@ -97,6 +97,54 @@ int main() {
     const auto duplicate_feedback = cycle.process_outcome(prediction.key, Scalar{45.0});
     assert(!duplicate_feedback.prediction_resolved);
 
+    // Attention must select salient semantic features and use them to guide
+    // episodic recall rather than treating every observed field equally.
+    const auto attention_journal = std::filesystem::temp_directory_path() /
+                                   "jarvis_cognitive_cycle_attention.bin";
+    std::filesystem::remove(attention_journal, ec);
+    {
+        Brain attention_brain(attention_journal);
+        Goal attention_goal;
+        attention_goal.id = "attention-goal";
+        attention_goal.description = "Respond to the current situation";
+        attention_goal.priority = 0.8;
+        assert(attention_brain.create_goal(attention_goal));
+        assert(attention_brain.activate_goal(attention_goal.id));
+        attention_brain.observe(Event{0, 1, "sensor", "observation",
+            {{"temperature", 25.0}, {"humidity", 50.0}, {"urgency", false}}});
+        attention_brain.observe(Event{0, 2, "sensor", "observation",
+            {{"temperature", 25.0}, {"humidity", 50.0}, {"urgency", true}}});
+        const auto pre_cycle_focus = attention_brain.attention_focus(3);
+        assert(!pre_cycle_focus.empty());
+        assert(pre_cycle_focus.front().key == "urgency");
+
+        CognitiveCycle attention_cycle(attention_brain);
+        CognitiveCycleInput attention_input;
+        attention_input.observation = Event{0, 3, "sensor", "observation",
+            {{"temperature", 25.0}, {"humidity", 50.0}, {"urgency", true}}};
+        attention_input.candidate_actions = {
+            CandidateAction{"inspect", 0.6, 0.5, 0.1, 1.0, 0.5, 0.0, 0.4}
+        };
+        attention_input.goal_id = attention_goal.id;
+        attention_input.planning_horizon = 1;
+        attention_input.memory_limit = 2;
+        attention_input.reasoning_steps = 4;
+        attention_input.resource_budget = 2.0;
+        const auto attention_result = attention_cycle.run(attention_input);
+        assert(attention_result.status == CognitiveCycleStatus::completed);
+        assert(!attention_result.context.attended_features.empty());
+        assert(attention_result.context.attended_features.front().key == "urgency");
+        assert(attention_result.context.memories.size() == 2);
+        for (const auto& memory : attention_result.context.memories) {
+            const auto urgency = memory.event.data.find("urgency");
+            assert(urgency != memory.event.data.end());
+            assert(std::get<bool>(urgency->second));
+        }
+    }
+    std::filesystem::remove(attention_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(attention_journal.string() + ".meta"), ec);
+
     // A historical belief remains in long-term memory, but it must not be
     // treated as a present observation when the current sensor omits it.
     // The reasoner should infer the missing state from the observed cause and
