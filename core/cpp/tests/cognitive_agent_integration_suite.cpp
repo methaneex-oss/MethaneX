@@ -635,6 +635,9 @@ int main() {
         assert(std::get<double>(first_temperature_belief->value) == 35.0);
         assert(std::abs(first_temperature_belief->confidence - 0.93) < 1e-12);
         assert(perception_brain.world().relations_from("room-1").size() == 1);
+        const auto first_restored = perception_brain.latest_perception();
+        assert(first_restored.has_value());
+        assert(first_restored->sequence == 1001);
 
         auto second_pipeline = std::make_shared<PerceptionPipeline>();
         second_pipeline->add_provider(std::make_shared<SemanticTemperatureProvider>(18.0));
@@ -702,6 +705,10 @@ int main() {
         assert(restored.has_value());
         assert(restored->sequence == 1002);
         assert(restored->relations.size() == 1);
+        const auto recovered_representation = recovered_perception_brain.latest_perception();
+        assert(recovered_representation.has_value());
+        assert(recovered_representation->sequence == 1002);
+        assert(recovered_representation->relations.size() == 1);
         assert(recovered_perception_brain.self_test().healthy());
     }
     std::filesystem::remove(perception_journal, ec);
