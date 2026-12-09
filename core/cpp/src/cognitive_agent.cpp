@@ -30,6 +30,9 @@ PerceivedObservation make_perceived_observation(
     }
     representation.metadata.try_emplace("input_source", input.source);
     representation.metadata.try_emplace("input_kind", input.kind);
+    if (representation.nodes.empty() && !input.payload.empty()) {
+        throw std::runtime_error("perception_representation_empty_for_nonempty_input");
+    }
 
     RepresentationEngine codec;
     Event raw_event{0, input.timestamp_ns, input.source, "observation", input.payload};
