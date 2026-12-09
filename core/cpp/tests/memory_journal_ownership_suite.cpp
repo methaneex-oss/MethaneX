@@ -34,6 +34,10 @@ int main() {
         assert(contender.size() == 0);
         assert(contender.append(Event{0, 2, "ownership", "rejected", {}}) == 0);
         assert(!contender.promote(1, MemoryTier::Semantic, 0.9, 0.9));
+        assert(!contender.forget_working());
+        const auto rejected_checkpoint = journal.string() + ".rejected-copy";
+        assert(!contender.copy_checkpoint_to(rejected_checkpoint));
+        assert(!std::filesystem::exists(rejected_checkpoint));
         assert(owner.size() == 1);
     }
 
