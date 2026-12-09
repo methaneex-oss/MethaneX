@@ -110,9 +110,11 @@ CognitiveAgent::CognitiveAgent(Brain& brain, CognitiveEnvironment environment,
     if (environment_.perceive && !config_.perception_pipeline) {
         config_.perception_pipeline = std::make_shared<PerceptionPipeline>();
     }
-    if (const auto latest = brain_.latest_perception(); latest.has_value()) {
-        next_perception_sequence_ = latest->sequence ==
-            std::numeric_limits<std::uint64_t>::max() ? 0 : latest->sequence + 1;
+    if (environment_.perceive) {
+        if (const auto latest = brain_.latest_perception(); latest.has_value()) {
+            next_perception_sequence_ = latest->sequence ==
+                std::numeric_limits<std::uint64_t>::max() ? 0 : latest->sequence + 1;
+        }
     }
 }
 
