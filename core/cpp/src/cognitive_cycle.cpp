@@ -40,11 +40,49 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         return result;
     }
 
-    result.context.observation = input.recorded_observation.has_value()
-        ? *input.recorded_observation : brain_.observe(input.observation);
+    Event cognitive_observation = input.observation;
+    if (input.perception.has_value()) {
+        RepresentationEngine codec;
+        if (input.perception->nodes.empty() && !input.observation.data.empty()) {
+            result.status = CognitiveCycleStatus::failed;
+            result.error = "cognitive_cycle_perception_empty_for_nonempty_input";
+            return result;
+        }
+        if (input.recorded_observation.has_value()) {
+            const auto* encoded = string_value(
+                input.recorded_observation->event.data, "__perception_v1");
+            const auto expected = codec.serialize(*input.perception);
+            if (encoded == nullptr || expected.empty() || *encoded != expected) {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_record_mismatch";
+                return result;
+            }
+            cognitive_observation = codec.cognitive_view(std::move(cognitive_observation));
+            result.context.observation = *input.recorded_observation;
+        } else {
+            if (input.observation.kind != "observation") {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_requires_observation_event";
+                return result;
+            }
+            auto materialized = codec.materialize(input.observation, *input.perception);
+            if (!materialized.has_value()) {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_materialization_failed";
+                return result;
+            }
+            result.context.observation = brain_.observe(materialized->persisted_event);
+            cognitive_observation = std::move(materialized->cognitive_event);
+            cognitive_observation.sequence = result.context.observation.event.sequence;
+            cognitive_observation.timestamp_ns = result.context.observation.event.timestamp_ns;
+        }
+    } else {
+        result.context.observation = input.recorded_observation.has_value()
+            ? *input.recorded_observation : brain_.observe(input.observation);
+    }
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
-    result.context.memories = brain_.memory().recall_ranked(input.observation.data, input.memory_limit);
+    result.context.memories = brain_.memory().recall_ranked(cognitive_observation.data, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
     result.context.causal_links = brain_.causal_links();
 
@@ -135,7 +173,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     auto candidate_actions = input.candidate_actions;
     result.context.action_value_evidence.reserve(candidate_actions.size());
     for (auto& action : candidate_actions) {
-        const auto estimate = brain_.action_value_estimate(action.name, input.observation.data);
+        const auto estimate = brain_.action_value_estimate(action.name, cognitive_observation.data);
         action.utility += estimate.value;
         result.context.action_value_evidence.push_back(
             CognitiveActionValueEvidence{action.name, estimate});
