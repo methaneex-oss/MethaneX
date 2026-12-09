@@ -17,6 +17,7 @@ namespace {
 
 constexpr const char* kRepresentationMagic = "JARVIS_PERCEPTION_V1";
 constexpr std::size_t kMaximumCollectionSize = 100000;
+constexpr std::size_t kMaximumEncodedBytes = 16 * 1024 * 1024;
 
 Modality modality_for(const std::string& source, const std::string& kind) {
     if (source == "voice" || source == "speech") return Modality::speech;
@@ -249,11 +250,14 @@ std::string RepresentationEngine::serialize(
                 << evidence.confidence << '\n';
         }
     }
-    return out.str();
+    auto encoded = out.str();
+    if (encoded.size() > kMaximumEncodedBytes) return {};
+    return encoded;
 }
 
 std::optional<PerceptualRepresentation> RepresentationEngine::deserialize(
     const std::string& encoded) const {
+    if (encoded.size() > kMaximumEncodedBytes) return std::nullopt;
     try {
         std::istringstream in(encoded);
         std::string magic;
