@@ -374,6 +374,17 @@ AttentionPolicy Brain::attention_policy() const {
 }
 
 double Brain::learn(const Evidence& evidence) { std::unique_lock lock(mutex_); if (evidence.key.empty()) return 0.0; const double reliability = std::clamp(evidence.reliability, 0.0, 1.0); Event event{0, now_ns(), evidence.source, "learning", {{evidence.key, evidence.value}, {"reliability", reliability}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return 0.0; ++state_.events_seen; state_.cycle = event.sequence; replay(event); sync_self_state(); if (const auto* metric = knowledge_.source_metric(evidence.source)) return metric->reliability; return reliability; }
+std::optional<PerceptualRepresentation> Brain::latest_perception() const {
+    const auto observations = memory_.by_kind("observation");
+    for (auto event = observations.rbegin(); event != observations.rend(); ++event) {
+        const auto* encoded = string_value(event->data, "__perception_v1");
+        if (encoded == nullptr) continue;
+        auto representation = RepresentationEngine{}.deserialize(*encoded);
+        if (representation.has_value()) return representation;
+    }
+    return std::nullopt;
+}
+
 std::vector<Belief> Brain::beliefs() const { std::shared_lock lock(mutex_); std::vector<Belief> result; result.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) result.push_back(belief); return result; }
 Prediction Brain::predict(std::string key, Scalar value, double confidence) {
     return predict(std::move(key), std::move(value), confidence, {});
