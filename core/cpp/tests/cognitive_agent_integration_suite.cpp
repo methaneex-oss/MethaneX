@@ -662,10 +662,11 @@ int main() {
         assert(changed_temperature != changed_beliefs.end());
         assert(std::get<double>(changed_temperature->value) == 18.0);
 
-        const auto latest_perception_event = perception_brain.memory().latest();
-        assert(latest_perception_event.has_value());
+        const auto perception_events = perception_brain.memory().by_kind("observation");
+        assert(perception_events.size() == 2);
+        const auto& latest_perception_event = perception_events.back();
         const auto encoded_representation =
-            latest_perception_event->data.find("__perception_v1");
+            latest_perception_event.data.find("__perception_v1");
         assert(encoded_representation != latest_perception_event->data.end());
         const auto* encoded_value = std::get_if<std::string>(&encoded_representation->second);
         assert(encoded_value != nullptr);
@@ -689,9 +690,11 @@ int main() {
         assert(recovered_relations.size() == 1);
         assert(recovered_relations.front().type == "contains");
         assert(recovered_relations.front().to == "sensor-1");
-        const auto latest = recovered_perception_brain.memory().latest();
-        assert(latest.has_value());
-        const auto encoded = latest->data.find("__perception_v1");
+        const auto recovered_perception_events =
+            recovered_perception_brain.memory().by_kind("observation");
+        assert(recovered_perception_events.size() == 2);
+        const auto& latest = recovered_perception_events.back();
+        const auto encoded = latest.data.find("__perception_v1");
         assert(encoded != latest->data.end());
         const auto* serialized = std::get_if<std::string>(&encoded->second);
         assert(serialized != nullptr);
