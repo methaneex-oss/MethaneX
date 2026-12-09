@@ -95,6 +95,10 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
             const auto known_cause = snapshot.find(cause->key);
             if (known_cause == snapshot.end() ||
                 !same_value(known_cause->second.value, cause->value)) continue;
+            // A causal effect is a possible future state, not a simultaneous
+            // fact. If the key already has a current belief, do not turn a
+            // different predicted value into a logical contradiction.
+            if (snapshot.find(effect->key) != snapshot.end()) continue;
 
             const double premise_confidence = std::isfinite(known_cause->second.confidence)
                 ? std::clamp(known_cause->second.confidence, 0.0, 1.0) : 0.0;
@@ -117,34 +121,14 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
         bool advanced = false;
         for (const auto& [key, alternatives] : candidates) {
             if (alternatives.empty()) continue;
-            // Conflicting conclusions remain visible to solve(); they are not
-            // inserted into the working state and cannot drive another step.
-            if (alternatives.size() > 1) {
-                result.insert(result.end(), alternatives.begin(), alternatives.end());
-                continue;
-            }
+            // Multiple supported future values are an ambiguous causal
+            // hypothesis, not a contradiction in the current belief state.
+            // Leave the key unresolved here; CausalModel::simulate retains and
+            // scores the alternatives without selecting one arbitrarily.
+            if (alternatives.size() != 1) continue;
 
             const auto& candidate = alternatives.front();
-            const auto existing = known.find(key);
-            if (existing != known.end()) {
-                if (!same_value(existing->second.value, candidate.value)) {
-                    result.push_back(candidate);
-                } else if (candidate.confidence > existing->second.confidence) {
-                    existing->second.confidence = candidate.confidence;
-                    const auto recorded = std::find_if(result.begin(), result.end(),
-                        [&](const Belief& item) {
-                            return item.key == key &&
-                                   same_value(item.value, candidate.value);
-                        });
-                    if (recorded != result.end()) {
-                        recorded->confidence = std::max(recorded->confidence,
-                                                         candidate.confidence);
-                    }
-                    advanced = true;
-                }
-                continue;
-            }
-
+            if (known.find(key) != known.end()) continue;
             known.emplace(key, candidate);
             result.push_back(candidate);
             advanced = true;
