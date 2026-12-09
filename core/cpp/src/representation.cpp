@@ -347,7 +347,8 @@ std::unordered_map<std::string, double> RepresentationEngine::attribute_confiden
 
 std::optional<MaterializedPerception> RepresentationEngine::materialize(
     Event observation, const PerceptualRepresentation& representation) const {
-    if (!validate(representation) || representation.sequence == 0 ||
+    if (observation.kind != "observation" || !validate(representation) ||
+        representation.sequence == 0 ||
         (representation.nodes.empty() && !observation.data.empty())) return std::nullopt;
     for (const auto& [key, _] : observation.data) {
         if (key == "__perception_v1" || key == "__perception_confidence" ||
