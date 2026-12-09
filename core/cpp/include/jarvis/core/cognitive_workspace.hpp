@@ -1,6 +1,7 @@
 #pragma once
 
 #include "action_model.hpp"
+#include "attention_state.hpp"
 #include "cognition.hpp"
 #include "event.hpp"
 #include "intent.hpp"
@@ -35,6 +36,7 @@ struct CognitiveWorkspace {
     std::optional<StrategyContext> strategy;
     Reflection reflection;
     std::optional<PerceptualRepresentation> perception;
+    std::vector<AttentionContext> attended_features;
 };
 
 class CognitiveWorkspaceStore {
