@@ -32,8 +32,9 @@ CandidateAction action(std::string name, double utility) {
 }
 
 std::vector<char> read_bytes(const std::filesystem::path& path) {
+    if (!std::filesystem::exists(path)) return {};
     std::ifstream input(path, std::ios::binary);
-    if (!input) return {};
+    assert(input.good());
     return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
 }
 
@@ -413,8 +414,13 @@ int main() {
            training_action_value_before_evaluation.observations);
     assert(std::abs(training_action_value_after_evaluation.value -
                     training_action_value_before_evaluation.value) < 1e-12);
-    assert(std::abs(brain.attention_policy().uncertainty_weight -
+    const auto training_attention_after_evaluation = brain.attention_policy();
+    assert(std::abs(training_attention_after_evaluation.novelty_weight -
+                    training_attention_before_evaluation.novelty_weight) < 1e-12);
+    assert(std::abs(training_attention_after_evaluation.uncertainty_weight -
                     training_attention_before_evaluation.uncertainty_weight) < 1e-12);
+    assert(std::abs(training_attention_after_evaluation.urgency_weight -
+                    training_attention_before_evaluation.urgency_weight) < 1e-12);
     assert(brain.self_test().healthy());
 
     const auto health = brain.self_test();
