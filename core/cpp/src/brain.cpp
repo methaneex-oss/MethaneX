@@ -319,7 +319,10 @@ void Brain::replay(const Event& event) {
         cognitive_event.data.erase("__perception_v1");
         cognitive_event.data.erase("__perception_confidence");
         std::vector<Event> previous;
-        if (last_observation_.has_value()) previous.push_back(*last_observation_);
+        const auto previous_observation = last_observations_by_source_.find(event.source);
+        if (previous_observation != last_observations_by_source_.end()) {
+            previous.push_back(previous_observation->second);
+        }
         const double novelty = compute_novelty(cognitive_event, previous);
         double strongest = 0.0;
         for (const auto& [_, belief] : beliefs_)
@@ -354,14 +357,17 @@ void Brain::replay(const Event& event) {
         if (health != cognitive_event.data.end())
             resilience_.observe(event.source,
                 std::clamp(double_value(cognitive_event.data, "health", 1.0), 0.0, 1.0));
-        last_observation_ = event;
+        last_observations_by_source_.insert_or_assign(event.source, event);
     }
 }
 Observation Brain::observe(Event event) {
     std::unique_lock lock(mutex_);
     event.timestamp_ns = event.timestamp_ns == 0 ? now_ns() : event.timestamp_ns;
     std::vector<Event> previous;
-    if (last_observation_.has_value()) previous.push_back(*last_observation_);
+    const auto previous_observation = last_observations_by_source_.find(event.source);
+    if (previous_observation != last_observations_by_source_.end()) {
+        previous.push_back(previous_observation->second);
+    }
     const double novelty = compute_novelty(event, previous);
     event.sequence = memory_.append(event);
     if (event.sequence == 0) return Observation{};
