@@ -685,7 +685,7 @@ int main() {
         const auto& latest_perception_event = perception_events.back();
         const auto encoded_representation =
             latest_perception_event.data.find("__perception_v1");
-        assert(encoded_representation != latest_perception_event->data.end());
+        assert(encoded_representation != latest_perception_event.data.end());
         const auto* encoded_value = std::get_if<std::string>(&encoded_representation->second);
         assert(encoded_value != nullptr);
         const auto restored_representation = RepresentationEngine{}.deserialize(*encoded_value);
@@ -713,7 +713,7 @@ int main() {
         assert(recovered_perception_events.size() == 2);
         const auto& latest = recovered_perception_events.back();
         const auto encoded = latest.data.find("__perception_v1");
-        assert(encoded != latest->data.end());
+        assert(encoded != latest.data.end());
         const auto* serialized = std::get_if<std::string>(&encoded->second);
         assert(serialized != nullptr);
         const auto restored = RepresentationEngine{}.deserialize(*serialized);
