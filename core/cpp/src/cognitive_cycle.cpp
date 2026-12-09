@@ -108,6 +108,9 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     problem.premises = result.context.beliefs;
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
+    problem.episodic_memories = result.context.memories;
+    problem.current_context = cognitive_observation.data;
+    problem.current_sequence = result.context.observation.event.sequence;
     result.context.reasoning = ReasoningEngine{}.solve(problem);
     if (!result.context.reasoning.valid) {
         // Contradictory premises or deductions invalidate the current decision
@@ -142,8 +145,9 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         const double model_confidence =
             std::clamp(simulation.confidence * feedback_reliability, 0.0, 1.0);
         const double reasoning_confidence =
-            result.context.reasoning.kind == ReasoningKind::deduction
-                ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0;
+            (result.context.reasoning.kind == ReasoningKind::deduction
+                ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0) *
+            (1.0 - std::clamp(result.context.reasoning.episodic_conflict, 0.0, 1.0));
         const double perception_confidence = input.perception.has_value()
             ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0;
         result.context.prediction_confidence =
@@ -152,14 +156,24 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         result.context.predictions.reserve(simulation.predictions.size());
         for (const auto& projected : simulation.predictions) {
             if (projected.key.empty()) continue;
+            double episodic_conflict = 0.0;
+            for (const auto& evidence : result.context.reasoning.episodic_evidence) {
+                if (evidence.conclusion_key == projected.key && !evidence.agrees) {
+                    episodic_conflict = std::max(
+                        episodic_conflict, evidence.context_similarity *
+                            evidence.memory_reliability);
+                }
+            }
             const double prediction_confidence = std::min(
                 std::clamp(projected.confidence *
                     brain_.prediction_reliability(projected.key), 0.0, 1.0),
                 std::min(
                     result.context.reasoning.kind == ReasoningKind::deduction
                         ? std::clamp(result.context.reasoning.confidence, 0.0, 1.0) : 1.0,
-                    input.perception.has_value()
-                        ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0));
+                    std::min(
+                        input.perception.has_value()
+                            ? std::clamp(input.perception->confidence, 0.0, 1.0) : 1.0,
+                        1.0 - episodic_conflict)));
             const auto prediction = brain_.predict(
                 prefix + projected.key,
                 projected.value,
