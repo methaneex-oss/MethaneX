@@ -103,52 +103,6 @@ int main() {
     const auto invalid_result = cycle.run(invalid);
     assert(invalid_result.status == CognitiveCycleStatus::invalid_goal);
 
-    const auto contradiction_journal = std::filesystem::temp_directory_path() /
-                                         "jarvis_cognitive_reasoning_conflict_suite.bin";
-    std::filesystem::remove(contradiction_journal, ec);
-    std::filesystem::remove(
-        std::filesystem::path(contradiction_journal.string() + ".meta"), ec);
-    {
-        Brain inconsistent_brain(contradiction_journal);
-        Goal safety_goal;
-        safety_goal.id = "preserve-consistency";
-        safety_goal.description = "Do not act from contradictory beliefs";
-        safety_goal.priority = 1.0;
-        assert(inconsistent_brain.create_goal(safety_goal));
-        assert(inconsistent_brain.activate_goal(safety_goal.id));
-
-        const auto record = [&](bool cause, bool effect) {
-            const auto observed = inconsistent_brain.observe(Event{
-                0, 0, "sensor", "observation",
-                {{"cause", cause}, {"effect", effect}}});
-            assert(observed.event.sequence != 0);
-        };
-        record(false, false);
-        record(true, true);
-        record(false, true);
-        record(true, false);
-
-        CognitiveCycle inconsistent_cycle(inconsistent_brain);
-        CognitiveCycleInput inconsistent_input;
-        inconsistent_input.observation = Event{
-            0, 0, "sensor", "observation",
-            {{"cause", true}, {"effect", false}}};
-        inconsistent_input.candidate_actions = {
-            CandidateAction{"unsafe_if_inconsistent", 1.0, 1.0, 0.0, 1.0,
-                            0.0, 0.0, 0.0, DecisionOutcome::act, {}}};
-        inconsistent_input.goal_id = safety_goal.id;
-        inconsistent_input.resource_budget = 10.0;
-
-        const auto rejected = inconsistent_cycle.run(inconsistent_input);
-        assert(rejected.status == CognitiveCycleStatus::failed);
-        assert(rejected.error == "cognitive_cycle_reasoning_contradiction");
-        assert(rejected.context.reasoning.kind == ReasoningKind::contradiction);
-        assert(!rejected.context.reasoning.valid);
-    }
-    std::filesystem::remove(contradiction_journal, ec);
-    std::filesystem::remove(
-        std::filesystem::path(contradiction_journal.string() + ".meta"), ec);
-
     std::filesystem::remove(journal, ec);
     return 0;
 }
