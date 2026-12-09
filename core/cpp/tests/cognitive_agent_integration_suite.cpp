@@ -46,8 +46,9 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
 
     const auto& sa = left.self_state;
     const auto& sb = right.self_state;
-    if (sa.revision != sb.revision || sa.cycle != sb.cycle ||
-        sa.events_seen != sb.events_seen || sa.activity != sb.activity ||
+    // revision counts setter invocations and is intentionally not replay-stable;
+    // compare the semantic SelfState fields that affect cognitive behavior.
+    if (sa.cycle != sb.cycle || sa.events_seen != sb.events_seen || sa.activity != sb.activity ||
         !(sa.health == sb.health) || sa.workload != sb.workload ||
         sa.uncertainty != sb.uncertainty || sa.active_goals != sb.active_goals ||
         sa.resource_pressure != sb.resource_pressure) return false;
@@ -115,6 +116,12 @@ bool same_events(const std::vector<Event>& left, const std::vector<Event>& right
             x.source != y.source || x.kind != y.kind || x.data != y.data) return false;
     }
     return true;
+}
+
+bool same_attention_signal(const AttentionSignal& left, const AttentionSignal& right) {
+    return left.key == right.key && left.salience == right.salience &&
+           left.novelty == right.novelty && left.uncertainty == right.uncertainty &&
+           left.urgency == right.urgency;
 }
 
 } // namespace
@@ -321,6 +328,7 @@ int main() {
     const auto training_action_value_before_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     const auto training_attention_before_evaluation = brain.attention_policy();
+    const auto training_attention_signal_before_evaluation = brain.attention();
 
     EnvironmentState held_out_environment;
     CognitiveEnvironment held_out_adapter;
@@ -382,6 +390,8 @@ int main() {
                         training_attention_before_evaluation.uncertainty_weight) < 1e-12);
         assert(std::abs(checkpoint_attention_before.urgency_weight -
                         training_attention_before_evaluation.urgency_weight) < 1e-12);
+        assert(same_attention_signal(training_attention_signal_before_evaluation,
+                                     evaluation_checkpoint_brain->attention()));
 
         const auto held_out = evaluation.run(1, 1);
         assert(held_out.error.empty());
@@ -427,6 +437,7 @@ int main() {
            training_action_value_before_evaluation.observations);
     assert(std::abs(training_action_value_after_evaluation.value -
                     training_action_value_before_evaluation.value) < 1e-12);
+    assert(same_attention_signal(training_attention_signal_before_evaluation, brain.attention()));
     const auto training_attention_after_evaluation = brain.attention_policy();
     assert(std::abs(training_attention_after_evaluation.novelty_weight -
                     training_attention_before_evaluation.novelty_weight) < 1e-12);
