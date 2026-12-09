@@ -57,8 +57,16 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
             const auto* encoded = encoded_it ==
                 input.recorded_observation->event.data.end()
                     ? nullptr : std::get_if<std::string>(&encoded_it->second);
+            const auto confidence_it =
+                input.recorded_observation->event.data.find("__perception_confidence");
+            const auto* recorded_confidence = confidence_it ==
+                input.recorded_observation->event.data.end()
+                    ? nullptr : std::get_if<double>(&confidence_it->second);
             const auto expected = codec.serialize(*input.perception);
-            if (encoded == nullptr || expected.empty() || *encoded != expected) {
+            if (input.recorded_observation->event.kind != "observation" ||
+                encoded == nullptr || recorded_confidence == nullptr ||
+                *recorded_confidence != input.perception->confidence ||
+                expected.empty() || *encoded != expected) {
                 result.status = CognitiveCycleStatus::failed;
                 result.error = "cognitive_cycle_perception_record_mismatch";
                 return result;
