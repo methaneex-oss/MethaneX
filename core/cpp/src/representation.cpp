@@ -191,51 +191,60 @@ PerceptualRepresentation RepresentationEngine::normalize(const Event& event) con
 
 bool RepresentationEngine::validate(const PerceptualRepresentation& representation) const noexcept {
     try {
-    if (!std::isfinite(representation.confidence) ||
-        representation.confidence < 0.0 || representation.confidence > 1.0 ||
-        static_cast<unsigned>(representation.modality) >
-            static_cast<unsigned>(Modality::system) ||
-        !valid_count(representation.nodes.size()) ||
-        !valid_count(representation.relations.size()) ||
-        !valid_count(representation.metadata.size())) return false;
-    for (const auto& [key, value] : representation.metadata) {
-        if (key.empty()) return false;
-        if (const auto* number = std::get_if<double>(&value); number && !std::isfinite(*number)) return false;
-    }
-    std::unordered_set<std::string> node_ids;
-    node_ids.reserve(representation.nodes.size());
-    for (const auto& node : representation.nodes) {
-        if (node.id.empty() || node.label.empty() || !node_ids.insert(node.id).second ||
-            static_cast<unsigned>(node.kind) >
-                static_cast<unsigned>(RepresentationKind::attribute) ||
-            !std::isfinite(node.confidence) || node.confidence < 0.0 || node.confidence > 1.0 ||
-            !valid_count(node.attributes.size()) || !valid_count(node.evidence.size())) return false;
-        for (const auto& [key, value] : node.attributes) {
+        if (!std::isfinite(representation.confidence) ||
+            representation.confidence < 0.0 || representation.confidence > 1.0 ||
+            static_cast<unsigned>(representation.modality) >
+                static_cast<unsigned>(Modality::system) ||
+            !valid_count(representation.nodes.size()) ||
+            !valid_count(representation.relations.size()) ||
+            !valid_count(representation.metadata.size())) return false;
+
+        for (const auto& [key, value] : representation.metadata) {
             if (key.empty()) return false;
-            if (const auto* number = std::get_if<double>(&value); number && !std::isfinite(*number)) return false;
+            if (const auto* number = std::get_if<double>(&value);
+                number != nullptr && !std::isfinite(*number)) return false;
         }
-        for (const auto& evidence : node.evidence)
-            if (!std::isfinite(evidence.confidence) ||
-                evidence.confidence < 0.0 || evidence.confidence > 1.0) return false;
-    }
-    std::unordered_set<std::string> relation_ids;
-    relation_ids.reserve(representation.relations.size());
-    for (const auto& relation : representation.relations) {
-        if (relation.id.empty() || !relation_ids.insert(relation.id).second ||
-            !node_ids.contains(relation.subject_id) ||
-            !node_ids.contains(relation.object_id) || relation.predicate.empty() ||
-            !std::isfinite(relation.confidence) ||
-            relation.confidence < 0.0 || relation.confidence > 1.0 ||
-            !valid_count(relation.evidence.size())) return false;
-        for (const auto& evidence : relation.evidence)
-            if (!std::isfinite(evidence.confidence) ||
-                evidence.confidence < 0.0 || evidence.confidence > 1.0) return false;
-    }
-    return true;
+
+        std::unordered_set<std::string> node_ids;
+        node_ids.reserve(representation.nodes.size());
+        for (const auto& node : representation.nodes) {
+            if (node.id.empty() || node.label.empty() || !node_ids.insert(node.id).second ||
+                static_cast<unsigned>(node.kind) >
+                    static_cast<unsigned>(RepresentationKind::attribute) ||
+                !std::isfinite(node.confidence) || node.confidence < 0.0 ||
+                node.confidence > 1.0 || !valid_count(node.attributes.size()) ||
+                !valid_count(node.evidence.size())) return false;
+
+            for (const auto& [key, value] : node.attributes) {
+                if (key.empty()) return false;
+                if (const auto* number = std::get_if<double>(&value);
+                    number != nullptr && !std::isfinite(*number)) return false;
+            }
+            for (const auto& evidence : node.evidence) {
+                if (!std::isfinite(evidence.confidence) ||
+                    evidence.confidence < 0.0 || evidence.confidence > 1.0) return false;
+            }
+        }
+
+        std::unordered_set<std::string> relation_ids;
+        relation_ids.reserve(representation.relations.size());
+        for (const auto& relation : representation.relations) {
+            if (relation.id.empty() || !relation_ids.insert(relation.id).second ||
+                !node_ids.contains(relation.subject_id) ||
+                !node_ids.contains(relation.object_id) || relation.predicate.empty() ||
+                !std::isfinite(relation.confidence) || relation.confidence < 0.0 ||
+                relation.confidence > 1.0 || !valid_count(relation.evidence.size())) return false;
+            for (const auto& evidence : relation.evidence) {
+                if (!std::isfinite(evidence.confidence) ||
+                    evidence.confidence < 0.0 || evidence.confidence > 1.0) return false;
+            }
+        }
+        return true;
     } catch (...) {
         return false;
     }
 }
+
 std::string RepresentationEngine::serialize(
     const PerceptualRepresentation& representation) const {
     if (!validate(representation)) return {};
