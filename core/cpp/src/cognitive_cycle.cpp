@@ -104,12 +104,19 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     }
     result.context.causal_links = brain_.causal_links();
 
+    std::uint64_t working_memory_floor =
+        result.context.observation.event.sequence;
+    if (input.working_memory_window != 0) {
+        const auto recent_events = brain_.memory().recent(input.working_memory_window);
+        if (!recent_events.empty()) working_memory_floor = recent_events.front().sequence;
+    }
+
     ReasoningProblem problem;
     problem.premises = result.context.beliefs;
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     problem.episodic_memories = result.context.memories;
-    problem.current_context = attended_query;
+    problem.current_context = cognitive_observation.data;
     problem.observed_context = cognitive_observation.data;
     problem.current_sequence = result.context.observation.event.sequence;
     problem.working_memory_floor = working_memory_floor;
