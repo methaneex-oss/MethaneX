@@ -96,7 +96,17 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     }
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
-    result.context.memories = brain_.memory().recall_ranked(cognitive_observation.data, input.memory_limit);
+    result.context.attended_features = brain_.attention_focus(input.memory_limit);
+    Attributes attended_query;
+    for (const auto& feature : result.context.attended_features) {
+        const auto observed = cognitive_observation.data.find(feature.key);
+        if (observed != cognitive_observation.data.end()) {
+            attended_query.insert_or_assign(feature.key, observed->second);
+        }
+    }
+    if (attended_query.empty()) attended_query = cognitive_observation.data;
+    result.context.memories = brain_.memory().recall_ranked(
+        attended_query, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
     if (input.planning_horizon == 0) {
         result.status = CognitiveCycleStatus::no_action;
@@ -116,7 +126,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     problem.episodic_memories = result.context.memories;
-    problem.current_context = cognitive_observation.data;
+    problem.current_context = attended_query;
     problem.observed_context = cognitive_observation.data;
     problem.has_observation_context = true;
     problem.current_sequence = result.context.observation.event.sequence;
