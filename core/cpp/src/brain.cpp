@@ -226,8 +226,13 @@ void Brain::replay(const Event& event, const Event* previous_event) {
             !std::isfinite(salience) || !std::isfinite(novelty) ||
             !std::isfinite(uncertainty) || !std::isfinite(urgency)) return;
         const AttentionSignal signal{*key, salience, novelty, uncertainty, urgency};
-        if (reward > 0.0) attention_model_.reinforce(signal, reward);
-        else if (reward < 0.0) attention_model_.suppress(signal, -reward);
+        if (reward > 0.0) {
+            attention_model_.reinforce(signal, reward);
+            attention_focus_.reinforce(*key, reward);
+        } else if (reward < 0.0) {
+            attention_model_.suppress(signal, -reward);
+            attention_focus_.suppress(*key, -reward);
+        }
         return;
     }
     if (event.kind != "observation" && event.kind != "learning") return;
