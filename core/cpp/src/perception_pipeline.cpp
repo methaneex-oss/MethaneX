@@ -66,7 +66,8 @@ PerceptualRepresentation PerceptionPipeline::process(
     auto fallback = representation_.normalize(event);
     const std::string fallback_reason = providers_.empty()
         ? "no_registered_provider"
-        : (!supported ? "no_supported_provider"
+        : (!supported ? (provider_exception
+                ? "provider_support_check_exception" : "no_supported_provider")
            : (provider_exception && invalid_provider_output
                 ? "provider_exception_and_invalid_output"
                 : (provider_exception ? "provider_exception"
