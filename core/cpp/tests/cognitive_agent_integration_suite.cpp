@@ -3,6 +3,9 @@
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <vector>
 #include <string>
 #include <utility>
 
@@ -222,8 +225,29 @@ int main() {
                                        "jarvis_evaluation_isolation_checkpoint.bin";
     std::filesystem::remove(evaluation_checkpoint, ec);
     std::filesystem::remove(std::filesystem::path(evaluation_checkpoint.string() + ".meta"), ec);
+    for (std::size_t episode_index = 0; episode_index < 2; ++episode_index) {
+        const auto stale_episode_path = std::filesystem::path(
+            evaluation_checkpoint.string() + ".run.0.episode." + std::to_string(episode_index));
+        std::filesystem::remove(stale_episode_path, ec);
+        ec.clear();
+        std::filesystem::remove(std::filesystem::path(stale_episode_path.string() + ".meta"), ec);
+        ec.clear();
+    }
+    const auto read_file_bytes = [](const std::filesystem::path& path) {
+        std::ifstream input(path, std::ios::binary);
+        if (!input) return std::vector<char>{};
+        return std::vector<char>(std::istreambuf_iterator<char>(input),
+                                 std::istreambuf_iterator<char>());
+    };
+    const auto training_journal_before = read_file_bytes(brain.memory().journal_path());
+    const bool training_metadata_existed_before =
+        std::filesystem::exists(brain.memory().metadata_path());
+    const auto training_metadata_before = read_file_bytes(brain.memory().metadata_path());
+    assert(!training_journal_before.empty());
+    assert(!training_metadata_existed_before || !training_metadata_before.empty());
     const auto training_events_before_evaluation = brain.memory().size();
     const auto training_cycle_before_evaluation = brain.state().cycle;
+    const auto training_snapshot_before_evaluation = brain.snapshot();
     const auto training_action_value_before_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     const auto training_attention_before_evaluation = brain.attention_policy();
@@ -263,6 +287,14 @@ int main() {
                training_events_before_evaluation);
         assert(evaluation_checkpoint_brain->state().cycle ==
                training_cycle_before_evaluation);
+        // The fork must begin from byte-identical journal and metadata files,
+        // not merely matching event counts or selected learned values.
+        assert(read_file_bytes(evaluation_checkpoint) == training_journal_before);
+        const auto evaluation_metadata_path =
+            std::filesystem::path(evaluation_checkpoint.string() + ".meta");
+        assert(std::filesystem::exists(evaluation_metadata_path) ==
+               training_metadata_existed_before);
+        assert(read_file_bytes(evaluation_metadata_path) == training_metadata_before);
         const auto checkpoint_action_value =
             evaluation_checkpoint_brain->action_value_estimate("turn_off_fan", warm_context);
         assert(checkpoint_action_value.observations ==
@@ -270,18 +302,24 @@ int main() {
         assert(std::abs(checkpoint_action_value.value -
                         training_action_value_before_evaluation.value) < 1e-12);
 
-        const auto held_out = evaluation.run(1, 1);
+        const auto held_out = evaluation.run(2, 1);
         assert(held_out.error.empty());
-        assert(held_out.completed_episodes == 1);
+        assert(held_out.completed_episodes == 2);
         assert(held_out.failed_episodes == 0);
-        assert(held_out.episodes.size() == 1);
-        assert(held_out.episodes.front().steps.size() == 1);
-        assert(held_out.episodes.front().steps.front().execution.has_value());
-        assert(held_out.episodes.front().steps.front().execution->verified);
-        assert(held_out.episodes.front().steps.front().execution->action.name ==
-               "held_out_action");
-        assert(held_out.episodes.front().steps.front().reward_measured);
-        assert(held_out.episodes.front().total_reward == 0.5);
+        assert(held_out.episodes.size() == 2);
+        // Episode writes must not advance the stable session checkpoint.
+        assert(read_file_bytes(evaluation_checkpoint) == training_journal_before);
+        assert(std::filesystem::exists(evaluation_metadata_path) ==
+               training_metadata_existed_before);
+        assert(read_file_bytes(evaluation_metadata_path) == training_metadata_before);
+        for (const auto& episode : held_out.episodes) {
+            assert(episode.steps.size() == 1);
+            assert(episode.steps.front().execution.has_value());
+            assert(episode.steps.front().execution->verified);
+            assert(episode.steps.front().execution->action.name == "held_out_action");
+            assert(episode.steps.front().reward_measured);
+            assert(episode.total_reward == 0.5);
+        }
         // Episodes fork from the unchanged session checkpoint. The held-out
         // run's observations and reward live only in its disposable episode copy.
         assert(evaluation_checkpoint_brain->memory().size() ==
@@ -296,8 +334,95 @@ int main() {
                         training_action_value_before_evaluation.value) < 1e-12);
     }
 
+    assert(!std::filesystem::exists(evaluation_checkpoint));
+    assert(!std::filesystem::exists(std::filesystem::path(evaluation_checkpoint.string() + ".meta")));
+    for (std::size_t episode_index = 0; episode_index < 2; ++episode_index) {
+        const auto episode_path = std::filesystem::path(
+            evaluation_checkpoint.string() + ".run.0.episode." + std::to_string(episode_index));
+        assert(!std::filesystem::exists(episode_path));
+        assert(!std::filesystem::exists(std::filesystem::path(episode_path.string() + ".meta")));
+    }
+
     assert(brain.memory().size() == training_events_before_evaluation);
     assert(brain.state().cycle == training_cycle_before_evaluation);
+    // Compare durable source files byte-for-byte. This catches accidental
+    // writes that leave event counts or selected model metrics unchanged.
+    assert(read_file_bytes(brain.memory().journal_path()) == training_journal_before);
+    assert(std::filesystem::exists(brain.memory().metadata_path()) ==
+           training_metadata_existed_before);
+    assert(read_file_bytes(brain.memory().metadata_path()) == training_metadata_before);
+    const auto training_snapshot_after_evaluation = brain.snapshot();
+    const auto& before_state = training_snapshot_before_evaluation.state;
+    const auto& after_state = training_snapshot_after_evaluation.state;
+    assert(after_state.cycle == before_state.cycle);
+    assert(after_state.events_seen == before_state.events_seen);
+    assert(after_state.novelty == before_state.novelty);
+    assert(after_state.attention == before_state.attention);
+    assert(after_state.threat == before_state.threat);
+    const auto& before_self = training_snapshot_before_evaluation.self_state;
+    const auto& after_self = training_snapshot_after_evaluation.self_state;
+    assert(after_self.revision == before_self.revision);
+    assert(after_self.cycle == before_self.cycle);
+    assert(after_self.events_seen == before_self.events_seen);
+    assert(after_self.activity == before_self.activity);
+    assert(after_self.health == before_self.health);
+    assert(after_self.workload == before_self.workload);
+    assert(after_self.uncertainty == before_self.uncertainty);
+    assert(after_self.active_goals == before_self.active_goals);
+    assert(after_self.resource_pressure == before_self.resource_pressure);
+
+    const auto same_beliefs = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].key != rhs[i].key || lhs[i].value != rhs[i].value ||
+                lhs[i].confidence != rhs[i].confidence ||
+                lhs[i].observations != rhs[i].observations ||
+                lhs[i].updated_sequence != rhs[i].updated_sequence) return false;
+        }
+        return true;
+    };
+    const auto same_predictions = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].key != rhs[i].key || lhs[i].predicted != rhs[i].predicted ||
+                lhs[i].confidence != rhs[i].confidence ||
+                lhs[i].created_sequence != rhs[i].created_sequence ||
+                lhs[i].resolved != rhs[i].resolved || lhs[i].error != rhs[i].error ||
+                lhs[i].learning_key != rhs[i].learning_key) return false;
+        }
+        return true;
+    };
+    const auto same_causal_links = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].cause != rhs[i].cause || lhs[i].effect != rhs[i].effect ||
+                lhs[i].strength != rhs[i].strength ||
+                lhs[i].observations != rhs[i].observations ||
+                lhs[i].contradictions != rhs[i].contradictions) return false;
+        }
+        return true;
+    };
+    const auto same_goals = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].id != rhs[i].id || lhs[i].description != rhs[i].description ||
+                lhs[i].priority != rhs[i].priority || lhs[i].progress != rhs[i].progress ||
+                lhs[i].created_cycle != rhs[i].created_cycle ||
+                lhs[i].deadline_cycle != rhs[i].deadline_cycle ||
+                lhs[i].status != rhs[i].status ||
+                lhs[i].prerequisites != rhs[i].prerequisites ||
+                lhs[i].subgoals != rhs[i].subgoals) return false;
+        }
+        return true;
+    };
+    assert(same_beliefs(training_snapshot_after_evaluation.beliefs,
+                        training_snapshot_before_evaluation.beliefs));
+    assert(same_predictions(training_snapshot_after_evaluation.predictions,
+                            training_snapshot_before_evaluation.predictions));
+    assert(same_causal_links(training_snapshot_after_evaluation.causal_links,
+                             training_snapshot_before_evaluation.causal_links));
+    assert(same_goals(training_snapshot_after_evaluation.goals,
+                      training_snapshot_before_evaluation.goals));
     const auto training_action_value_after_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     assert(training_action_value_after_evaluation.observations ==
