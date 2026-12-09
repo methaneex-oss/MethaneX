@@ -27,6 +27,13 @@ std::optional<Goal> CognitiveCycle::select_goal(const CognitiveCycleInput& input
 CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const {
     CognitiveCycleResult result;
 
+    if (input.perception.has_value() &&
+        !RepresentationEngine{}.validate(*input.perception)) {
+        result.status = CognitiveCycleStatus::failed;
+        result.error = "cognitive_cycle_perception_invalid";
+        return result;
+    }
+
     if (input.planning_horizon == 0) {
         result.status = CognitiveCycleStatus::no_action;
         return result;
