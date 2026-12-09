@@ -43,6 +43,27 @@ public:
         throw std::runtime_error("provider failure");
     }
 };
+
+class MismatchedSequenceProvider final : public PerceptionProvider {
+public:
+    bool supports(const PerceptionInput& input) const noexcept override {
+        return input.source == "mismatch-sensor";
+    }
+    PerceptualRepresentation perceive(const PerceptionInput&, const PerceptionContext& context) const override {
+        PerceptualRepresentation result;
+        result.sequence = context.sequence + 1;
+        result.modality = Modality::sensor;
+        result.confidence = 0.8;
+        SemanticNode node;
+        node.id = "mismatch-node";
+        node.kind = RepresentationKind::attribute;
+        node.label = "value";
+        node.attributes.emplace("value", 1.0);
+        node.confidence = 0.8;
+        result.nodes.push_back(std::move(node));
+        return result;
+    }
+};
 }
 
 int main() {
@@ -69,6 +90,9 @@ int main() {
     assert(fallback_result.modality == Modality::speech);
     assert(!fallback_result.nodes.empty());
     assert(pipeline.validate(fallback_result));
+    const auto fallback_reason = fallback_result.metadata.find("perception_fallback_reason");
+    assert(fallback_reason != fallback_result.metadata.end());
+    assert(std::get<std::string>(fallback_reason->second) == "no_supported_provider");
 
     PerceptionPipeline failure_pipeline;
     failure_pipeline.add_provider(std::make_shared<ThrowingProvider>());
@@ -76,6 +100,20 @@ int main() {
     assert(recovered.sequence == 99);
     assert(!recovered.nodes.empty());
     assert(failure_pipeline.validate(recovered));
+    const auto failure_reason = recovered.metadata.find("perception_fallback_reason");
+    assert(failure_reason != recovered.metadata.end());
+    assert(std::get<std::string>(failure_reason->second) == "provider_exception");
+
+    PerceptionPipeline invalid_pipeline;
+    invalid_pipeline.add_provider(std::make_shared<MismatchedSequenceProvider>());
+    PerceptionInput mismatch_input{4, "mismatch-sensor", "frame", {{"raw", 1.0}}};
+    const auto mismatch_result = invalid_pipeline.process(
+        mismatch_input, PerceptionContext{50, "session", {}});
+    assert(mismatch_result.sequence == 50);
+    assert(invalid_pipeline.validate(mismatch_result));
+    const auto invalid_reason = mismatch_result.metadata.find("perception_fallback_reason");
+    assert(invalid_reason != mismatch_result.metadata.end());
+    assert(std::get<std::string>(invalid_reason->second) == "invalid_provider_output");
 
     PerceptionInput empty_input{3, "unknown-source", "unknown", {}};
     auto empty_result = pipeline.process(empty_input, PerceptionContext{44, "session", {}});
