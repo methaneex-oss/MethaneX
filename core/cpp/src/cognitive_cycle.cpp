@@ -129,7 +129,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     problem.episodic_memories = result.context.memories;
-    problem.current_context = cognitive_observation.data;
+    problem.current_context = attended_query;
     problem.current_sequence = result.context.observation.event.sequence;
     result.context.reasoning = ReasoningEngine{}.solve(problem);
     if (!result.context.reasoning.valid) {
