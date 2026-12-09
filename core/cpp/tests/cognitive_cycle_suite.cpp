@@ -110,6 +110,29 @@ int main() {
     assert(invalid_perception_result.error == "cognitive_cycle_perception_invalid");
     assert(brain.memory().size() == events_before_invalid_perception);
 
+    CognitiveCycleInput sensory_only;
+    sensory_only.observation = Event{0, 0, "sensor", "observation", {{"raw_value", 1.0}}};
+    sensory_only.planning_horizon = 0;
+    PerceptualRepresentation sensory_representation;
+    sensory_representation.sequence = 88;
+    sensory_representation.modality = Modality::sensor;
+    sensory_representation.confidence = 0.8;
+    SemanticNode sensory_node;
+    sensory_node.id = "sensory-value";
+    sensory_node.kind = RepresentationKind::attribute;
+    sensory_node.label = "value";
+    sensory_node.attributes.emplace("value", 1.0);
+    sensory_node.confidence = 0.8;
+    sensory_node.evidence.push_back(EvidenceSpan{"sensor", 88, 0.8});
+    sensory_representation.nodes.push_back(std::move(sensory_node));
+    sensory_only.perception = sensory_representation;
+    const auto events_before_sensory_only = brain.memory().size();
+    const auto sensory_only_result = cycle.run(sensory_only);
+    assert(sensory_only_result.status == CognitiveCycleStatus::no_action);
+    assert(brain.memory().size() == events_before_sensory_only + 1);
+    assert(brain.latest_perception().has_value());
+    assert(brain.latest_perception()->sequence == 88);
+
     CognitiveCycleInput invalid = input;
     invalid.goal_id = "missing-goal";
     const auto invalid_result = cycle.run(invalid);
