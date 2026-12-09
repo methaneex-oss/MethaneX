@@ -217,8 +217,8 @@ int main() {
     std::filesystem::remove(
         std::filesystem::path(episodic_journal.string() + ".meta"), ec);
 
-    // Novelty must compare sensory events with the prior sensory event,
-    // not with intervening learning/prediction journal records.
+    // Novelty must compare with the previous observation from the same
+    // sensory source, not a different modality or an intervening learning event.
     const auto novelty_journal = std::filesystem::temp_directory_path() /
                                  "jarvis_cognitive_cycle_novelty.bin";
     std::filesystem::remove(novelty_journal, ec);
@@ -228,6 +228,8 @@ int main() {
         const Event familiar{0, 1, "sensor", "observation", {{"signal", 7.0}}};
         const auto first = novelty_brain.observe(familiar);
         assert(first.novelty > 0.0);
+        novelty_brain.observe(Event{0, 2, "microphone", "observation",
+            {{"amplitude", 0.4}}});
         novelty_brain.learn(Evidence{"trainer", "unrelated", 1.0, 0.9});
         const auto repeated = novelty_brain.observe(familiar);
         repeated_novelty = repeated.novelty;
