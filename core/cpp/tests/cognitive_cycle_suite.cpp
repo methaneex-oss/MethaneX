@@ -118,6 +118,7 @@ int main() {
         const auto pre_cycle_focus = attention_brain.attention_focus(3);
         assert(!pre_cycle_focus.empty());
         assert(pre_cycle_focus.front().key == "urgency");
+        assert(attention_brain.attention().key == "urgency");
 
         CognitiveCycle attention_cycle(attention_brain);
         CognitiveCycleInput attention_input;
