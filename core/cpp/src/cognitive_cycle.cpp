@@ -63,7 +63,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
                 input.recorded_observation->event.data.end()
                     ? nullptr : std::get_if<double>(&confidence_it->second);
             const auto expected = codec.serialize(*input.perception);
-            if (input.recorded_observation->event.kind != "observation" ||
+            if (input.recorded_observation->event.sequence == 0 ||
+                input.recorded_observation->event.kind != "observation" ||
                 encoded == nullptr || recorded_confidence == nullptr ||
                 *recorded_confidence != input.perception->confidence ||
                 expected.empty() || *encoded != expected) {
@@ -87,6 +88,11 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
                 return result;
             }
             result.context.observation = brain_.observe(materialized->persisted_event);
+            if (result.context.observation.event.sequence == 0) {
+                result.status = CognitiveCycleStatus::failed;
+                result.error = "cognitive_cycle_perception_persistence_failed";
+                return result;
+            }
             cognitive_observation = std::move(materialized->cognitive_event);
             cognitive_observation.sequence = result.context.observation.event.sequence;
             cognitive_observation.timestamp_ns = result.context.observation.event.timestamp_ns;
