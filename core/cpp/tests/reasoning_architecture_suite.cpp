@@ -80,6 +80,46 @@ int main() {
     assert(stable.kind == ReasoningKind::consistency);
     assert(stable.conclusions.size() == 1);
 
+    // Similar prior episodes are evidence about inferred future states, not
+    // current premises. A conflicting episode must reduce prediction support.
+    MemoryRecord conflicting_episode;
+    conflicting_episode.event = Event{
+        5, 500, "sensor", "observation",
+        {{"sensor.zone", std::string("north")},
+         {"system.ready", false}}};
+    conflicting_episode.tier = MemoryTier::Episodic;
+    conflicting_episode.salience = 1.0;
+    conflicting_episode.confidence = 1.0;
+    ReasoningProblem episodic_problem{{enabled}, links, 8};
+    episodic_problem.episodic_memories.push_back(conflicting_episode);
+    episodic_problem.current_context = {{"sensor.zone", std::string("north")}};
+    episodic_problem.current_sequence = 10;
+    const auto episodic_conflict = engine.solve(episodic_problem);
+    assert(episodic_conflict.valid);
+    assert(episodic_conflict.episodic_evidence.size() == 1);
+    assert(!episodic_conflict.episodic_evidence.front().agrees);
+    assert(episodic_conflict.episodic_conflict == 1.0);
+    assert(episodic_conflict.episodic_support == 0.0);
+
+    // A prior episode that agrees with a derived conclusion is retained as
+    // explicit support, but is not duplicated as a present-state belief.
+    MemoryRecord supporting_episode = conflicting_episode;
+    supporting_episode.event.data.insert_or_assign("system.ready", true);
+    episodic_problem.episodic_memories = {supporting_episode};
+    const auto episodic_support = engine.solve(episodic_problem);
+    assert(episodic_support.valid);
+    assert(episodic_support.episodic_evidence.size() == 1);
+    assert(episodic_support.episodic_evidence.front().agrees);
+    assert(episodic_support.episodic_support == 1.0);
+    assert(episodic_support.episodic_conflict == 0.0);
+    assert(episodic_support.conclusions.size() == 3);
+
+    // The current episode cannot corroborate itself.
+    episodic_problem.episodic_memories.front().event.sequence = 10;
+    const auto self_evidence = engine.solve(episodic_problem);
+    assert(self_evidence.episodic_evidence.empty());
+    assert(self_evidence.episodic_conflict == 0.0);
+
     // max_steps bounds inference depth: the first causal edge is allowed,
     // but the second edge requires another step.
     const auto bounded = engine.infer({enabled}, links, 1);
