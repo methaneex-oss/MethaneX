@@ -649,6 +649,12 @@ int main() {
         assert(first_temperature_belief != first_beliefs.end());
         assert(std::get<double>(first_temperature_belief->value) == 35.0);
         assert(std::abs(first_temperature_belief->confidence - 0.93) < 1e-12);
+        const auto recalled_perception = std::find_if(
+            first_perception_step.cognition.context.memories.begin(),
+            first_perception_step.cognition.context.memories.end(),
+            [](const MemoryRecord& record) { return record.event.kind == "observation"; });
+        assert(recalled_perception != first_perception_step.cognition.context.memories.end());
+        assert(std::abs(recalled_perception->confidence - 0.93) < 1e-12);
         assert(perception_brain.world().relations_from("room-1").size() == 1);
         const auto first_restored = perception_brain.latest_perception();
         assert(first_restored.has_value());
