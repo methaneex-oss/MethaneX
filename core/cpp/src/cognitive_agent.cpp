@@ -36,14 +36,16 @@ std::string encode_component(const std::string& value) {
 }
 
 PerceivedObservation make_perceived_observation(
-    Brain& brain, const PerceptionPipeline& pipeline, const PerceptionInput& input) {
+    const PerceptionPipeline& pipeline, const PerceptionInput& input,
+    std::uint64_t fallback_sequence) {
     for (const auto& [key, _] : input.payload) {
         if (key == "__perception_v1" || key == "__perception_confidence") {
             throw std::runtime_error("perception_input_uses_reserved_metadata_key");
         }
     }
 
-    const auto sequence = brain.memory().next_sequence();
+    const auto sequence = input.sequence != 0 ? input.sequence
+        : (input.timestamp_ns != 0 ? input.timestamp_ns : fallback_sequence);
     if (sequence == 0) throw std::runtime_error("perception_sequence_unavailable");
     PerceptionContext context{sequence, "cognitive-agent", input.payload};
     auto representation = pipeline.process(input, context);
@@ -138,8 +140,12 @@ CognitiveAgentStepResult CognitiveAgent::step() {
             pending_observation_.reset();
             pending_perception_.reset();
         } else if (perception_path_ready) {
+            if (next_perception_sequence_ == 0) {
+                throw std::runtime_error("perception_sequence_exhausted");
+            }
             auto perceived = make_perceived_observation(
-                brain_, *config_.perception_pipeline, environment_.perceive());
+                *config_.perception_pipeline, environment_.perceive(),
+                next_perception_sequence_++);
             auto recorded = brain_.observe(std::move(perceived.persisted_event));
             if (recorded.event.sequence == 0) {
                 throw std::runtime_error("perceived_observation_persistence_failed");
@@ -287,8 +293,12 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                 if (result.execution->executed) {
                     Event after;
                     if (perception_path_ready) {
+                        if (next_perception_sequence_ == 0) {
+                            throw std::runtime_error("perception_sequence_exhausted");
+                        }
                         auto perceived_after = make_perceived_observation(
-                            brain_, *config_.perception_pipeline, environment_.perceive());
+                            *config_.perception_pipeline, environment_.perceive(),
+                            next_perception_sequence_++);
                         after = std::move(perceived_after.cognitive_event);
                         unjournaled_after_action = std::move(perceived_after.persisted_event);
                         unjournaled_after_perception = std::move(perceived_after.representation);
