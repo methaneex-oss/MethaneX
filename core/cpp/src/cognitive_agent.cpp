@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <exception>
 #include <stdexcept>
 #include <utility>
@@ -108,6 +109,10 @@ CognitiveAgent::CognitiveAgent(Brain& brain, CognitiveEnvironment environment,
       cycle_(brain) {
     if (environment_.perceive && !config_.perception_pipeline) {
         config_.perception_pipeline = std::make_shared<PerceptionPipeline>();
+    }
+    if (const auto latest = brain_.latest_perception(); latest.has_value()) {
+        next_perception_sequence_ = latest->sequence ==
+            std::numeric_limits<std::uint64_t>::max() ? 0 : latest->sequence + 1;
     }
 }
 
