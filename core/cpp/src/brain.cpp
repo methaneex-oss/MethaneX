@@ -255,7 +255,27 @@ void Brain::replay(const Event& event, const Event* previous_event) {
     if (subject != nullptr && predicate != nullptr && object != nullptr)
         world_.relate(Relation{*subject, *predicate, *object, reliability, event.sequence, false});
     std::vector<Belief> after; after.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) after.push_back(belief); causal_.observe_transition(before, after); association_.observe(before, after, event.sequence);
-    if (event.kind == "observation") { std::vector<Event> previous; if (previous_event != nullptr) previous.push_back(*previous_event); const double novelty = compute_novelty(event, previous); double strongest = 0.0; for (const auto& [_, belief] : beliefs_) strongest = std::max(strongest, belief.confidence); attention_state_ = attention_model_.score(event, novelty, strongest); attention_sequence_ = event.sequence; threat_state_ = threat_model_.assess(event); state_.novelty = novelty; state_.attention = attention_state_.salience; state_.threat = threat_state_.score; const auto health = event.data.find("health"); if (health != event.data.end()) resilience_.observe(event.source, std::clamp(double_value(event.data, "health", 1.0), 0.0, 1.0)); }
+    if (event.kind == "observation") {
+        Event cognitive_event = event;
+        cognitive_event.data.erase("__perception_v1");
+        cognitive_event.data.erase("__perception_confidence");
+        std::vector<Event> previous;
+        if (previous_event != nullptr) previous.push_back(*previous_event);
+        const double novelty = compute_novelty(cognitive_event, previous);
+        double strongest = 0.0;
+        for (const auto& [_, belief] : beliefs_)
+            strongest = std::max(strongest, belief.confidence);
+        attention_state_ = attention_model_.score(cognitive_event, novelty, strongest);
+        attention_sequence_ = event.sequence;
+        threat_state_ = threat_model_.assess(cognitive_event);
+        state_.novelty = novelty;
+        state_.attention = attention_state_.salience;
+        state_.threat = threat_state_.score;
+        const auto health = cognitive_event.data.find("health");
+        if (health != cognitive_event.data.end())
+            resilience_.observe(event.source,
+                std::clamp(double_value(cognitive_event.data, "health", 1.0), 0.0, 1.0));
+    }
 }
 Observation Brain::observe(Event event) { std::unique_lock lock(mutex_); event.timestamp_ns = event.timestamp_ns == 0 ? now_ns() : event.timestamp_ns; const auto previous = memory_.recent(1); const double novelty = compute_novelty(event, previous); event.sequence = memory_.append(event); if (event.sequence == 0) return Observation{}; ++state_.events_seen; state_.cycle = event.sequence; replay(event, previous.empty() ? nullptr : &previous.back()); state_.novelty = novelty; sync_self_state(); return Observation{std::move(event), novelty}; }
 bool Brain::feedback_attention(std::uint64_t observation_sequence, double reward) {
