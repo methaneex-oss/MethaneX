@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <memory>
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
@@ -36,6 +37,12 @@ public:
     explicit Memory(std::size_t working_limit = 256,
                     std::filesystem::path journal_path = "data/brain/continuity.bin");
 
+    ~Memory();
+    Memory(const Memory&) = delete;
+    Memory& operator=(const Memory&) = delete;
+
+    // True only when this instance owns the journal's exclusive OS lock.
+    bool available() const noexcept;
     std::uint64_t append(Event event);
     std::optional<Event> latest() const;
     std::vector<Event> recent(std::size_t limit) const;
@@ -59,6 +66,7 @@ public:
     bool copy_checkpoint_to(const std::filesystem::path& destination) const;
 
 private:
+    class JournalLock;
     MemoryTier tier_of_unlocked(const Event& event) const noexcept;
     void load();
     void load_metadata();
@@ -77,6 +85,7 @@ private:
     std::filesystem::path journal_path_;
     std::filesystem::path metadata_path_;
     std::unordered_map<std::string, std::array<double, 4>> learned_tiers_;
+    std::unique_ptr<JournalLock> journal_lock_;
 };
 
 } // namespace jarvis::core
