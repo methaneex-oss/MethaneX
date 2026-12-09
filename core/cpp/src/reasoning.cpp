@@ -165,6 +165,63 @@ ReasoningResult ReasoningEngine::solve(const ReasoningProblem& problem) const {
             "Premises and derived conclusions contain incompatible values for the same belief key.";
         return result;
     }
+
+    // Retrieved episodes are compared against the current context, then used
+    // only as corroborating or conflicting evidence for inferred conclusions.
+    // They never overwrite a present belief or become a present-state fact.
+    if (problem.current_sequence != 0 && !problem.current_context.empty() &&
+        !problem.episodic_memories.empty()) {
+        std::size_t comparable_context_fields = 0;
+        for (const auto& [key, _] : problem.current_context) {
+            if (key == "__perception_v1" || key == "__perception_confidence") continue;
+            ++comparable_context_fields;
+        }
+        if (comparable_context_fields != 0) {
+            for (std::size_t index = problem.premises.size();
+                 index < conclusions.size(); ++index) {
+                const auto& conclusion = conclusions[index];
+                for (const auto& episode : problem.episodic_memories) {
+                    if (episode.tier != MemoryTier::Episodic ||
+                        episode.event.sequence == 0 ||
+                        episode.event.sequence >= problem.current_sequence) continue;
+
+                    std::size_t exact_context_matches = 0;
+                    for (const auto& [key, value] : problem.current_context) {
+                        if (key == "__perception_v1" ||
+                            key == "__perception_confidence") continue;
+                        const auto prior = episode.event.data.find(key);
+                        if (prior != episode.event.data.end() && prior->second == value) {
+                            ++exact_context_matches;
+                        }
+                    }
+                    if (exact_context_matches == 0) continue;
+                    const auto prior_conclusion =
+                        episode.event.data.find(conclusion.key);
+                    if (prior_conclusion == episode.event.data.end()) continue;
+
+                    const double similarity = std::clamp(
+                        static_cast<double>(exact_context_matches) /
+                            static_cast<double>(comparable_context_fields),
+                        0.0, 1.0);
+                    const double reliability = std::clamp(
+                        episode.confidence * episode.salience, 0.0, 1.0);
+                    const bool agrees = prior_conclusion->second == conclusion.value;
+                    result.episodic_evidence.push_back(EpisodicReasoningEvidence{
+                        conclusion.key, conclusion.value, episode.event.sequence,
+                        similarity, reliability, agrees});
+                    const double support = similarity * reliability;
+                    if (agrees) {
+                        result.episodic_support = std::max(
+                            result.episodic_support, support);
+                    } else {
+                        result.episodic_conflict = std::max(
+                            result.episodic_conflict, support);
+                    }
+                }
+            }
+        }
+    }
+
     result.valid = true;
     result.kind = conclusions.size() > problem.premises.size()
         ? ReasoningKind::deduction : ReasoningKind::consistency;
