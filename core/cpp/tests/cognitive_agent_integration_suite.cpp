@@ -626,8 +626,8 @@ int main() {
         first_environment.available_actions = [] {
             return std::vector<CandidateAction>{action("observe_only", 0.2)};
         };
-        first_environment.execute = [](const CandidateAction&) { return false; };
-        first_environment.verify = [](const CandidateAction&) { return false; };
+        first_environment.execute = [](const CandidateAction&) { return true; };
+        first_environment.verify = [](const CandidateAction&) { return true; };
 
         CognitiveAgentConfig perception_config;
         perception_config.goal_id = perception_goal.id;
@@ -659,6 +659,17 @@ int main() {
         const auto first_restored = perception_brain.latest_perception();
         assert(first_restored.has_value());
         assert(first_restored->sequence == 1001);
+        assert(first_perception_step.next_perception.has_value());
+        assert(first_perception_step.next_perception->sequence == 1002);
+
+        // The post-action sensory record is handed to the next cycle without
+        // asking the environment for a duplicate observation.
+        const auto pending_perception_step = first_perception_agent.step();
+        assert(pending_perception_step.cognition.status == CognitiveCycleStatus::completed);
+        assert(pending_perception_step.perception.has_value());
+        assert(pending_perception_step.perception->sequence == 1002);
+        assert(pending_perception_step.next_perception.has_value());
+        assert(pending_perception_step.next_perception->sequence == 1003);
 
         auto second_pipeline = std::make_shared<PerceptionPipeline>();
         second_pipeline->add_provider(std::make_shared<SemanticTemperatureProvider>(18.0));
@@ -678,6 +689,7 @@ int main() {
         const auto second_perception_step = second_perception_agent.step();
         assert(second_perception_step.cognition.status == CognitiveCycleStatus::completed);
         assert(second_perception_step.perception.has_value());
+        assert(second_perception_step.perception->sequence == 1004);
         assert(std::get<double>(second_perception_step.observation.data.at("temperature")) == 18.0);
         const auto changed_beliefs = perception_brain.beliefs();
         const auto changed_temperature = std::find_if(
@@ -687,7 +699,7 @@ int main() {
         assert(std::get<double>(changed_temperature->value) == 18.0);
 
         const auto perception_events = perception_brain.memory().by_kind("observation");
-        assert(perception_events.size() == 2);
+        assert(perception_events.size() == 4);
         const auto& latest_perception_event = perception_events.back();
         const auto encoded_representation =
             latest_perception_event.data.find("__perception_v1");
@@ -728,7 +740,7 @@ int main() {
         assert(restored->relations.size() == 1);
         const auto recovered_representation = recovered_perception_brain.latest_perception();
         assert(recovered_representation.has_value());
-        assert(recovered_representation->sequence == 1002);
+        assert(recovered_representation->sequence == 1004);
         assert(recovered_representation->relations.size() == 1);
         assert(recovered_perception_brain.self_test().healthy());
     }
