@@ -354,7 +354,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     // Journal the resulting state now, including terminal outcomes.
                     // The next cycle consumes this exact Observation without adding
                     // it to memory a second time.
-                    auto recorded = brain_.observe(std::move(*unjournaled_after_action));
+                    auto recorded = brain_.observe(*unjournaled_after_action);
                     if (recorded.event.sequence == 0) {
                         throw std::runtime_error("post_action_observation_persistence_failed");
                     }
@@ -376,6 +376,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     result.next_observation = cognitive_view(recorded.event);
                     pending_observation_ = std::move(recorded);
                     pending_perception_ = std::move(unjournaled_after_perception);
+                    unjournaled_after_action.reset();
                 }
             } catch (...) {
                 // Preserve the original environment/learning failure in the result.
@@ -392,6 +393,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     result.next_observation = cognitive_view(recorded.event);
                     pending_observation_ = std::move(recorded);
                     pending_perception_ = std::move(unjournaled_after_perception);
+                    unjournaled_after_action.reset();
                 }
             } catch (...) {
                 // Preserve the original failure classification.
