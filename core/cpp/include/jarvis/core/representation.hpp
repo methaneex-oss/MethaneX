@@ -3,6 +3,7 @@
 #include "event.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,8 @@ class RepresentationEngine {
 public:
     PerceptualRepresentation normalize(const Event& event) const;
     bool validate(const PerceptualRepresentation& representation) const noexcept;
+    std::string serialize(const PerceptualRepresentation& representation) const;
+    std::optional<PerceptualRepresentation> deserialize(const std::string& encoded) const;
 };
 
 } // namespace jarvis::core
