@@ -56,6 +56,18 @@ void test_attention_state_ranks_and_learns() {
     const auto recent_focus = recency.focus(1);
     assert(recent_focus.size() == 1);
     assert(recent_focus.front().key == "current");
+
+    // Feature attention has a hard capacity bound; recent useful features
+    // displace stale contexts instead of allowing an unbounded key map.
+    AttentionState bounded;
+    for (std::uint64_t sequence = 1; sequence <= 300; ++sequence) {
+        bounded.ingest(
+            AttentionSignal{"feature-" + std::to_string(sequence), 0.5, 0.5, 0.5, 0.0},
+            sequence);
+    }
+    const auto retained = bounded.focus(512);
+    assert(retained.size() == 256);
+    assert(retained.front().key == "feature-300");
 }
 
 } // namespace
