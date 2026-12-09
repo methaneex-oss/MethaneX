@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <iostream>
 #include <string>
 
 using namespace jarvis::core;
@@ -154,6 +155,19 @@ int main() {
         }
 
         const auto learned = cycle.run(input_for(state(30.0, false), goal_id));
+        std::cerr << "DEBUG prediction_confidence=" << learned.context.prediction_confidence
+                  << " initial=" << initial_prediction_confidence
+                  << " reasoning_confidence=" << learned.context.reasoning.confidence
+                  << " episodic_conflict=" << learned.context.reasoning.episodic_conflict
+                  << " support=" << learned.context.reasoning.episodic_support << "\\n";
+        for (const auto& decision : learned.context.decisions) {
+            std::cerr << "DEBUG decision=" << decision.action.name
+                      << " score=" << decision.score << "\\n";
+        }
+        for (const auto& prediction : learned.context.predictions) {
+            std::cerr << "DEBUG prediction=" << prediction.key
+                      << " confidence=" << prediction.confidence << "\\n";
+        }
         assert(learned.context.prediction_confidence > initial_prediction_confidence);
         assert(selected(learned).action.name == "efficient");
         assert(selected(learned).action.name != initial_action);
