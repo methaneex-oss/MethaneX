@@ -451,7 +451,10 @@ int main() {
                              std::filesystem::path(callback_training_journal.string() + ".lock"),
                              callback_evaluation_journal,
                              std::filesystem::path(callback_evaluation_journal.string() + ".meta"),
-                             std::filesystem::path(callback_evaluation_journal.string() + ".lock")}) {
+                             std::filesystem::path(callback_evaluation_journal.string() + ".lock"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".run.0.episode.0"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".run.0.episode.0.meta"),
+                             std::filesystem::path(callback_evaluation_journal.string() + ".run.0.episode.0.lock")}) {
         std::filesystem::remove(path, ec);
         ec.clear();
     }
