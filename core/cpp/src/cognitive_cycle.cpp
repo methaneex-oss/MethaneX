@@ -45,11 +45,6 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     Event cognitive_observation = input.observation;
     if (input.perception.has_value()) {
         RepresentationEngine codec;
-        if (input.perception->nodes.empty() && !input.observation.data.empty()) {
-            result.status = CognitiveCycleStatus::failed;
-            result.error = "cognitive_cycle_perception_empty_for_nonempty_input";
-            return result;
-        }
         if (input.recorded_observation.has_value()) {
             Event raw_recorded = codec.cognitive_view(
                 input.recorded_observation->event);
