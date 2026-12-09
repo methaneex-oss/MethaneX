@@ -486,6 +486,9 @@ int main() {
         };
         capturing_adapter.terminal = [] { return true; };
         CognitiveAgentConfig callback_config = config;
+        // The control Brain is intentionally independent of the earlier
+        // trained fixture; do not carry its goal ID into this fresh checkpoint.
+        callback_config.goal_id.reset();
         callback_config.learn_from_outcomes = false;
         {
             CognitiveEvaluationSession control(
