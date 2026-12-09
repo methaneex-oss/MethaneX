@@ -105,7 +105,17 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     result.context.causal_links = brain_.causal_links();
 
     ReasoningProblem problem;
-    problem.premises = result.context.beliefs;
+    // Long-term beliefs are not all facts about the present moment. Use only
+    // beliefs corroborated by this observation as active premises; older
+    // episodes remain available separately as historical evidence.
+    for (const auto& belief : result.context.beliefs) {
+        const auto observed = cognitive_observation.data.find(belief.key);
+        if (observed != cognitive_observation.data.end() &&
+            observed->second == belief.value &&
+            belief.updated_sequence <= result.context.observation.event.sequence) {
+            problem.premises.push_back(belief);
+        }
+    }
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     problem.episodic_memories = result.context.memories;
