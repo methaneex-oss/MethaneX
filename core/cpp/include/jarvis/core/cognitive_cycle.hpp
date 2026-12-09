@@ -33,6 +33,7 @@ struct CognitiveCycleInput {
     double deadline_pressure{0.0};
     ActionConstraints action_constraints{};
     std::optional<PerceptualRepresentation> perception;
+    std::size_t working_memory_window{16};
 };
 
 struct CognitiveActionValueEvidence {
