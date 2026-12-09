@@ -4,6 +4,9 @@
 #include <cmath>
 #include <filesystem>
 #include <string>
+#include <algorithm>
+#include <thread>
+#include <vector>
 #include <utility>
 
 using namespace jarvis::core;
@@ -250,6 +253,105 @@ int main() {
 
     std::filesystem::remove(persistence_journal, ec);
     std::filesystem::remove(std::filesystem::path(persistence_journal.string() + ".meta"), ec);
+
+    // Both Brain instances are constructed before either writes. The second
+    // append must derive novelty from the event that the first instance added
+    // after the second instance's in-memory snapshot became stale.
+    const auto shared_journal = std::filesystem::temp_directory_path() /
+                               "jarvis_cross_instance_observation_novelty.bin";
+    std::filesystem::remove(shared_journal, ec);
+    ec.clear();
+    std::filesystem::remove(shared_journal.string() + ".meta", ec);
+    {
+        Brain first_writer(shared_journal);
+        Brain stale_writer(shared_journal);
+        const auto first = first_writer.observe(Event{
+            0, 1, "shared-sensor", "observation",
+            {{"temperature", 20.0}, {"mode", std::string("eco")}}});
+        assert(first.event.sequence == 1);
+        assert(first.novelty == 1.0);
+
+        const auto second = stale_writer.observe(Event{
+            0, 2, "shared-sensor", "observation",
+            {{"temperature", 20.0}, {"mode", std::string("eco")}}});
+        assert(second.event.sequence == 2);
+        assert(second.novelty == 0.0);
+        assert(stale_writer.attention().novelty == 0.0);
+        assert(stale_writer.memory().size() == 2);
+
+        // A non-observation event written by the first instance becomes the
+        // immediate predecessor for the stale instance's next observation.
+        assert(first_writer.record_action_outcome("shared-action", 0.5));
+        const auto third = stale_writer.observe(Event{
+            0, 3, "shared-sensor", "observation",
+            {{"temperature", 20.0}, {"mode", std::string("eco")}}});
+        assert(third.event.sequence == 4);
+        assert(third.novelty == 1.0);
+        assert(stale_writer.attention().novelty == 1.0);
+        assert(stale_writer.memory().size() == 4);
+    }
+    {
+        Brain recovered(shared_journal);
+        assert(recovered.memory().size() == 4);
+        assert(recovered.state().novelty == 1.0);
+        assert(recovered.attention().novelty == 1.0);
+        assert(recovered.self_test().healthy());
+    }
+    std::filesystem::remove(shared_journal, ec);
+    ec.clear();
+    std::filesystem::remove(shared_journal.string() + ".meta", ec);
+
+    // Concurrent independent Brain writers must receive the exact predecessor
+    // associated with each append, even if another writer appends immediately
+    // after the current writer releases the OS journal lock.
+    const auto concurrent_journal = std::filesystem::temp_directory_path() /
+                                    "jarvis_cross_instance_observation_concurrent.bin";
+    std::filesystem::remove(concurrent_journal, ec);
+    ec.clear();
+    std::filesystem::remove(concurrent_journal.string() + ".meta", ec);
+    struct ObservedNovelty { Event event; double novelty; };
+    std::vector<ObservedNovelty> concurrent_results(128);
+    {
+        Brain writer_a(concurrent_journal);
+        Brain writer_b(concurrent_journal);
+        std::thread a([&] {
+            for (std::size_t i = 0; i < 64; ++i) {
+                auto observed = writer_a.observe(Event{
+                    0, static_cast<std::uint64_t>(i + 1), "writer-a", "observation",
+                    {{"state", static_cast<std::int64_t>(i % 2)}}});
+                concurrent_results[i] = {std::move(observed.event), observed.novelty};
+            }
+        });
+        std::thread b([&] {
+            for (std::size_t i = 0; i < 64; ++i) {
+                auto observed = writer_b.observe(Event{
+                    0, static_cast<std::uint64_t>(i + 1), "writer-b", "observation",
+                    {{"state", static_cast<std::int64_t>((i + 1) % 2)}}});
+                concurrent_results[64 + i] = {std::move(observed.event), observed.novelty};
+            }
+        });
+        a.join();
+        b.join();
+    }
+    std::sort(concurrent_results.begin(), concurrent_results.end(),
+              [](const auto& left, const auto& right) {
+                  return left.event.sequence < right.event.sequence;
+              });
+    {
+        Brain recovered(concurrent_journal);
+        const auto events = recovered.memory().all();
+        assert(events.size() == concurrent_results.size());
+        for (std::size_t i = 0; i < events.size(); ++i) {
+            assert(concurrent_results[i].event.sequence == events[i].sequence);
+            const double expected = i == 0 ? 1.0 :
+                (events[i].data == events[i - 1].data ? 0.0 : 1.0);
+            assert(concurrent_results[i].novelty == expected);
+        }
+        assert(recovered.self_test().healthy());
+    }
+    std::filesystem::remove(concurrent_journal, ec);
+    ec.clear();
+    std::filesystem::remove(concurrent_journal.string() + ".meta", ec);
     std::filesystem::remove(journal, ec);
     std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
     return 0;

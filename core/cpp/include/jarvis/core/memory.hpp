@@ -37,6 +37,9 @@ public:
                     std::filesystem::path journal_path = "data/brain/continuity.bin");
 
     std::uint64_t append(Event event);
+    // Optionally returns the event immediately preceding this append, captured
+    // under the same cross-instance file lock as sequence allocation.
+    std::uint64_t append(Event event, Event* previous_event);
     std::optional<Event> latest() const;
     std::vector<Event> recent(std::size_t limit) const;
     std::vector<Event> recall(const Attributes& query, std::size_t limit = 8) const;

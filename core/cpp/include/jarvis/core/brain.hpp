@@ -300,7 +300,7 @@ public:
 
 private:
     static double compute_novelty(const Event& event, const std::vector<Event>& history);
-    void replay(const Event& event);
+    void replay(const Event& event, const Event* previous_event = nullptr);
     void sync_self_state();
     bool append_goal_event(const Event& event);
 
