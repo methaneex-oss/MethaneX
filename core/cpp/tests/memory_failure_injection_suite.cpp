@@ -172,6 +172,52 @@ int main() {
     std::filesystem::remove(repeated_promotion_lock, ignored);
     ignored.clear();
 
+    // Mixed records of one kind must reconstruct the same aggregate evidence.
+    // Two procedural records outweigh one explicitly promoted episodic record;
+    // an untouched default episodic record must not dilute learned evidence.
+    const auto mixed_journal = root / "jarvis_memory_mixed_promotion_replay.bin";
+    const auto mixed_metadata = std::filesystem::path(mixed_journal.string() + ".meta");
+    const auto mixed_lock = std::filesystem::path(mixed_journal.string() + ".lock");
+    std::filesystem::remove(mixed_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(mixed_metadata, ignored);
+    ignored.clear();
+    std::filesystem::remove(mixed_lock, ignored);
+    {
+        Memory memory(32, mixed_journal);
+        Event first{0, 20, "promotion-replay", "mixed_kind", {{"salience", 0.5}, {"reliability", 0.5}}};
+        Event second{0, 21, "promotion-replay", "mixed_kind", {{"salience", 0.5}, {"reliability", 0.5}}};
+        Event untouched{0, 22, "promotion-replay", "mixed_kind", {{"salience", 0.5}, {"reliability", 0.5}}};
+        assert(memory.append(first) == 1);
+        assert(memory.append(second) == 2);
+        assert(memory.append(untouched) == 3);
+        assert(memory.promote(1, MemoryTier::Semantic, 0.8, 0.8));
+        assert(memory.promote(1, MemoryTier::Procedural, 0.9, 0.9));
+        assert(memory.promote(2, MemoryTier::Procedural, 0.85, 0.85));
+        assert(memory.promote(3, MemoryTier::Episodic, 0.7, 0.8));
+        assert(memory.tier_of(first) == MemoryTier::Procedural);
+    }
+    {
+        Memory reopened(32, mixed_journal);
+        Event query{0, 23, "promotion-replay", "mixed_kind", {}};
+        assert(reopened.tier_of(query) == MemoryTier::Procedural);
+        const auto episodic = reopened.salient(8, MemoryTier::Episodic);
+        const auto procedural = reopened.salient(8, MemoryTier::Procedural);
+        const auto semantic = reopened.salient(8, MemoryTier::Semantic);
+        assert(episodic.size() == 1);
+        assert(episodic.front().event.sequence == 3);
+        assert(episodic.front().salience == 0.7);
+        assert(episodic.front().confidence == 0.8);
+        assert(procedural.size() == 2);
+        assert(semantic.empty());
+    }
+    std::filesystem::remove(mixed_journal, ignored);
+    ignored.clear();
+    std::filesystem::remove(mixed_metadata, ignored);
+    ignored.clear();
+    std::filesystem::remove(mixed_lock, ignored);
+    ignored.clear();
+
     // Two independent instances may coexist, but every mutation reloads the
     // latest journal under the OS lock before allocating a sequence or snapshot.
     const auto ownership_journal = root / "jarvis_memory_exclusive_ownership.bin";
