@@ -45,6 +45,7 @@ struct ReasoningProblem {
     std::uint64_t current_sequence{0};
     Attributes observed_context;
     std::uint64_t working_memory_floor{0};
+    bool has_observation_context{false};
 };
 
 class ReasoningEngine {
