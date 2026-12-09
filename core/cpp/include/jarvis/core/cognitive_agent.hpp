@@ -47,6 +47,7 @@ struct CognitiveAgentConfig {
     // Disable all outcome/reward reinforcement during held-out evaluation.
     bool learn_from_outcomes{true};
     std::shared_ptr<const PerceptionPipeline> perception_pipeline;
+    std::size_t working_memory_window{16};
 };
 
 struct CognitiveAgentStepResult {
