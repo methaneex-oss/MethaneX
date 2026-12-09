@@ -124,6 +124,10 @@ Memory::Memory(std::size_t working_limit, std::filesystem::path journal_path)
     }
 }
 
+std::uint64_t Memory::append(Event event) {
+    return append(std::move(event), nullptr);
+}
+
 std::uint64_t Memory::append(Event event, Event* previous_event) {
     std::unique_lock lock(mutex_);
     try {
