@@ -311,7 +311,7 @@ private:
     BrainState state_{};
     WorldModel world_{};
     Memory memory_;
-    std::optional<Event> last_observation_;
+    std::unordered_map<std::string, Event> last_observations_by_source_;
     std::unordered_map<std::string, Belief> beliefs_;
     std::unordered_map<std::string, Prediction> predictions_;
     AssociationModel association_{};
