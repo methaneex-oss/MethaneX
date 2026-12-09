@@ -673,6 +673,8 @@ int main() {
         assert(first_restored->sequence == 1001);
         assert(first_perception_step.next_perception.has_value());
         assert(first_perception_step.next_perception->sequence == 1002);
+        assert(first_perception_step.next_observation.has_value());
+        assert(std::get<double>(first_perception_step.next_observation->data.at("temperature")) == 35.0);
 
         // The post-action sensory record is handed to the next cycle without
         // asking the environment for a duplicate observation.
