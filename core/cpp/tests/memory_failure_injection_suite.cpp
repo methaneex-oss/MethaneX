@@ -176,14 +176,14 @@ int main() {
         assert(reopened.next_sequence() == 5);
         const auto semantic = reopened.salient(4, MemoryTier::Semantic);
         const auto procedural = reopened.salient(4, MemoryTier::Procedural);
-        assert(semantic.size() == 2);
-        assert(std::any_of(semantic.begin(), semantic.end(), [](const MemoryRecord& record) {
-            return record.event.sequence == 1;
-        }));
-        assert(std::any_of(semantic.begin(), semantic.end(), [](const MemoryRecord& record) {
-            return record.event.sequence == 4;
-        }));
+        // Explicit feedback survives reopen. The new event's tier is an
+        // inference from that persisted model (queried through tier_of), not
+        // a persisted promotion of the event itself.
+        assert(semantic.size() == 1 && semantic.front().event.sequence == 1);
         assert(procedural.size() == 1 && procedural.front().event.sequence == 2);
+        const Event fourth{0, 13, "ownership-test", "action_outcome",
+                           {{"action", std::string("fourth")}, {"reward", 0.75}}};
+        assert(reopened.tier_of(fourth) == MemoryTier::Semantic);
     }
     std::filesystem::remove(ownership_journal, ignored);
     ignored.clear();
