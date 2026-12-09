@@ -640,6 +640,9 @@ int main() {
         assert(first_perception_step.perception.has_value());
         assert(first_perception_step.cognition.context.perception.has_value());
         assert(first_perception_step.cognition.context.perception->relations.size() == 1);
+        assert(first_perception_step.execution.has_value());
+        assert(first_perception_step.execution->executed);
+        assert(first_perception_step.execution->verified);
         assert(first_perception_step.observation.data.contains("temperature"));
         assert(std::get<double>(first_perception_step.observation.data.at("temperature")) == 35.0);
         const auto first_beliefs = perception_brain.beliefs();
@@ -668,6 +671,9 @@ int main() {
         assert(pending_perception_step.cognition.status == CognitiveCycleStatus::completed);
         assert(pending_perception_step.perception.has_value());
         assert(pending_perception_step.perception->sequence == 1002);
+        assert(pending_perception_step.execution.has_value());
+        assert(pending_perception_step.execution->executed);
+        assert(pending_perception_step.execution->verified);
         assert(pending_perception_step.next_perception.has_value());
         assert(pending_perception_step.next_perception->sequence == 1003);
 
