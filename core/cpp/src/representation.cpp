@@ -7,6 +7,7 @@
 #include <limits>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -168,17 +169,23 @@ PerceptualRepresentation RepresentationEngine::normalize(const Event& event) con
 bool RepresentationEngine::validate(const PerceptualRepresentation& representation) const noexcept {
     if (!std::isfinite(representation.confidence) ||
         representation.confidence < 0.0 || representation.confidence > 1.0 ||
+        static_cast<unsigned>(representation.modality) >
+            static_cast<unsigned>(Modality::system) ||
         !valid_count(representation.nodes.size()) ||
         !valid_count(representation.relations.size()) ||
         !valid_count(representation.metadata.size())) return false;
-    for (const auto& [_, value] : representation.metadata) {
+    for (const auto& [key, value] : representation.metadata) {
+        if (key.empty()) return false;
         if (const auto* number = std::get_if<double>(&value); number && !std::isfinite(*number)) return false;
     }
     for (const auto& node : representation.nodes) {
         if (node.id.empty() || node.label.empty() ||
+            static_cast<unsigned>(node.kind) >
+                static_cast<unsigned>(RepresentationKind::attribute) ||
             !std::isfinite(node.confidence) || node.confidence < 0.0 || node.confidence > 1.0 ||
             !valid_count(node.attributes.size()) || !valid_count(node.evidence.size())) return false;
-        for (const auto& [_, value] : node.attributes) {
+        for (const auto& [key, value] : node.attributes) {
+            if (key.empty()) return false;
             if (const auto* number = std::get_if<double>(&value); number && !std::isfinite(*number)) return false;
         }
         for (const auto& evidence : node.evidence)
