@@ -307,4 +307,48 @@ std::optional<PerceptualRepresentation> RepresentationEngine::deserialize(
     }
 }
 
+std::optional<MaterializedPerception> RepresentationEngine::materialize(
+    Event observation, const PerceptualRepresentation& representation) const {
+    if (!validate(representation)) return std::nullopt;
+    for (const auto& [key, _] : observation.data) {
+        if (key == "__perception_v1" || key == "__perception_confidence" ||
+            key.rfind("percept.node.", 0) == 0) return std::nullopt;
+    }
+
+    std::unordered_map<std::string, std::size_t> label_counts;
+    for (const auto& node : representation.nodes) {
+        if (node.label == "__perception_v1" ||
+            node.label == "__perception_confidence" ||
+            node.label.rfind("percept.node.", 0) == 0) return std::nullopt;
+        ++label_counts[node.label];
+    }
+
+    for (const auto& node : representation.nodes) {
+        const auto prefix = "percept.node." + encode_component(node.id);
+        for (const auto& [key, value] : node.attributes) {
+            observation.data.insert_or_assign(
+                prefix + ".attribute." + encode_component(key), value);
+        }
+        if (label_counts[node.label] == 1) {
+            const auto value = node.attributes.find("value");
+            if (value != node.attributes.end()) {
+                observation.data.insert_or_assign(node.label, value->second);
+            }
+        }
+    }
+
+    const auto encoded = serialize(representation);
+    if (encoded.empty()) return std::nullopt;
+    observation.data.insert_or_assign("__perception_v1", encoded);
+    observation.data.insert_or_assign("__perception_confidence", representation.confidence);
+    Event cognitive = cognitive_view(observation);
+    return MaterializedPerception{std::move(observation), std::move(cognitive)};
+}
+
+Event RepresentationEngine::cognitive_view(Event event) const {
+    event.data.erase("__perception_v1");
+    event.data.erase("__perception_confidence");
+    return event;
+}
+
 } // namespace jarvis::core
