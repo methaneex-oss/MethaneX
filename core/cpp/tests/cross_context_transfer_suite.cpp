@@ -269,6 +269,21 @@ int main() {
         assert(std::abs(unseen_after_restart.value - unseen_before_restart.value) < 1e-12);
         assert(std::abs(eco_after_restart.confidence - eco_before_restart.confidence) < 1e-12);
         assert(std::abs(turbo_after_restart.confidence - turbo_before_restart.confidence) < 1e-12);
+        assert(std::abs(eco_after_restart.effective_support -
+                        eco_before_restart.effective_support) < 1e-12);
+        assert(std::abs(turbo_after_restart.effective_support -
+                        turbo_before_restart.effective_support) < 1e-12);
+        assert(std::abs(partial_after_restart.effective_support -
+                        partial_before_restart.effective_support) < 1e-12);
+        assert(std::abs(category_mismatch_after_restart.effective_support -
+                        category_mismatch_before_restart.effective_support) < 1e-12);
+        assert(std::abs(unseen_after_restart.effective_support -
+                        unseen_before_restart.effective_support) < 1e-12);
+        assert(eco_after_restart.observations == eco_before_restart.observations);
+        assert(turbo_after_restart.observations == turbo_before_restart.observations);
+        assert(partial_after_restart.observations == partial_before_restart.observations);
+        assert(category_mismatch_after_restart.observations ==
+               category_mismatch_before_restart.observations);
         assert(unseen_after_restart.observations == 0);
         assert(recovered.self_test().healthy());
     }
