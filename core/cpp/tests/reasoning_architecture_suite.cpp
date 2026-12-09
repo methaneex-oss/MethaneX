@@ -51,6 +51,11 @@ int main() {
     assert(std::abs(mixed_confidence[1].confidence - 0.65) < 1e-12);
     assert(std::abs(mixed_confidence[2].confidence - 0.65) < 1e-12);
 
+    const auto weak_premise = engine.infer(
+        {Belief{"system.enabled", true, 0.4, 3, 1}},
+        {CausalLink{"system.enabled=true", "system.ready=true", 0.9, 8}}, 8);
+    assert(weak_premise.size() == 1);
+
     // The reasoner must use the same minimum support threshold as prediction;
     // a weak association is not promoted into a derived belief.
     const auto weak = engine.infer({enabled},
