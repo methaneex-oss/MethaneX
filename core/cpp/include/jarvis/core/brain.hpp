@@ -16,6 +16,7 @@
 #include "adaptation.hpp"
 #include "learning_loop.hpp"
 #include "attention.hpp"
+#include "attention_state.hpp"
 #include "threat.hpp"
 #include "resilience.hpp"
 #include "evolution.hpp"
@@ -178,6 +179,7 @@ public:
         return evolution_.parameter(key);
     }
     AttentionSignal attention() const;
+    std::vector<AttentionContext> attention_focus(std::size_t limit = 8) const;
     AttentionPolicy attention_policy() const;
     bool feedback_attention(std::uint64_t observation_sequence, double reward);
     bool record_action_outcome(const std::string& action, double reward);
@@ -334,6 +336,7 @@ private:
     IntentModel intent_model_{};
     StrategyModel strategy_model_{};
     AttentionSignal attention_state_{};
+    AttentionState attention_focus_{};
     std::uint64_t attention_sequence_{0};
     std::unordered_set<std::uint64_t> attention_feedback_sequences_;
     ThreatAssessment threat_state_{};
