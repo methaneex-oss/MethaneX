@@ -55,8 +55,9 @@ int main() {
     assert(pipeline.provider_count() == 2);
 
     PerceptionInput provider_input{1, "test-provider", "message", {{"text", std::string("hello")}}};
+    provider_input.sequence = 99;
     auto provider_result = pipeline.process(provider_input, PerceptionContext{42, "session", {}});
-    assert(provider_result.sequence == 42);
+    assert(provider_result.sequence == 99);
     assert(provider_result.nodes.size() == 1);
     assert(provider_result.nodes.front().kind == RepresentationKind::concept_node);
     assert(provider_result.confidence == 0.9);
