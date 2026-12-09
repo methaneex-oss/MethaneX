@@ -46,12 +46,20 @@ struct PerceptualRepresentation {
     double confidence{0.0};
 };
 
+struct MaterializedPerception {
+    Event persisted_event;
+    Event cognitive_event;
+};
+
 class RepresentationEngine {
 public:
     PerceptualRepresentation normalize(const Event& event) const;
     bool validate(const PerceptualRepresentation& representation) const noexcept;
     std::string serialize(const PerceptualRepresentation& representation) const;
     std::optional<PerceptualRepresentation> deserialize(const std::string& encoded) const;
+    std::optional<MaterializedPerception> materialize(
+        Event observation, const PerceptualRepresentation& representation) const;
+    Event cognitive_view(Event event) const;
 };
 
 } // namespace jarvis::core
