@@ -198,6 +198,97 @@ int main() {
         }
     }
 
+    // Context-conditioned values must separate contradictory evidence for
+    // the same action and remain conservative in a genuinely unseen context.
+    const auto conditioned_path = root / "jarvis_cross_context_conditioned_values.bin";
+    remove_checkpoint(conditioned_path);
+    const Attributes eco_context{{"load", 0.20}, {"mode", std::string("eco")}};
+    const Attributes turbo_context{{"load", 0.80}, {"mode", std::string("turbo")}};
+    const Attributes eco_probe{{"load", 0.25}, {"mode", std::string("eco")}};
+    const Attributes turbo_probe{{"load", 0.75}, {"mode", std::string("turbo")}};
+    const Attributes partial_probe{{"load", 0.25}};
+    const Attributes category_mismatch_probe{{"load", 0.20}, {"mode", std::string("unknown")}};
+    const Attributes unseen_probe{{"humidity", 0.90}, {"region", std::string("unseen")}};
+    ContextualActionValueEstimate eco_before_restart;
+    ContextualActionValueEstimate partial_before_restart;
+    ContextualActionValueEstimate category_mismatch_before_restart;
+    ContextualActionValueEstimate global_before_restart;
+    ContextualActionValueEstimate turbo_before_restart;
+    ContextualActionValueEstimate unseen_before_restart;
+    {
+        Brain conditioned(conditioned_path);
+        for (int i = 0; i < 6; ++i) {
+            assert(conditioned.record_action_outcome("adapt_power", 1.0, eco_context));
+            assert(conditioned.record_action_outcome("adapt_power", -1.0, turbo_context));
+        }
+        eco_before_restart = conditioned.action_value_estimate("adapt_power", eco_probe);
+        turbo_before_restart = conditioned.action_value_estimate("adapt_power", turbo_probe);
+        partial_before_restart = conditioned.action_value_estimate("adapt_power", partial_probe);
+        category_mismatch_before_restart =
+            conditioned.action_value_estimate("adapt_power", category_mismatch_probe);
+        unseen_before_restart = conditioned.action_value_estimate("adapt_power", unseen_probe);
+        global_before_restart = conditioned.action_value_estimate("adapt_power", Attributes{});
+        // observations counts every non-zero kernel contribution, including
+        // weak cross-context samples; effective_support carries their weight.
+        assert(eco_before_restart.observations == 12);
+        assert(turbo_before_restart.observations == 12);
+        assert(eco_before_restart.value > 0.45);
+        assert(turbo_before_restart.value < -0.45);
+        assert(eco_before_restart.confidence > 0.65);
+        assert(turbo_before_restart.confidence > 0.65);
+        // Partial and categorical-mismatch contexts receive only weak evidence.
+        assert(partial_before_restart.value > 0.0 && partial_before_restart.value < 0.20);
+        assert(partial_before_restart.confidence < 0.20);
+        assert(category_mismatch_before_restart.value > 0.0 &&
+               category_mismatch_before_restart.value < 0.20);
+        assert(category_mismatch_before_restart.confidence < 0.20);
+        // Context-free callers retain the global estimate; balanced contradictory
+        // evidence for this action should leave that prior near neutral.
+        assert(std::abs(global_before_restart.value) < 1e-12);
+        // No overlapping feature keys means no evidence transfer. The
+        // context-conditioned estimate shrinks to neutral, not global reward.
+        assert(unseen_before_restart.observations == 0);
+        assert(unseen_before_restart.value == 0.0);
+        assert(unseen_before_restart.confidence == 0.0);
+    }
+    {
+        Brain recovered(conditioned_path);
+        const auto eco_after_restart = recovered.action_value_estimate("adapt_power", eco_probe);
+        const auto turbo_after_restart = recovered.action_value_estimate("adapt_power", turbo_probe);
+        const auto partial_after_restart = recovered.action_value_estimate("adapt_power", partial_probe);
+        const auto category_mismatch_after_restart =
+            recovered.action_value_estimate("adapt_power", category_mismatch_probe);
+        const auto unseen_after_restart = recovered.action_value_estimate("adapt_power", unseen_probe);
+        const auto global_after_restart = recovered.action_value_estimate("adapt_power", Attributes{});
+        assert(std::abs(partial_after_restart.value - partial_before_restart.value) < 1e-12);
+        assert(std::abs(category_mismatch_after_restart.value -
+                        category_mismatch_before_restart.value) < 1e-12);
+        assert(std::abs(global_after_restart.value - global_before_restart.value) < 1e-12);
+        assert(std::abs(eco_after_restart.value - eco_before_restart.value) < 1e-12);
+        assert(std::abs(turbo_after_restart.value - turbo_before_restart.value) < 1e-12);
+        assert(std::abs(unseen_after_restart.value - unseen_before_restart.value) < 1e-12);
+        assert(std::abs(eco_after_restart.confidence - eco_before_restart.confidence) < 1e-12);
+        assert(std::abs(turbo_after_restart.confidence - turbo_before_restart.confidence) < 1e-12);
+        assert(std::abs(eco_after_restart.effective_support -
+                        eco_before_restart.effective_support) < 1e-12);
+        assert(std::abs(turbo_after_restart.effective_support -
+                        turbo_before_restart.effective_support) < 1e-12);
+        assert(std::abs(partial_after_restart.effective_support -
+                        partial_before_restart.effective_support) < 1e-12);
+        assert(std::abs(category_mismatch_after_restart.effective_support -
+                        category_mismatch_before_restart.effective_support) < 1e-12);
+        assert(std::abs(unseen_after_restart.effective_support -
+                        unseen_before_restart.effective_support) < 1e-12);
+        assert(eco_after_restart.observations == eco_before_restart.observations);
+        assert(turbo_after_restart.observations == turbo_before_restart.observations);
+        assert(partial_after_restart.observations == partial_before_restart.observations);
+        assert(category_mismatch_after_restart.observations ==
+               category_mismatch_before_restart.observations);
+        assert(unseen_after_restart.observations == 0);
+        assert(recovered.self_test().healthy());
+    }
+    remove_checkpoint(conditioned_path);
+
     for (const auto& path : {baseline_path, trained_path, baseline_eval_path, trained_eval_path}) {
         remove_checkpoint(path);
     }
