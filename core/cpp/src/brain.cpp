@@ -14,6 +14,7 @@
 
 namespace jarvis::core {
 namespace {
+constexpr std::size_t kMaxTrackedObservationSources = 64;
 std::uint64_t now_ns() noexcept { return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()); }
 const std::string* string_value(const Attributes& data, const std::string& key) { const auto it = data.find(key); return it == data.end() ? nullptr : std::get_if<std::string>(&it->second); }
 double double_value(const Attributes& data, const std::string& key, double fallback = 0.0) { const auto it = data.find(key); if (it == data.end()) return fallback; if (const auto value = std::get_if<double>(&it->second)) return *value; if (const auto value = std::get_if<std::int64_t>(&it->second)) return static_cast<double>(*value); return fallback; }
@@ -360,6 +361,18 @@ void Brain::replay(const Event& event) {
         if (health != cognitive_event.data.end())
             resilience_.observe(event.source,
                 std::clamp(double_value(cognitive_event.data, "health", 1.0), 0.0, 1.0));
+        if (!last_observations_by_source_.contains(event.source) &&
+            last_observations_by_source_.size() >= kMaxTrackedObservationSources) {
+            const auto oldest = std::min_element(
+                last_observations_by_source_.begin(),
+                last_observations_by_source_.end(),
+                [](const auto& a, const auto& b) {
+                    return a.second.sequence < b.second.sequence;
+                });
+            if (oldest != last_observations_by_source_.end()) {
+                last_observations_by_source_.erase(oldest);
+            }
+        }
         last_observations_by_source_.insert_or_assign(event.source, event);
     }
 }
