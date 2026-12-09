@@ -1,17 +1,17 @@
-# JARVIS Brain Foundation — 25% Capability Evidence Checkpoint
+# JARVIS Brain Foundation — Evidence Inventory (Not Completion)
 
 **Date:** 2026-12-09  
-**Artifact type:** Builder evidence ledger; documentation only  
+**Artifact type:** Builder evidence inventory; documentation only; superseded as a progress metric by functional milestone issue [#345](https://github.com/methaneex-oss/MethaneX/issues/345)  
 **Repository baseline:** main at branch creation; this report does not modify runtime source  
 **Governing plan:** Issue [#238](https://github.com/methaneex-oss/MethaneX/issues/238), weekly execution window 8–14 Dec 2026  
 **Architecture denominator:** 27 CF obligations in docs/architecture/03_BRAIN_FOUNDATION_ARCHITECTURE_COMPLETION_AND_DECISION_MATRIX_2026-11-11.md, exact planning revision 1f137cbaed985821bbc32408151911b18418f713  
 **Whole-system boundary:** The accepted whole-system anatomy identifies eleven top-level systems (SYS-01–SYS-11); the Brain is the first major construction target, not the complete JARVIS system.
 
-## 1. Result and meaning
+## 1. Evidence inventory only — no Brain completion percentage
 
-**Evidence-coverage checkpoint: 7 of 27 Brain-foundation capability obligations have at least one substantive implementation slice with behavioural tests and successful exact-head CI (25.9%).**
+**Inventory result: 7 of 27 Brain-foundation capability obligations have at least one cited implementation slice with behavioural tests and successful exact-head CI (25.9% row evidence coverage).**
 
-This clears a 25% evidence-coverage threshold for the Brain-foundation capability map. It is not a claim that 25% of the entire JARVIS product is complete, that seven CF obligations are fully satisfied, or that the Brain is 25% intelligent. The 27 CF rows are an existing architecture traceability denominator, not equal-effort units; the percentage is a transparent row-coverage indicator only.
+This is a traceability inventory only. It does not clear a progress threshold and must never be reported as 25% Brain completion. The Project Director clarified that the requested 25% must represent a functioning integrated cognitive loop, not evidence coverage of individual mechanisms. The 27 CF rows are not equal-effort units and are not a functional completion denominator. The functional acceptance target is issue [#345](https://github.com/methaneex-oss/MethaneX/issues/345).
 
 A CF is counted here only when the cited branch contains an implementation path, a behavioural regression/integration test exercises that path, and the exact cited commit has successful Native Brain Build, Brain CI, ThreadSanitizer and JARVIS Brain Tests workflows. Each CF is counted once. Evidence may be stacked across draft PRs; it is not treated as merged production code.
 
@@ -77,7 +77,7 @@ The denominator is the 27 CF rows in the cited architecture completion matrix. O
 | CF-26 | Existing mechanism disposition | No |
 | CF-27 | Architecture decision governance | No |
 
-Calculation: 7 / 27 = 25.9% evidence coverage.
+Calculation for this historical inventory only: 7 / 27 = 25.9% row evidence coverage. Do not use this as a Brain progress percentage.
 
 ## 4. Important limitations and open work
 
@@ -94,7 +94,7 @@ Calculation: 7 / 27 = 25.9% evidence coverage.
 1. Preserve all exact-head review/test targets; do not mutate a branch while its independent task is assessing that SHA.
 2. Continue the bounded investigation in #328. Establish whether shared-journal support is a Memory-only contract or a multi-writer Brain contract; do not patch runtime semantics until the contract and authority boundary are explicit.
 3. Obtain independent reviewer and blind-tester verdicts for the seven counted slices and reconcile only demonstrated findings on follow-up branches.
-4. Expand evidence toward CF-01/03/05/07/08/11/14/15/21/22/23 only through integrated mechanisms and measurable behaviour, not module count.
+4. Reach the functional milestone in #345 through one end-to-end loop: perceive/represent, attend and retrieve memory, reason/predict, plan/decide, act/verify, learn from measured outcomes, and persist adaptation. Do not substitute module count or CF-row coverage for this behaviour.
 5. Update this ledger only when exact source, behavioural test, exact-head CI and status evidence have been rechecked. A future percentage must preserve the same denominator or explain any approved taxonomy change.
 
 ## 6. Governance revalidation record
