@@ -31,11 +31,23 @@ CandidateAction action(std::string name, double utility) {
                            0.0, 0.0, DecisionOutcome::act, {}};
 }
 
-std::vector<char> read_bytes(const std::filesystem::path& path) {
-    if (!std::filesystem::exists(path)) return {};
+std::vector<char> read_bytes(const std::filesystem::path& path, bool required = false) {
+    std::error_code error;
+    const bool exists = std::filesystem::exists(path, error);
+    assert(!error);
+    if (!exists) {
+        assert(!required);
+        return {};
+    }
+    const auto expected_size = std::filesystem::file_size(path, error);
+    assert(!error);
     std::ifstream input(path, std::ios::binary);
-    assert(input.good());
-    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+    assert(input.is_open());
+    std::vector<char> bytes{std::istreambuf_iterator<char>(input),
+                            std::istreambuf_iterator<char>()};
+    assert(!input.bad());
+    assert(bytes.size() == expected_size);
+    return bytes;
 }
 
 bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
@@ -326,7 +338,7 @@ int main() {
     const auto training_cycle_before_evaluation = brain.state().cycle;
     const auto training_snapshot_before_evaluation = brain.snapshot();
     const auto training_memory_before_evaluation = brain.memory().all();
-    const auto training_journal_before_evaluation = read_bytes(brain.memory().journal_path());
+    const auto training_journal_before_evaluation = read_bytes(brain.memory( , true).journal_path());
     const auto training_metadata_before_evaluation = read_bytes(brain.memory().metadata_path());
     const auto training_action_value_before_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
@@ -377,7 +389,7 @@ int main() {
         const auto checkpoint_snapshot_before = evaluation_checkpoint_brain->snapshot();
         const auto checkpoint_memory_before = evaluation_checkpoint_brain->memory().all();
         const auto checkpoint_journal_before =
-            read_bytes(evaluation_checkpoint_brain->memory().journal_path());
+            read_bytes(evaluation_checkpoint_brain->memory( , true).journal_path());
         const auto checkpoint_metadata_before =
             read_bytes(evaluation_checkpoint_brain->memory().metadata_path());
         // The fork must reconstruct the same public cognitive snapshot and
@@ -423,7 +435,7 @@ int main() {
         assert(same_snapshot(checkpoint_snapshot_before, evaluation_checkpoint_brain->snapshot()));
         assert(same_events(checkpoint_memory_before, evaluation_checkpoint_brain->memory().all()));
         assert(checkpoint_journal_before ==
-               read_bytes(evaluation_checkpoint_brain->memory().journal_path()));
+               read_bytes(evaluation_checkpoint_brain->memory( , true).journal_path()));
         assert(checkpoint_metadata_before ==
                read_bytes(evaluation_checkpoint_brain->memory().metadata_path()));
     }
@@ -432,7 +444,7 @@ int main() {
     assert(brain.state().cycle == training_cycle_before_evaluation);
     assert(same_snapshot(training_snapshot_before_evaluation, brain.snapshot()));
     assert(same_events(training_memory_before_evaluation, brain.memory().all()));
-    assert(training_journal_before_evaluation == read_bytes(brain.memory().journal_path()));
+    assert(training_journal_before_evaluation == read_bytes(brain.memory( , true).journal_path()));
     assert(training_metadata_before_evaluation == read_bytes(brain.memory().metadata_path()));
     const auto training_action_value_after_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
