@@ -352,18 +352,77 @@ int main() {
            training_metadata_existed_before);
     assert(read_file_bytes(brain.memory().metadata_path()) == training_metadata_before);
     const auto training_snapshot_after_evaluation = brain.snapshot();
-    assert(training_snapshot_after_evaluation.state.cycle ==
-           training_snapshot_before_evaluation.state.cycle);
-    assert(training_snapshot_after_evaluation.state.events_seen ==
-           training_snapshot_before_evaluation.state.events_seen);
-    assert(training_snapshot_after_evaluation.beliefs.size() ==
-           training_snapshot_before_evaluation.beliefs.size());
-    assert(training_snapshot_after_evaluation.predictions.size() ==
-           training_snapshot_before_evaluation.predictions.size());
-    assert(training_snapshot_after_evaluation.causal_links.size() ==
-           training_snapshot_before_evaluation.causal_links.size());
-    assert(training_snapshot_after_evaluation.goals.size() ==
-           training_snapshot_before_evaluation.goals.size());
+    const auto& before_state = training_snapshot_before_evaluation.state;
+    const auto& after_state = training_snapshot_after_evaluation.state;
+    assert(after_state.cycle == before_state.cycle);
+    assert(after_state.events_seen == before_state.events_seen);
+    assert(after_state.novelty == before_state.novelty);
+    assert(after_state.attention == before_state.attention);
+    assert(after_state.threat == before_state.threat);
+    const auto& before_self = training_snapshot_before_evaluation.self_state;
+    const auto& after_self = training_snapshot_after_evaluation.self_state;
+    assert(after_self.revision == before_self.revision);
+    assert(after_self.cycle == before_self.cycle);
+    assert(after_self.events_seen == before_self.events_seen);
+    assert(after_self.activity == before_self.activity);
+    assert(after_self.health == before_self.health);
+    assert(after_self.workload == before_self.workload);
+    assert(after_self.uncertainty == before_self.uncertainty);
+    assert(after_self.active_goals == before_self.active_goals);
+    assert(after_self.resource_pressure == before_self.resource_pressure);
+
+    const auto same_beliefs = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].key != rhs[i].key || lhs[i].value != rhs[i].value ||
+                lhs[i].confidence != rhs[i].confidence ||
+                lhs[i].observations != rhs[i].observations ||
+                lhs[i].updated_sequence != rhs[i].updated_sequence) return false;
+        }
+        return true;
+    };
+    const auto same_predictions = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].key != rhs[i].key || lhs[i].predicted != rhs[i].predicted ||
+                lhs[i].confidence != rhs[i].confidence ||
+                lhs[i].created_sequence != rhs[i].created_sequence ||
+                lhs[i].resolved != rhs[i].resolved || lhs[i].error != rhs[i].error ||
+                lhs[i].learning_key != rhs[i].learning_key) return false;
+        }
+        return true;
+    };
+    const auto same_causal_links = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].cause != rhs[i].cause || lhs[i].effect != rhs[i].effect ||
+                lhs[i].strength != rhs[i].strength ||
+                lhs[i].observations != rhs[i].observations ||
+                lhs[i].contradictions != rhs[i].contradictions) return false;
+        }
+        return true;
+    };
+    const auto same_goals = [](const auto& lhs, const auto& rhs) {
+        if (lhs.size() != rhs.size()) return false;
+        for (std::size_t i = 0; i < lhs.size(); ++i) {
+            if (lhs[i].id != rhs[i].id || lhs[i].description != rhs[i].description ||
+                lhs[i].priority != rhs[i].priority || lhs[i].progress != rhs[i].progress ||
+                lhs[i].created_cycle != rhs[i].created_cycle ||
+                lhs[i].deadline_cycle != rhs[i].deadline_cycle ||
+                lhs[i].status != rhs[i].status ||
+                lhs[i].prerequisites != rhs[i].prerequisites ||
+                lhs[i].subgoals != rhs[i].subgoals) return false;
+        }
+        return true;
+    };
+    assert(same_beliefs(training_snapshot_after_evaluation.beliefs,
+                        training_snapshot_before_evaluation.beliefs));
+    assert(same_predictions(training_snapshot_after_evaluation.predictions,
+                            training_snapshot_before_evaluation.predictions));
+    assert(same_causal_links(training_snapshot_after_evaluation.causal_links,
+                             training_snapshot_before_evaluation.causal_links));
+    assert(same_goals(training_snapshot_after_evaluation.goals,
+                      training_snapshot_before_evaluation.goals));
     const auto training_action_value_after_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     assert(training_action_value_after_evaluation.observations ==
