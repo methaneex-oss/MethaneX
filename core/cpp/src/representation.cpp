@@ -38,6 +38,23 @@ bool valid_count(std::size_t count) noexcept {
     return count <= kMaximumCollectionSize;
 }
 
+std::string encode_component(const std::string& value) {
+    constexpr char hex[] = "0123456789ABCDEF";
+    std::string encoded;
+    encoded.reserve(value.size());
+    for (const unsigned char ch : value) {
+        const bool safe = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                          (ch >= '0' && ch <= '9') || ch == '-' || ch == '_';
+        if (safe) encoded.push_back(static_cast<char>(ch));
+        else {
+            encoded.push_back('%');
+            encoded.push_back(hex[(ch >> 4) & 0x0F]);
+            encoded.push_back(hex[ch & 0x0F]);
+        }
+    }
+    return encoded;
+}
+
 void write_scalar(std::ostream& out, const Scalar& value) {
     std::visit([&](const auto& item) {
         using T = std::decay_t<decltype(item)>;
