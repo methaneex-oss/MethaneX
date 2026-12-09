@@ -100,6 +100,7 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
                 ? std::clamp(known_cause->second.confidence, 0.0, 1.0) : 0.0;
             const double confidence = std::min(
                 premise_confidence, std::clamp(link.strength, 0.0, 1.0));
+            if (confidence < 0.5) continue;
             Belief candidate{effect->key, effect->value, confidence,
                              link.observations, 0};
             auto& alternatives = candidates[effect->key];
@@ -130,6 +131,15 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
                     result.push_back(candidate);
                 } else if (candidate.confidence > existing->second.confidence) {
                     existing->second.confidence = candidate.confidence;
+                    const auto recorded = std::find_if(result.begin(), result.end(),
+                        [&](const Belief& item) {
+                            return item.key == key &&
+                                   same_value(item.value, candidate.value);
+                        });
+                    if (recorded != result.end()) {
+                        recorded->confidence = std::max(recorded->confidence,
+                                                         candidate.confidence);
+                    }
                     advanced = true;
                 }
                 continue;
