@@ -9,6 +9,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <unordered_set>
 #include <vector>
 
 namespace jarvis::core {
@@ -178,8 +179,10 @@ bool RepresentationEngine::validate(const PerceptualRepresentation& representati
         if (key.empty()) return false;
         if (const auto* number = std::get_if<double>(&value); number && !std::isfinite(*number)) return false;
     }
+    std::unordered_set<std::string> node_ids;
+    node_ids.reserve(representation.nodes.size());
     for (const auto& node : representation.nodes) {
-        if (node.id.empty() || node.label.empty() ||
+        if (node.id.empty() || node.label.empty() || !node_ids.insert(node.id).second ||
             static_cast<unsigned>(node.kind) >
                 static_cast<unsigned>(RepresentationKind::attribute) ||
             !std::isfinite(node.confidence) || node.confidence < 0.0 || node.confidence > 1.0 ||
@@ -192,9 +195,12 @@ bool RepresentationEngine::validate(const PerceptualRepresentation& representati
             if (!std::isfinite(evidence.confidence) ||
                 evidence.confidence < 0.0 || evidence.confidence > 1.0) return false;
     }
+    std::unordered_set<std::string> relation_ids;
+    relation_ids.reserve(representation.relations.size());
     for (const auto& relation : representation.relations) {
-        if (relation.id.empty() || relation.subject_id.empty() ||
-            relation.predicate.empty() || relation.object_id.empty() ||
+        if (relation.id.empty() || !relation_ids.insert(relation.id).second ||
+            !node_ids.contains(relation.subject_id) ||
+            !node_ids.contains(relation.object_id) || relation.predicate.empty() ||
             !std::isfinite(relation.confidence) ||
             relation.confidence < 0.0 || relation.confidence > 1.0 ||
             !valid_count(relation.evidence.size())) return false;
