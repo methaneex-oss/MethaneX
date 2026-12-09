@@ -1,10 +1,14 @@
 #include "jarvis/core/cognitive_agent.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <utility>
+#include <vector>
 
 using namespace jarvis::core;
 
@@ -25,6 +29,91 @@ Event observation(const EnvironmentState& state) {
 CandidateAction action(std::string name, double utility) {
     return CandidateAction{std::move(name), utility, utility, 0.0, 1.0, 0.0,
                            0.0, 0.0, DecisionOutcome::act, {}};
+}
+
+std::vector<char> read_bytes(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) return {};
+    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
+    const auto& a = left.state;
+    const auto& b = right.state;
+    if (a.cycle != b.cycle || a.events_seen != b.events_seen ||
+        a.novelty != b.novelty || a.attention != b.attention || a.threat != b.threat) return false;
+
+    const auto& sa = left.self_state;
+    const auto& sb = right.self_state;
+    if (sa.revision != sb.revision || sa.cycle != sb.cycle ||
+        sa.events_seen != sb.events_seen || sa.activity != sb.activity ||
+        !(sa.health == sb.health) || sa.workload != sb.workload ||
+        sa.uncertainty != sb.uncertainty || sa.active_goals != sb.active_goals ||
+        sa.resource_pressure != sb.resource_pressure) return false;
+
+    const auto by_key = [](const auto& x, const auto& y) { return x.key < y.key; };
+    std::sort(left.beliefs.begin(), left.beliefs.end(), by_key);
+    std::sort(right.beliefs.begin(), right.beliefs.end(), by_key);
+    if (left.beliefs.size() != right.beliefs.size()) return false;
+    for (std::size_t i = 0; i < left.beliefs.size(); ++i) {
+        const auto& x = left.beliefs[i];
+        const auto& y = right.beliefs[i];
+        if (x.key != y.key || x.value != y.value || x.confidence != y.confidence ||
+            x.observations != y.observations || x.updated_sequence != y.updated_sequence) return false;
+    }
+
+    const auto by_prediction_key = [](const Prediction& x, const Prediction& y) {
+        return x.key < y.key;
+    };
+    std::sort(left.predictions.begin(), left.predictions.end(), by_prediction_key);
+    std::sort(right.predictions.begin(), right.predictions.end(), by_prediction_key);
+    if (left.predictions.size() != right.predictions.size()) return false;
+    for (std::size_t i = 0; i < left.predictions.size(); ++i) {
+        const auto& x = left.predictions[i];
+        const auto& y = right.predictions[i];
+        if (x.key != y.key || x.predicted != y.predicted ||
+            x.confidence != y.confidence || x.created_sequence != y.created_sequence ||
+            x.resolved != y.resolved || x.error != y.error ||
+            x.learning_key != y.learning_key) return false;
+    }
+
+    const auto by_causal_key = [](const CausalLink& x, const CausalLink& y) {
+        return x.cause != y.cause ? x.cause < y.cause : x.effect < y.effect;
+    };
+    std::sort(left.causal_links.begin(), left.causal_links.end(), by_causal_key);
+    std::sort(right.causal_links.begin(), right.causal_links.end(), by_causal_key);
+    if (left.causal_links.size() != right.causal_links.size()) return false;
+    for (std::size_t i = 0; i < left.causal_links.size(); ++i) {
+        const auto& x = left.causal_links[i];
+        const auto& y = right.causal_links[i];
+        if (x.cause != y.cause || x.effect != y.effect || x.strength != y.strength ||
+            x.observations != y.observations || x.contradictions != y.contradictions) return false;
+    }
+
+    const auto by_goal_id = [](const Goal& x, const Goal& y) { return x.id < y.id; };
+    std::sort(left.goals.begin(), left.goals.end(), by_goal_id);
+    std::sort(right.goals.begin(), right.goals.end(), by_goal_id);
+    if (left.goals.size() != right.goals.size()) return false;
+    for (std::size_t i = 0; i < left.goals.size(); ++i) {
+        const auto& x = left.goals[i];
+        const auto& y = right.goals[i];
+        if (x.id != y.id || x.description != y.description || x.priority != y.priority ||
+            x.progress != y.progress || x.created_cycle != y.created_cycle ||
+            x.deadline_cycle != y.deadline_cycle || x.status != y.status ||
+            x.prerequisites != y.prerequisites || x.subgoals != y.subgoals) return false;
+    }
+    return true;
+}
+
+bool same_events(const std::vector<Event>& left, const std::vector<Event>& right) {
+    if (left.size() != right.size()) return false;
+    for (std::size_t i = 0; i < left.size(); ++i) {
+        const auto& x = left[i];
+        const auto& y = right[i];
+        if (x.sequence != y.sequence || x.timestamp_ns != y.timestamp_ns ||
+            x.source != y.source || x.kind != y.kind || x.data != y.data) return false;
+    }
+    return true;
 }
 
 } // namespace
@@ -224,6 +313,10 @@ int main() {
     std::filesystem::remove(std::filesystem::path(evaluation_checkpoint.string() + ".meta"), ec);
     const auto training_events_before_evaluation = brain.memory().size();
     const auto training_cycle_before_evaluation = brain.state().cycle;
+    const auto training_snapshot_before_evaluation = brain.snapshot();
+    const auto training_memory_before_evaluation = brain.memory().all();
+    const auto training_journal_before_evaluation = read_bytes(brain.memory().journal_path());
+    const auto training_metadata_before_evaluation = read_bytes(brain.memory().metadata_path());
     const auto training_action_value_before_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     const auto training_attention_before_evaluation = brain.attention_policy();
@@ -269,6 +362,12 @@ int main() {
                training_action_value_before_evaluation.observations);
         assert(std::abs(checkpoint_action_value.value -
                         training_action_value_before_evaluation.value) < 1e-12);
+        const auto checkpoint_snapshot_before = evaluation_checkpoint_brain->snapshot();
+        const auto checkpoint_memory_before = evaluation_checkpoint_brain->memory().all();
+        const auto checkpoint_journal_before =
+            read_bytes(evaluation_checkpoint_brain->memory().journal_path());
+        const auto checkpoint_metadata_before =
+            read_bytes(evaluation_checkpoint_brain->memory().metadata_path());
 
         const auto held_out = evaluation.run(1, 1);
         assert(held_out.error.empty());
@@ -294,10 +393,20 @@ int main() {
                training_action_value_before_evaluation.observations);
         assert(std::abs(checkpoint_value_after.value -
                         training_action_value_before_evaluation.value) < 1e-12);
+        assert(same_snapshot(checkpoint_snapshot_before, evaluation_checkpoint_brain->snapshot()));
+        assert(same_events(checkpoint_memory_before, evaluation_checkpoint_brain->memory().all()));
+        assert(checkpoint_journal_before ==
+               read_bytes(evaluation_checkpoint_brain->memory().journal_path()));
+        assert(checkpoint_metadata_before ==
+               read_bytes(evaluation_checkpoint_brain->memory().metadata_path()));
     }
 
     assert(brain.memory().size() == training_events_before_evaluation);
     assert(brain.state().cycle == training_cycle_before_evaluation);
+    assert(same_snapshot(training_snapshot_before_evaluation, brain.snapshot()));
+    assert(same_events(training_memory_before_evaluation, brain.memory().all()));
+    assert(training_journal_before_evaluation == read_bytes(brain.memory().journal_path()));
+    assert(training_metadata_before_evaluation == read_bytes(brain.memory().metadata_path()));
     const auto training_action_value_after_evaluation =
         brain.action_value_estimate("turn_off_fan", warm_context);
     assert(training_action_value_after_evaluation.observations ==
