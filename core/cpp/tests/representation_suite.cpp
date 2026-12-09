@@ -44,7 +44,8 @@ int main() {
     subject.attributes = {
         {"name", std::string("A \"quoted\" label\nsecond line")},
         {"score", 0.987654321012345},
-        {"active", true}
+        {"active", true},
+        {"value", 35.0}
     };
     subject.confidence = 0.91;
     subject.evidence.push_back(EvidenceSpan{"camera", 987654321, 0.91});
@@ -87,6 +88,23 @@ int main() {
     assert(decoded->relations[0].object_id == object.id);
     assert(decoded->relations[0].confidence == relation.confidence);
     assert(!engine.deserialize(encoded + "unexpected-trailing-data").has_value());
+
+    const auto confidences = engine.attribute_confidences(structured);
+    assert(std::abs(confidences.at("person") - 0.91) < 1e-12);
+    assert(std::abs(confidences.at(
+        "percept.node.entity%3Aperson-1.attribute.name") - 0.91) < 1e-12);
+    Event raw_observation{0, 123, "camera", "observation",
+                          {{"raw_note", std::string("frame 17")}}};
+    const auto materialized = engine.materialize(raw_observation, structured);
+    assert(materialized.has_value());
+    assert(materialized->persisted_event.data.contains("__perception_v1"));
+    assert(materialized->persisted_event.data.contains("__perception_confidence"));
+    assert(!materialized->cognitive_event.data.contains("__perception_v1"));
+    assert(!materialized->cognitive_event.data.contains("__perception_confidence"));
+    assert(std::get<double>(materialized->cognitive_event.data.at("person")) == 35.0);
+    assert(std::get<std::string>(materialized->cognitive_event.data.at(
+        "percept.node.entity%3Aperson-1.attribute.name")) ==
+        "A \"quoted\" label\nsecond line");
 
     auto non_finite = structured;
     non_finite.nodes.front().confidence = std::numeric_limits<double>::quiet_NaN();
