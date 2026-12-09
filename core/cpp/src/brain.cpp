@@ -379,8 +379,7 @@ std::optional<PerceptualRepresentation> Brain::latest_perception() const {
     for (auto event = observations.rbegin(); event != observations.rend(); ++event) {
         const auto* encoded = string_value(event->data, "__perception_v1");
         if (encoded == nullptr) continue;
-        auto representation = RepresentationEngine{}.deserialize(*encoded);
-        if (representation.has_value()) return representation;
+        return RepresentationEngine{}.deserialize(*encoded);
     }
     return std::nullopt;
 }
