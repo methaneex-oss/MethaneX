@@ -1,6 +1,7 @@
 #include "jarvis/core/representation.hpp"
 
 #include <cassert>
+#include <limits>
 
 using namespace jarvis::core;
 
@@ -25,6 +26,71 @@ int main() {
     auto invalid = representation;
     invalid.confidence = 2.0;
     assert(!engine.validate(invalid));
+
+    PerceptualRepresentation structured;
+    structured.sequence = 987654321;
+    structured.modality = Modality::vision;
+    structured.confidence = 0.875;
+    structured.metadata = {
+        {"source", std::string("camera with spaces")},
+        {"frame", std::int64_t{17}},
+        {"verified", true},
+        {"optional", std::monostate{}}
+    };
+    SemanticNode subject;
+    subject.id = "entity:person-1";
+    subject.kind = RepresentationKind::entity;
+    subject.label = "person";
+    subject.attributes = {
+        {"name", std::string("A \"quoted\" label\nsecond line")},
+        {"score", 0.987654321012345},
+        {"active", true}
+    };
+    subject.confidence = 0.91;
+    subject.evidence.push_back(EvidenceSpan{"camera", 987654321, 0.91});
+    SemanticNode object;
+    object.id = "entity:door-2";
+    object.kind = RepresentationKind::entity;
+    object.label = "door";
+    object.attributes.emplace("open", false);
+    object.confidence = 0.83;
+    object.evidence.push_back(EvidenceSpan{"camera", 987654321, 0.83});
+    structured.nodes = {subject, object};
+    SemanticRelation relation;
+    relation.id = "relation:near-1";
+    relation.subject_id = subject.id;
+    relation.predicate = "standing near";
+    relation.object_id = object.id;
+    relation.confidence = 0.79;
+    relation.evidence.push_back(EvidenceSpan{"camera", 987654321, 0.79});
+    structured.relations.push_back(relation);
+
+    const auto encoded = engine.serialize(structured);
+    assert(!encoded.empty());
+    const auto decoded = engine.deserialize(encoded);
+    assert(decoded.has_value());
+    assert(engine.validate(*decoded));
+    assert(decoded->sequence == structured.sequence);
+    assert(decoded->modality == structured.modality);
+    assert(decoded->confidence == structured.confidence);
+    assert(decoded->metadata == structured.metadata);
+    assert(decoded->nodes.size() == structured.nodes.size());
+    assert(decoded->nodes[0].id == subject.id);
+    assert(decoded->nodes[0].attributes == subject.attributes);
+    assert(decoded->nodes[0].evidence.size() == 1);
+    assert(decoded->nodes[0].evidence[0].confidence == 0.91);
+    assert(decoded->nodes[1].attributes == object.attributes);
+    assert(decoded->relations.size() == 1);
+    assert(decoded->relations[0].subject_id == subject.id);
+    assert(decoded->relations[0].predicate == relation.predicate);
+    assert(decoded->relations[0].object_id == object.id);
+    assert(decoded->relations[0].confidence == relation.confidence);
+    assert(!engine.deserialize(encoded + "unexpected-trailing-data").has_value());
+
+    auto non_finite = structured;
+    non_finite.nodes.front().confidence = std::numeric_limits<double>::quiet_NaN();
+    assert(!engine.validate(non_finite));
+    assert(engine.serialize(non_finite).empty());
 
     return 0;
 }
