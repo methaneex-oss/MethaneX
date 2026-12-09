@@ -393,10 +393,24 @@ AttentionPolicy Brain::attention_policy() const {
 double Brain::learn(const Evidence& evidence) { std::unique_lock lock(mutex_); if (evidence.key.empty()) return 0.0; const double reliability = std::clamp(evidence.reliability, 0.0, 1.0); Event event{0, now_ns(), evidence.source, "learning", {{evidence.key, evidence.value}, {"reliability", reliability}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return 0.0; ++state_.events_seen; state_.cycle = event.sequence; replay(event); sync_self_state(); if (const auto* metric = knowledge_.source_metric(evidence.source)) return metric->reliability; return reliability; }
 std::optional<PerceptualRepresentation> Brain::latest_perception() const {
     const auto observations = memory_.by_kind("observation");
+    RepresentationEngine codec;
     for (auto event = observations.rbegin(); event != observations.rend(); ++event) {
         const auto* encoded = string_value(event->data, "__perception_v1");
         if (encoded == nullptr) continue;
-        return RepresentationEngine{}.deserialize(*encoded);
+        auto representation = codec.deserialize(*encoded);
+        if (!representation.has_value()) return std::nullopt;
+        Event raw = codec.cognitive_view(*event);
+        for (auto field = raw.data.begin(); field != raw.data.end();) {
+            if (field->first.rfind("percept.node.", 0) == 0) {
+                field = raw.data.erase(field);
+            } else {
+                ++field;
+            }
+        }
+        const auto reconstructed = codec.materialize(std::move(raw), *representation);
+        if (!reconstructed.has_value() ||
+            reconstructed->persisted_event.data != event->data) return std::nullopt;
+        return representation;
     }
     return std::nullopt;
 }
