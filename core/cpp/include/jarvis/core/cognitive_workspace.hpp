@@ -20,7 +20,6 @@ namespace jarvis::core {
 struct CognitiveWorkspace {
     std::uint64_t cycle{0};
     std::optional<Observation> observation;
-    std::optional<PerceptualRepresentation> perception;
     std::vector<MemoryRecord> memories;
     std::vector<Belief> beliefs;
     std::vector<CausalLink> causal_links;
@@ -35,6 +34,7 @@ struct CognitiveWorkspace {
     std::optional<Intent> intent;
     std::optional<StrategyContext> strategy;
     Reflection reflection;
+    std::optional<PerceptualRepresentation> perception;
 };
 
 class CognitiveWorkspaceStore {
