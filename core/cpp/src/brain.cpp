@@ -232,36 +232,52 @@ void Brain::replay(const Event& event, const Event* previous_event) {
     const double reliability = event.kind == "learning"
         ? std::clamp(double_value(event.data, "reliability", 0.5), 0.0, 1.0)
         : std::clamp(double_value(event.data, "__perception_confidence", 0.7), 0.0, 1.0);
+    std::optional<PerceptualRepresentation> perceived_representation;
+    std::unordered_map<std::string, double> attribute_confidences;
+    if (event.kind == "observation") {
+        if (const auto* encoded = string_value(event.data, "__perception_v1")) {
+            perceived_representation = RepresentationEngine{}.deserialize(*encoded);
+            if (perceived_representation.has_value()) {
+                attribute_confidences =
+                    RepresentationEngine{}.attribute_confidences(*perceived_representation);
+            }
+        }
+    }
     if (event.kind == "learning") for (const auto& [key, value] : event.data) if (key != "reliability") { knowledge_.assimilate(Evidence{event.source, key, value, reliability}); break; }
     std::vector<Belief> before; before.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) before.push_back(belief);
     for (const auto& [key, value] : event.data) {
         if ((event.kind == "learning" && key == "reliability") ||
             key == "__perception_v1" || key == "__perception_confidence") continue;
+        double field_reliability = reliability;
+        if (const auto confidence = attribute_confidences.find(key);
+            confidence != attribute_confidences.end()) {
+            field_reliability = std::min(
+                reliability, std::clamp(confidence->second, 0.0, 1.0));
+        }
         const auto it = beliefs_.find(key);
-        if (it == beliefs_.end()) beliefs_.emplace(key, Belief{key, value, reliability, 1, event.sequence});
+        if (it == beliefs_.end()) beliefs_.emplace(
+            key, Belief{key, value, field_reliability, 1, event.sequence});
         else {
             const bool same = it->second.value == value;
             it->second.value = value;
             it->second.confidence = same
-                ? std::min(0.999, it->second.confidence + (1.0 - it->second.confidence) * reliability)
-                : std::max(0.05, it->second.confidence * (1.0 - reliability));
+                ? std::min(0.999, it->second.confidence +
+                    (1.0 - it->second.confidence) * field_reliability)
+                : std::max(0.05, it->second.confidence * (1.0 - field_reliability));
             ++it->second.observations;
             it->second.updated_sequence = event.sequence;
         }
-        world_.observe(Fact{event.source, key, value, reliability, 1});
+        world_.observe(Fact{event.source, key, value, field_reliability, 1});
     }
     const auto* subject = string_value(event.data, "subject");
     const auto* predicate = string_value(event.data, "predicate");
     const auto* object = string_value(event.data, "object");
     if (subject != nullptr && predicate != nullptr && object != nullptr)
         world_.relate(Relation{*subject, *predicate, *object, reliability, event.sequence, false});
-    if (const auto* encoded = string_value(event.data, "__perception_v1")) {
-        const auto representation = RepresentationEngine{}.deserialize(*encoded);
-        if (representation.has_value()) {
-            for (const auto& relation : representation->relations) {
-                world_.relate(Relation{relation.subject_id, relation.predicate,
-                    relation.object_id, relation.confidence, event.sequence, false});
-            }
+    if (perceived_representation.has_value()) {
+        for (const auto& relation : perceived_representation->relations) {
+            world_.relate(Relation{relation.subject_id, relation.predicate,
+                relation.object_id, relation.confidence, event.sequence, false});
         }
     }
     std::vector<Belief> after; after.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) after.push_back(belief); causal_.observe_transition(before, after); association_.observe(before, after, event.sequence);
