@@ -20,7 +20,6 @@ namespace jarvis::core {
 struct CognitiveEnvironment {
     std::function<void()> reset;
     std::function<Event()> observe;
-    std::function<PerceptionInput()> perceive;
     std::function<std::vector<CandidateAction>()> available_actions;
     // Capability input is prepared by the environment adapter; capability
     // discovery, eligibility, action construction and ranking are Brain-owned.
@@ -31,6 +30,7 @@ struct CognitiveEnvironment {
     // Measured reward for the transition, constrained to [-1,1].
     std::function<double(const Event&, const ActionExecutionResult&, const Event&)> reward;
     std::function<bool()> terminal;
+    std::function<PerceptionInput()> perceive;
 };
 
 struct CognitiveAgentConfig {
@@ -43,17 +43,15 @@ struct CognitiveAgentConfig {
     ActionConstraints action_constraints{};
     ActionAuthorizationContext authorization{};
     std::shared_ptr<CapabilityRegistry> capability_registry;
-    std::shared_ptr<const PerceptionPipeline> perception_pipeline;
     CapabilityConstraints capability_constraints{};
     // Disable all outcome/reward reinforcement during held-out evaluation.
     bool learn_from_outcomes{true};
+    std::shared_ptr<const PerceptionPipeline> perception_pipeline;
 };
 
 struct CognitiveAgentStepResult {
     Event observation;
     std::optional<Event> next_observation;
-    std::optional<PerceptualRepresentation> perception;
-    std::optional<PerceptualRepresentation> next_perception;
     CognitiveCycleResult cognition;
     std::optional<ActionExecutionResult> execution;
     std::optional<CapabilityExecutionResult> capability_execution;
@@ -63,6 +61,8 @@ struct CognitiveAgentStepResult {
     bool action_outcome_updated{false};
     bool attention_updated{false};
     bool terminal{false};
+    std::optional<PerceptualRepresentation> perception;
+    std::optional<PerceptualRepresentation> next_perception;
 };
 
 struct CognitiveAgentEpisodeResult {
