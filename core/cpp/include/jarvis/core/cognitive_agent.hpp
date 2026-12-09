@@ -20,6 +20,7 @@ namespace jarvis::core {
 struct CognitiveEnvironment {
     std::function<void()> reset;
     std::function<Event()> observe;
+    std::function<PerceptionInput()> perceive;
     std::function<std::vector<CandidateAction>()> available_actions;
     // Capability input is prepared by the environment adapter; capability
     // discovery, eligibility, action construction and ranking are Brain-owned.
@@ -42,6 +43,7 @@ struct CognitiveAgentConfig {
     ActionConstraints action_constraints{};
     ActionAuthorizationContext authorization{};
     std::shared_ptr<CapabilityRegistry> capability_registry;
+    std::shared_ptr<const PerceptionPipeline> perception_pipeline;
     CapabilityConstraints capability_constraints{};
     // Disable all outcome/reward reinforcement during held-out evaluation.
     bool learn_from_outcomes{true};
@@ -50,6 +52,8 @@ struct CognitiveAgentConfig {
 struct CognitiveAgentStepResult {
     Event observation;
     std::optional<Event> next_observation;
+    std::optional<PerceptualRepresentation> perception;
+    std::optional<PerceptualRepresentation> next_perception;
     CognitiveCycleResult cognition;
     std::optional<ActionExecutionResult> execution;
     std::optional<CapabilityExecutionResult> capability_execution;
@@ -96,6 +100,7 @@ private:
     CognitiveAgentConfig config_;
     CognitiveCycle cycle_;
     std::optional<Observation> pending_observation_;
+    std::optional<PerceptualRepresentation> pending_perception_;
 };
 
 // Owns an isolated checkpoint fork and runs evaluation episodes exclusively
