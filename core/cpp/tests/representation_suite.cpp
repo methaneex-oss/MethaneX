@@ -1,6 +1,7 @@
 #include "jarvis/core/representation.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <limits>
 
 using namespace jarvis::core;
