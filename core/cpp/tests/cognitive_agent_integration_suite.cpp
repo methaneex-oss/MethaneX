@@ -275,12 +275,23 @@ int main() {
         assert(second.novelty == 0.0);
         assert(stale_writer.attention().novelty == 0.0);
         assert(stale_writer.memory().size() == 2);
+
+        // A non-observation event written by the first instance becomes the
+        // immediate predecessor for the stale instance's next observation.
+        assert(first_writer.record_action_outcome("shared-action", 0.5));
+        const auto third = stale_writer.observe(Event{
+            0, 3, "shared-sensor", "observation",
+            {{"temperature", 20.0}, {"mode", std::string("eco")}}});
+        assert(third.event.sequence == 4);
+        assert(third.novelty == 1.0);
+        assert(stale_writer.attention().novelty == 1.0);
+        assert(stale_writer.memory().size() == 4);
     }
     {
         Brain recovered(shared_journal);
-        assert(recovered.memory().size() == 2);
-        assert(recovered.state().novelty == 0.0);
-        assert(recovered.attention().novelty == 0.0);
+        assert(recovered.memory().size() == 4);
+        assert(recovered.state().novelty == 1.0);
+        assert(recovered.attention().novelty == 1.0);
         assert(recovered.self_test().healthy());
     }
     std::filesystem::remove(shared_journal, ec);
