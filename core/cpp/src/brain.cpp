@@ -1,5 +1,6 @@
 // Cognitive core: persistent state, reasoning, adaptation, recovery and evolution.
 #include "jarvis/core/brain.hpp"
+#include "jarvis/core/representation.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -254,6 +255,15 @@ void Brain::replay(const Event& event, const Event* previous_event) {
     const auto* object = string_value(event.data, "object");
     if (subject != nullptr && predicate != nullptr && object != nullptr)
         world_.relate(Relation{*subject, *predicate, *object, reliability, event.sequence, false});
+    if (const auto* encoded = string_value(event.data, "__perception_v1")) {
+        const auto representation = RepresentationEngine{}.deserialize(*encoded);
+        if (representation.has_value()) {
+            for (const auto& relation : representation->relations) {
+                world_.relate(Relation{relation.subject_id, relation.predicate,
+                    relation.object_id, relation.confidence, event.sequence, false});
+            }
+        }
+    }
     std::vector<Belief> after; after.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) after.push_back(belief); causal_.observe_transition(before, after); association_.observe(before, after, event.sequence);
     if (event.kind == "observation") {
         Event cognitive_event = event;
