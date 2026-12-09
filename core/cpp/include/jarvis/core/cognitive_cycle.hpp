@@ -60,6 +60,7 @@ struct CognitiveCycleContext {
     std::vector<CognitiveActionValueEvidence> action_value_evidence;
     Reflection reflection;
     std::optional<PerceptualRepresentation> perception;
+    std::vector<AttentionContext> attended_features;
 };
 
 struct CognitiveCycleResult {
