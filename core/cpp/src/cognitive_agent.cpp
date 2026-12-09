@@ -95,6 +95,13 @@ PerceivedObservation make_perceived_observation(
         std::move(persisted_event), std::move(cognitive_event), std::move(representation)};
 }
 
+void advance_perception_sequence(std::uint64_t& next_sequence,
+                                 std::uint64_t used_sequence) noexcept {
+    if (next_sequence == 0 || used_sequence < next_sequence) return;
+    next_sequence = used_sequence == std::numeric_limits<std::uint64_t>::max()
+        ? 0 : used_sequence + 1;
+}
+
 Event cognitive_view(Event event) {
     event.data.erase("__perception_v1");
     event.data.erase("__perception_confidence");
@@ -156,6 +163,8 @@ CognitiveAgentStepResult CognitiveAgent::step() {
             auto perceived = make_perceived_observation(
                 *config_.perception_pipeline, environment_.perceive(),
                 next_perception_sequence_++);
+            advance_perception_sequence(next_perception_sequence_,
+                                        perceived.representation.sequence);
             auto recorded = brain_.observe(std::move(perceived.persisted_event));
             if (recorded.event.sequence == 0) {
                 throw std::runtime_error("perceived_observation_persistence_failed");
@@ -309,6 +318,8 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                         auto perceived_after = make_perceived_observation(
                             *config_.perception_pipeline, environment_.perceive(),
                             next_perception_sequence_++);
+                        advance_perception_sequence(next_perception_sequence_,
+                                                    perceived_after.representation.sequence);
                         after = std::move(perceived_after.cognitive_event);
                         unjournaled_after_action = std::move(perceived_after.persisted_event);
                         unjournaled_after_perception = std::move(perceived_after.representation);
