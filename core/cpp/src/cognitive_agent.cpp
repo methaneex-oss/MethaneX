@@ -39,7 +39,8 @@ PerceivedObservation make_perceived_observation(
     const PerceptionPipeline& pipeline, const PerceptionInput& input,
     std::uint64_t fallback_sequence) {
     for (const auto& [key, _] : input.payload) {
-        if (key == "__perception_v1" || key == "__perception_confidence") {
+        if (key == "__perception_v1" || key == "__perception_confidence" ||
+            key.rfind("percept.node.", 0) == 0) {
             throw std::runtime_error("perception_input_uses_reserved_metadata_key");
         }
     }
@@ -64,7 +65,14 @@ PerceivedObservation make_perceived_observation(
 
     Event cognitive_event{0, input.timestamp_ns, input.source, "observation", input.payload};
     std::unordered_map<std::string, std::size_t> label_counts;
-    for (const auto& node : representation.nodes) ++label_counts[node.label];
+    for (const auto& node : representation.nodes) {
+        if (node.label == "__perception_v1" ||
+            node.label == "__perception_confidence" ||
+            node.label.rfind("percept.node.", 0) == 0) {
+            throw std::runtime_error("perception_provider_uses_reserved_semantic_label");
+        }
+        ++label_counts[node.label];
+    }
 
     for (const auto& node : representation.nodes) {
         const auto prefix = "percept.node." + encode_component(node.id);
