@@ -250,6 +250,42 @@ int main() {
 
     std::filesystem::remove(persistence_journal, ec);
     std::filesystem::remove(std::filesystem::path(persistence_journal.string() + ".meta"), ec);
+
+    // Both Brain instances are constructed before either writes. The second
+    // append must derive novelty from the event that the first instance added
+    // after the second instance's in-memory snapshot became stale.
+    const auto shared_journal = std::filesystem::temp_directory_path() /
+                               "jarvis_cross_instance_observation_novelty.bin";
+    std::filesystem::remove(shared_journal, ec);
+    ec.clear();
+    std::filesystem::remove(shared_journal.string() + ".meta", ec);
+    {
+        Brain first_writer(shared_journal);
+        Brain stale_writer(shared_journal);
+        const auto first = first_writer.observe(Event{
+            0, 1, "shared-sensor", "observation",
+            {{"temperature", 20.0}, {"mode", std::string("eco")}}});
+        assert(first.event.sequence == 1);
+        assert(first.novelty == 1.0);
+
+        const auto second = stale_writer.observe(Event{
+            0, 2, "shared-sensor", "observation",
+            {{"temperature", 20.0}, {"mode", std::string("eco")}}});
+        assert(second.event.sequence == 2);
+        assert(second.novelty == 0.0);
+        assert(stale_writer.attention().novelty == 0.0);
+        assert(stale_writer.memory().size() == 2);
+    }
+    {
+        Brain recovered(shared_journal);
+        assert(recovered.memory().size() == 2);
+        assert(recovered.state().novelty == 0.0);
+        assert(recovered.attention().novelty == 0.0);
+        assert(recovered.self_test().healthy());
+    }
+    std::filesystem::remove(shared_journal, ec);
+    ec.clear();
+    std::filesystem::remove(shared_journal.string() + ".meta", ec);
     std::filesystem::remove(journal, ec);
     std::filesystem::remove(std::filesystem::path(journal.string() + ".meta"), ec);
     return 0;
