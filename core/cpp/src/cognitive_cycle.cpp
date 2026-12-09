@@ -96,7 +96,17 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     }
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
-    result.context.memories = brain_.memory().recall_ranked(cognitive_observation.data, input.memory_limit);
+    result.context.attended_features = brain_.attention_focus(input.memory_limit);
+    Attributes attended_query;
+    for (const auto& feature : result.context.attended_features) {
+        const auto observed = cognitive_observation.data.find(feature.key);
+        if (observed != cognitive_observation.data.end()) {
+            attended_query.insert_or_assign(feature.key, observed->second);
+        }
+    }
+    if (attended_query.empty()) attended_query = cognitive_observation.data;
+    result.context.memories = brain_.memory().recall_ranked(
+        attended_query, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
     if (input.planning_horizon == 0) {
         result.status = CognitiveCycleStatus::no_action;
