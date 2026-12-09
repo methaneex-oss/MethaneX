@@ -5,6 +5,7 @@
 #include <functional>
 #include <iomanip>
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -49,6 +50,7 @@ void write_scalar(std::ostream& out, const Scalar& value) {
         } else if constexpr (std::is_same_v<T, double>) {
             out << "d " << std::quoted([&] {
                 std::ostringstream value_stream;
+                value_stream.imbue(std::locale::classic());
                 value_stream << std::setprecision(std::numeric_limits<double>::max_digits10) << item;
                 return value_stream.str();
             }()) << '\n';
@@ -216,6 +218,7 @@ std::string RepresentationEngine::serialize(
     const PerceptualRepresentation& representation) const {
     if (!validate(representation)) return {};
     std::ostringstream out;
+    out.imbue(std::locale::classic());
     out << kRepresentationMagic << '\n'
         << representation.sequence << ' '
         << static_cast<unsigned>(representation.modality) << ' '
@@ -260,6 +263,7 @@ std::optional<PerceptualRepresentation> RepresentationEngine::deserialize(
     if (encoded.size() > kMaximumEncodedBytes) return std::nullopt;
     try {
         std::istringstream in(encoded);
+        in.imbue(std::locale::classic());
         std::string magic;
         PerceptualRepresentation result;
         unsigned modality{};
