@@ -49,6 +49,22 @@ int main() {
         const auto size_before_invalid = brain.memory().size();
         assert(!brain.record_action_outcome(
             "bounded-action", std::numeric_limits<double>::quiet_NaN(), context));
+        const Attributes nan_context{{"load", std::numeric_limits<double>::quiet_NaN()}};
+        const Attributes infinite_context{{"load", std::numeric_limits<double>::infinity()}};
+        assert(!brain.record_action_outcome("bounded-action", 0.5, nan_context));
+        assert(!brain.record_action_outcome("bounded-action", 0.5, infinite_context));
+        assert(brain.memory().size() == size_before_invalid);
+
+        ContextualActionValueModel direct_model;
+        direct_model.observe("invalid-context", 0.5, nan_context);
+        assert(direct_model.observations("invalid-context") == 0);
+        const Attributes extreme_finite{{"load", 1.0e308}};
+        direct_model.observe("extreme-finite", 0.5, extreme_finite);
+        assert(direct_model.observations("extreme-finite") == 1);
+        const auto extreme_estimate =
+            direct_model.estimate("extreme-finite", extreme_finite, 0.0);
+        assert(extreme_estimate.value > 0.0);
+        assert(std::isfinite(extreme_estimate.value));
         assert(brain.memory().size() == size_before_invalid);
         global_mean = brain.action_outcome_bias("bounded-action");
     }

@@ -284,6 +284,13 @@ bool Brain::record_action_outcome(const std::string& action, double reward,
                                   const Attributes& context) {
     std::unique_lock lock(mutex_);
     if (action.empty() || !std::isfinite(reward) || reward < -1.0 || reward > 1.0) return false;
+    // Reject invalid numeric context before journaling it. A non-finite Scalar
+    // can otherwise create an event that cannot be replayed consistently.
+    for (const auto& [feature, value] : context) {
+        if (feature.empty()) continue;
+        const auto numeric = scalar_numeric_value(value);
+        if (numeric.has_value() && !std::isfinite(*numeric)) return false;
+    }
     const std::string key = "action_reward:" + action;
     const auto* metric = adaptation_.metric(key);
     const double predicted = metric != nullptr && metric->observations != 0
