@@ -68,10 +68,6 @@ PerceivedObservation make_perceived_observation(
 
     for (const auto& node : representation.nodes) {
         const auto prefix = "percept.node." + encode_component(node.id);
-        cognitive_event.data.insert_or_assign(prefix + ".label", node.label);
-        cognitive_event.data.insert_or_assign(prefix + ".kind",
-            static_cast<std::int64_t>(node.kind));
-        cognitive_event.data.insert_or_assign(prefix + ".confidence", node.confidence);
         for (const auto& [key, value] : node.attributes) {
             cognitive_event.data.insert_or_assign(
                 prefix + ".attribute." + encode_component(key), value);
