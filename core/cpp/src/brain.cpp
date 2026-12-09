@@ -294,6 +294,26 @@ void Brain::replay(const Event& event, const Event* previous_event) {
         for (const auto& [_, belief] : beliefs_)
             strongest = std::max(strongest, belief.confidence);
         attention_state_ = attention_model_.score(cognitive_event, novelty, strongest);
+        // Maintain attention over semantic features, not only over the event
+        // kind. Each feature receives its own novelty and belief-uncertainty
+        // signal so later recall can prioritize what mattered in this context.
+        for (const auto& [key, value] : cognitive_event.data) {
+            if (key == "__perception_v1" || key == "__perception_confidence") continue;
+            Event feature_event = cognitive_event;
+            feature_event.kind = key;
+            feature_event.data.clear();
+            feature_event.data.emplace(key, value);
+            const double feature_novelty = compute_novelty(feature_event, previous);
+            const auto belief = beliefs_.find(key);
+            const double feature_confidence = belief == beliefs_.end()
+                ? 0.0 : belief->second.confidence;
+            const auto feature_signal = attention_model_.score(
+                feature_event, feature_novelty, feature_confidence);
+            attention_focus_.ingest(feature_signal, event.sequence);
+            if (feature_signal.salience > attention_state_.salience) {
+                attention_state_ = feature_signal;
+            }
+        }
         attention_sequence_ = event.sequence;
         threat_state_ = threat_model_.assess(cognitive_event);
         state_.novelty = novelty;
@@ -564,6 +584,10 @@ Plan Brain::plan(const std::vector<CandidateAction>& actions, std::size_t horizo
 Plan Brain::plan(const std::vector<CandidateAction>& actions, std::size_t horizon, const PlanningContext& context) const { std::shared_lock lock(mutex_); return planner_.build(actions, horizon, context); }
 Reflection Brain::reflect() const { std::shared_lock lock(mutex_); std::vector<Belief> beliefs; beliefs.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) beliefs.push_back(belief); std::vector<Prediction> predictions; predictions.reserve(predictions_.size()); for (const auto& [_, prediction] : predictions_) predictions.push_back(prediction); return reflection_model_.evaluate(beliefs, predictions); }
 AttentionSignal Brain::attention() const { std::shared_lock lock(mutex_); return attention_state_; }
+std::vector<AttentionContext> Brain::attention_focus(std::size_t limit) const {
+    std::shared_lock lock(mutex_);
+    return attention_focus_.focus(limit);
+}
 ThreatAssessment Brain::threat() const { std::shared_lock lock(mutex_); return threat_state_; }
 std::vector<RecoveryPlan> Brain::recovery_options() const { std::shared_lock lock(mutex_); return resilience_.required_recovery(); }
 bool Brain::create_goal(Goal goal) { std::unique_lock lock(mutex_); if (goal.id.empty() || goal.description.empty()) return false; goal.priority = std::clamp(goal.priority, 0.0, 1.0); goal.progress = std::clamp(goal.progress, 0.0, 1.0); const std::uint64_t created_cycle = state_.cycle + 1; goal.created_cycle = created_cycle; Event event{0, now_ns(), "brain", "goal_create", {{"id", goal.id}, {"description", goal.description}, {"priority", goal.priority}, {"progress", goal.progress}, {"created_cycle", static_cast<std::int64_t>(goal.created_cycle)}, {"deadline_cycle", static_cast<std::int64_t>(goal.deadline_cycle)}, {"status", static_cast<std::int64_t>(goal.status)}, {"prerequisites", join_ids(goal.prerequisites)}, {"subgoals", join_ids(goal.subgoals)}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return false; goal.created_cycle = event.sequence; if (!goals_model_.create(std::move(goal))) return false; ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); return true; }
