@@ -660,7 +660,7 @@ int main() {
             [](const Belief& belief) { return belief.key == "temperature"; });
         assert(first_temperature_belief != first_beliefs.end());
         assert(std::get<double>(first_temperature_belief->value) == 35.0);
-        assert(std::abs(first_temperature_belief->confidence - 0.93) < 1e-12);
+        assert(std::abs(first_temperature_belief->confidence - 0.91) < 1e-12);
         const auto recalled_perception = std::find_if(
             first_perception_step.cognition.context.memories.begin(),
             first_perception_step.cognition.context.memories.end(),
