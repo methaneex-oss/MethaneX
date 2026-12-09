@@ -6,7 +6,7 @@
 namespace jarvis::core {
 
 bool Memory::copy_checkpoint_to(const std::filesystem::path& destination) const {
-    if (destination.empty()) return false;
+    if (!available() || destination.empty()) return false;
     std::shared_lock lock(mutex_);
 
     const auto source = std::filesystem::absolute(journal_path_).lexically_normal();
