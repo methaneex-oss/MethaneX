@@ -18,34 +18,9 @@ struct PerceivedObservation {
     PerceptualRepresentation representation;
 };
 
-std::string encode_component(const std::string& value) {
-    constexpr char hex[] = "0123456789ABCDEF";
-    std::string encoded;
-    encoded.reserve(value.size());
-    for (const unsigned char ch : value) {
-        const bool safe = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-                          (ch >= '0' && ch <= '9') || ch == '-' || ch == '_';
-        if (safe) {
-            encoded.push_back(static_cast<char>(ch));
-        } else {
-            encoded.push_back('%');
-            encoded.push_back(hex[(ch >> 4) & 0x0F]);
-            encoded.push_back(hex[ch & 0x0F]);
-        }
-    }
-    return encoded;
-}
-
 PerceivedObservation make_perceived_observation(
     const PerceptionPipeline& pipeline, const PerceptionInput& input,
     std::uint64_t fallback_sequence) {
-    for (const auto& [key, _] : input.payload) {
-        if (key == "__perception_v1" || key == "__perception_confidence" ||
-            key.rfind("percept.node.", 0) == 0) {
-            throw std::runtime_error("perception_input_uses_reserved_metadata_key");
-        }
-    }
-
     const auto sequence = input.sequence != 0 ? input.sequence : fallback_sequence;
     if (sequence == 0) throw std::runtime_error("perception_sequence_unavailable");
     PerceptionContext context{sequence, "cognitive-agent", input.payload};
@@ -60,39 +35,15 @@ PerceivedObservation make_perceived_observation(
     representation.metadata.try_emplace("input_kind", input.kind);
 
     RepresentationEngine codec;
-    const auto serialized = codec.serialize(representation);
-    if (serialized.empty()) throw std::runtime_error("perception_representation_serialization_failed");
-
-    Event cognitive_event{0, input.timestamp_ns, input.source, "observation", input.payload};
-    std::unordered_map<std::string, std::size_t> label_counts;
-    for (const auto& node : representation.nodes) {
-        if (node.label == "__perception_v1" ||
-            node.label == "__perception_confidence" ||
-            node.label.rfind("percept.node.", 0) == 0) {
-            throw std::runtime_error("perception_provider_uses_reserved_semantic_label");
-        }
-        ++label_counts[node.label];
+    Event raw_event{0, input.timestamp_ns, input.source, "observation", input.payload};
+    auto materialized = codec.materialize(std::move(raw_event), representation);
+    if (!materialized.has_value()) {
+        throw std::runtime_error("perception_representation_materialization_failed");
     }
-
-    for (const auto& node : representation.nodes) {
-        const auto prefix = "percept.node." + encode_component(node.id);
-        for (const auto& [key, value] : node.attributes) {
-            cognitive_event.data.insert_or_assign(
-                prefix + ".attribute." + encode_component(key), value);
-        }
-        if (label_counts[node.label] == 1) {
-            const auto value = node.attributes.find("value");
-            if (value != node.attributes.end()) {
-                cognitive_event.data.insert_or_assign(node.label, value->second);
-            }
-        }
-    }
-
-    Event persisted_event = cognitive_event;
-    persisted_event.data.insert_or_assign("__perception_v1", serialized);
-    persisted_event.data.insert_or_assign("__perception_confidence", representation.confidence);
     return PerceivedObservation{
-        std::move(persisted_event), std::move(cognitive_event), std::move(representation)};
+        std::move(materialized->persisted_event),
+        std::move(materialized->cognitive_event),
+        std::move(representation)};
 }
 
 void advance_perception_sequence(std::uint64_t& next_sequence,
@@ -103,9 +54,7 @@ void advance_perception_sequence(std::uint64_t& next_sequence,
 }
 
 Event cognitive_view(Event event) {
-    event.data.erase("__perception_v1");
-    event.data.erase("__perception_confidence");
-    return event;
+    return RepresentationEngine{}.cognitive_view(std::move(event));
 }
 
 } // namespace
