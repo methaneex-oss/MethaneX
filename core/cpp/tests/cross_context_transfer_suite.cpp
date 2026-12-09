@@ -206,8 +206,13 @@ int main() {
     const Attributes turbo_context{{"load", 0.80}, {"mode", std::string("turbo")}};
     const Attributes eco_probe{{"load", 0.25}, {"mode", std::string("eco")}};
     const Attributes turbo_probe{{"load", 0.75}, {"mode", std::string("turbo")}};
+    const Attributes partial_probe{{"load", 0.25}};
+    const Attributes category_mismatch_probe{{"load", 0.20}, {"mode", std::string("unknown")}};
     const Attributes unseen_probe{{"humidity", 0.90}, {"region", std::string("unseen")}};
     ContextualActionValueEstimate eco_before_restart;
+    ContextualActionValueEstimate partial_before_restart;
+    ContextualActionValueEstimate category_mismatch_before_restart;
+    ContextualActionValueEstimate global_before_restart;
     ContextualActionValueEstimate turbo_before_restart;
     ContextualActionValueEstimate unseen_before_restart;
     {
@@ -218,7 +223,11 @@ int main() {
         }
         eco_before_restart = conditioned.action_value_estimate("adapt_power", eco_probe);
         turbo_before_restart = conditioned.action_value_estimate("adapt_power", turbo_probe);
+        partial_before_restart = conditioned.action_value_estimate("adapt_power", partial_probe);
+        category_mismatch_before_restart =
+            conditioned.action_value_estimate("adapt_power", category_mismatch_probe);
         unseen_before_restart = conditioned.action_value_estimate("adapt_power", unseen_probe);
+        global_before_restart = conditioned.action_value_estimate("adapt_power", Attributes{});
         // observations counts every non-zero kernel contribution, including
         // weak cross-context samples; effective_support carries their weight.
         assert(eco_before_restart.observations == 12);
@@ -227,6 +236,15 @@ int main() {
         assert(turbo_before_restart.value < -0.45);
         assert(eco_before_restart.confidence > 0.65);
         assert(turbo_before_restart.confidence > 0.65);
+        // Partial and categorical-mismatch contexts receive only weak evidence.
+        assert(partial_before_restart.value > 0.0 && partial_before_restart.value < 0.20);
+        assert(partial_before_restart.confidence < 0.20);
+        assert(category_mismatch_before_restart.value > 0.0 &&
+               category_mismatch_before_restart.value < 0.20);
+        assert(category_mismatch_before_restart.confidence < 0.20);
+        // Context-free callers retain the global estimate; balanced contradictory
+        // evidence for this action should leave that prior near neutral.
+        assert(std::abs(global_before_restart.value) < 1e-12);
         // No overlapping feature keys means no evidence transfer. The
         // context-conditioned estimate shrinks to neutral, not global reward.
         assert(unseen_before_restart.observations == 0);
@@ -237,7 +255,15 @@ int main() {
         Brain recovered(conditioned_path);
         const auto eco_after_restart = recovered.action_value_estimate("adapt_power", eco_probe);
         const auto turbo_after_restart = recovered.action_value_estimate("adapt_power", turbo_probe);
+        const auto partial_after_restart = recovered.action_value_estimate("adapt_power", partial_probe);
+        const auto category_mismatch_after_restart =
+            recovered.action_value_estimate("adapt_power", category_mismatch_probe);
         const auto unseen_after_restart = recovered.action_value_estimate("adapt_power", unseen_probe);
+        const auto global_after_restart = recovered.action_value_estimate("adapt_power", Attributes{});
+        assert(std::abs(partial_after_restart.value - partial_before_restart.value) < 1e-12);
+        assert(std::abs(category_mismatch_after_restart.value -
+                        category_mismatch_before_restart.value) < 1e-12);
+        assert(std::abs(global_after_restart.value - global_before_restart.value) < 1e-12);
         assert(std::abs(eco_after_restart.value - eco_before_restart.value) < 1e-12);
         assert(std::abs(turbo_after_restart.value - turbo_before_restart.value) < 1e-12);
         assert(std::abs(unseen_after_restart.value - unseen_before_restart.value) < 1e-12);
