@@ -45,8 +45,7 @@ PerceivedObservation make_perceived_observation(
         }
     }
 
-    const auto sequence = input.sequence != 0 ? input.sequence
-        : (input.timestamp_ns != 0 ? input.timestamp_ns : fallback_sequence);
+    const auto sequence = input.sequence != 0 ? input.sequence : fallback_sequence;
     if (sequence == 0) throw std::runtime_error("perception_sequence_unavailable");
     PerceptionContext context{sequence, "cognitive-agent", input.payload};
     auto representation = pipeline.process(input, context);
