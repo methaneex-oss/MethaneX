@@ -60,7 +60,25 @@ bool same_snapshot(BrainSnapshot left, BrainSnapshot right) {
         !(sa.health == sb.health) || sa.workload != sb.workload ||
         sa.uncertainty != sb.uncertainty || sa.active_goals != sb.active_goals ||
         sa.resource_pressure != sb.resource_pressure) {
-        std::cerr << "snapshot mismatch: SelfState cycle/events/activity/workload/uncertainty/goals/resources\\n";
+        std::cerr << "snapshot mismatch: SelfState\\n"
+                  << "cycle/events: " << sa.cycle << "/" << sa.events_seen
+                  << " vs " << sb.cycle << "/" << sb.events_seen
+                  << "\\nactivity: " << sa.activity << " vs " << sb.activity
+                  << "\\nhealth: " << sa.health.overall << "," << sa.health.memory << ","
+                  << sa.health.reasoning << "," << sa.health.execution << " vs "
+                  << sb.health.overall << "," << sb.health.memory << ","
+                  << sb.health.reasoning << "," << sb.health.execution
+                  << "\\nworkload/uncertainty: " << sa.workload << "/" << sa.uncertainty
+                  << " vs " << sb.workload << "/" << sb.uncertainty
+                  << "\\nactive goals: " << sa.active_goals.size() << " vs "
+                  << sb.active_goals.size()
+                  << "\\nresource pressure entries: " << sa.resource_pressure.size()
+                  << " vs " << sb.resource_pressure.size() << "\\n";
+        for (const auto& [key, value] : sa.resource_pressure) {
+            const auto found = sb.resource_pressure.find(key);
+            std::cerr << "  " << key << ": " << value << " vs "
+                      << (found == sb.resource_pressure.end() ? -1.0 : found->second) << "\\n";
+        }
         return false;
     }
 
