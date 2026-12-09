@@ -5,6 +5,7 @@
 #include "event.hpp"
 #include "intent.hpp"
 #include "memory.hpp"
+#include "perception_pipeline.hpp"
 #include "reasoning.hpp"
 #include "reflection.hpp"
 #include "strategy.hpp"
@@ -19,6 +20,7 @@ namespace jarvis::core {
 struct CognitiveWorkspace {
     std::uint64_t cycle{0};
     std::optional<Observation> observation;
+    std::optional<PerceptualRepresentation> perception;
     std::vector<MemoryRecord> memories;
     std::vector<Belief> beliefs;
     std::vector<CausalLink> causal_links;
