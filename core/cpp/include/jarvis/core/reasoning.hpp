@@ -29,6 +29,7 @@ struct ReasoningResult {
     std::string explanation;
     std::vector<Belief> conclusions;
     std::vector<EpisodicReasoningEvidence> episodic_evidence;
+    std::vector<Belief> background_beliefs;
     double episodic_support{0.0};
     double episodic_conflict{0.0};
 };
@@ -42,6 +43,8 @@ struct ReasoningProblem {
     std::vector<MemoryRecord> episodic_memories;
     Attributes current_context;
     std::uint64_t current_sequence{0};
+    Attributes observed_context;
+    std::uint64_t working_memory_floor{0};
 };
 
 class ReasoningEngine {
