@@ -152,21 +152,38 @@ int main() {
         // The first instance is stale now too and must allocate 3, not 2.
         assert(first_owner.append(third) == 3);
         assert(first_owner.promote(1, MemoryTier::Semantic, 0.9, 0.95));
+        // A stale instance must refresh metadata even when the journal has not
+        // changed since its last append; new experience should use the learned
+        // tier evidence persisted by the other instance.
+        Event fourth{0, 13, "ownership-test", "action_outcome",
+                     {{"action", std::string("fourth")}, {"reward", 0.75}}};
+        assert(stale_owner.append(fourth) == 4);
+        const auto refreshed_semantic = stale_owner.salient(8, MemoryTier::Semantic);
+        assert(refreshed_semantic.size() == 2);
+        assert(refreshed_semantic[0].event.sequence == 4 ||
+               refreshed_semantic[1].event.sequence == 4);
         // A stale metadata snapshot must not erase the first owner's promotion.
         assert(stale_owner.promote(2, MemoryTier::Procedural, 0.8, 0.85));
     }
     {
         Memory reopened(32, ownership_journal);
         const auto events = reopened.all();
-        assert(events.size() == 3);
+        assert(events.size() == 4);
         assert(events[0].sequence == 1);
         assert(events[1].sequence == 2);
         assert(events[2].sequence == 3);
-        assert(reopened.next_sequence() == 4);
+        assert(events[3].sequence == 4);
+        assert(reopened.next_sequence() == 5);
         const auto semantic = reopened.salient(4, MemoryTier::Semantic);
         const auto procedural = reopened.salient(4, MemoryTier::Procedural);
+        // Explicit feedback survives reopen. The new event's tier is an
+        // inference from that persisted model (queried through tier_of), not
+        // a persisted promotion of the event itself.
         assert(semantic.size() == 1 && semantic.front().event.sequence == 1);
         assert(procedural.size() == 1 && procedural.front().event.sequence == 2);
+        const Event fourth{0, 13, "ownership-test", "action_outcome",
+                           {{"action", std::string("fourth")}, {"reward", 0.75}}};
+        assert(reopened.tier_of(fourth) == MemoryTier::Semantic);
     }
     std::filesystem::remove(ownership_journal, ignored);
     ignored.clear();
