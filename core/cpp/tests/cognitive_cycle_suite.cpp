@@ -102,6 +102,7 @@ int main() {
     const auto attention_journal = std::filesystem::temp_directory_path() /
                                    "jarvis_cognitive_cycle_attention.bin";
     std::filesystem::remove(attention_journal, ec);
+    double reinforced_attention_priority = 0.0;
     {
         Brain attention_brain(attention_journal);
         Goal attention_goal;
@@ -140,12 +141,20 @@ int main() {
             assert(urgency != memory.event.data.end());
             assert(std::get<bool>(urgency->second));
         }
+        const auto focus_before_feedback = attention_brain.attention_focus(3);
+        assert(attention_brain.feedback_attention(
+            attention_result.context.observation.event.sequence, 0.8));
+        const auto focus_after_feedback = attention_brain.attention_focus(3);
+        assert(focus_after_feedback.front().key == "urgency");
+        assert(focus_after_feedback.front().priority >= focus_before_feedback.front().priority);
+        reinforced_attention_priority = focus_after_feedback.front().priority;
     }
     {
         Brain restored_attention_brain(attention_journal);
         const auto restored_focus = restored_attention_brain.attention_focus(3);
         assert(!restored_focus.empty());
         assert(restored_focus.front().key == "urgency");
+        assert(restored_focus.front().priority >= reinforced_attention_priority);
     }
     std::filesystem::remove(attention_journal, ec);
     std::filesystem::remove(
