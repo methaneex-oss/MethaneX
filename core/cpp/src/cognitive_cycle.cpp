@@ -118,6 +118,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     problem.episodic_memories = result.context.memories;
     problem.current_context = cognitive_observation.data;
     problem.observed_context = cognitive_observation.data;
+    problem.has_observation_context = true;
     problem.current_sequence = result.context.observation.event.sequence;
     problem.working_memory_floor = working_memory_floor;
     result.context.reasoning = ReasoningEngine{}.solve(problem);
