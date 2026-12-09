@@ -132,14 +132,11 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     const double goal_priority = std::clamp(selected->priority, 0.0, 1.0);
     const double goal_progress = std::clamp(selected->progress, 0.0, 1.0);
     const double threat = std::clamp(brain_.threat().score, 0.0, 1.0);
-    // Do not let the planner treat expected values as fully trustworthy when the
-    // current causal model has weak predictive support.
-    // Absence of supported predictions is uncertainty, not certainty.
-    // Carry the weakest of the self-model and model/reasoning support into
-    // planning so low-confidence inference cannot be treated as a firm premise.
+    // Preserve the established self-state uncertainty calibration while
+    // allowing model and reasoning support to temper its effect on planning.
     const double uncertainty = std::clamp(
-        std::max(self_state.uncertainty,
-                 1.0 - result.context.prediction_confidence), 0.0, 1.0);
+        self_state.uncertainty * (1.0 - result.context.prediction_confidence),
+        0.0, 1.0);
     const double deadline_pressure = std::clamp(
         std::max(input.deadline_pressure, result.context.strategy.planning.deadline_pressure),
         0.0, 1.0);
