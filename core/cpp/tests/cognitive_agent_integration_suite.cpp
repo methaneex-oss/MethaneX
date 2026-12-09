@@ -628,6 +628,12 @@ int main() {
         };
         first_environment.execute = [](const CandidateAction&) { return true; };
         first_environment.verify = [](const CandidateAction&) { return true; };
+        first_environment.reward = [](const Event&, const CandidateAction&, const Event& after) {
+            const auto temperature = after.data.find("temperature");
+            if (temperature == after.data.end()) return 0.0;
+            const auto* value = std::get_if<double>(&temperature->second);
+            return value != nullptr && *value > 30.0 ? 1.0 : 0.0;
+        };
 
         CognitiveAgentConfig perception_config;
         perception_config.goal_id = perception_goal.id;
@@ -643,6 +649,9 @@ int main() {
         assert(first_perception_step.execution.has_value());
         assert(first_perception_step.execution->executed);
         assert(first_perception_step.execution->verified);
+        assert(first_perception_step.reward_measured);
+        assert(first_perception_step.reward == 1.0);
+        assert(first_perception_step.action_outcome_updated);
         assert(first_perception_step.observation.data.contains("temperature"));
         assert(std::get<double>(first_perception_step.observation.data.at("temperature")) == 35.0);
         const auto first_beliefs = perception_brain.beliefs();
