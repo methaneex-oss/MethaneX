@@ -141,6 +141,12 @@ int main() {
             assert(std::get<bool>(urgency->second));
         }
     }
+    {
+        Brain restored_attention_brain(attention_journal);
+        const auto restored_focus = restored_attention_brain.attention_focus(3);
+        assert(!restored_focus.empty());
+        assert(restored_focus.front().key == "urgency");
+    }
     std::filesystem::remove(attention_journal, ec);
     std::filesystem::remove(
         std::filesystem::path(attention_journal.string() + ".meta"), ec);
