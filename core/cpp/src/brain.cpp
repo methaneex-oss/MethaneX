@@ -328,6 +328,7 @@ void Brain::replay(const Event& event) {
         for (const auto& [_, belief] : beliefs_)
             strongest = std::max(strongest, belief.confidence);
         attention_state_ = attention_model_.score(cognitive_event, novelty, strongest);
+        bool has_feature_signal = false;
         // Maintain attention over semantic features, not only over the event
         // kind. Each feature receives its own novelty and belief-uncertainty
         // signal so later recall can prioritize what mattered in this context.
@@ -344,8 +345,10 @@ void Brain::replay(const Event& event) {
             const auto feature_signal = attention_model_.score(
                 feature_event, feature_novelty, feature_confidence);
             attention_focus_.ingest(feature_signal, event.sequence);
-            if (feature_signal.salience >= attention_state_.salience) {
+            if (!has_feature_signal ||
+                feature_signal.salience > attention_state_.salience) {
                 attention_state_ = feature_signal;
+                has_feature_signal = true;
             }
         }
         attention_sequence_ = event.sequence;
