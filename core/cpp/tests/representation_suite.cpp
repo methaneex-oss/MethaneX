@@ -70,6 +70,7 @@ int main() {
     const auto decoded = engine.deserialize(encoded);
     assert(decoded.has_value());
     assert(engine.validate(*decoded));
+    assert(engine.serialize(*decoded) == encoded);
     assert(decoded->sequence == structured.sequence);
     assert(decoded->modality == structured.modality);
     assert(decoded->confidence == structured.confidence);
