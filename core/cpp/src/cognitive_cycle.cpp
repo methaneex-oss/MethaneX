@@ -33,6 +33,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         result.error = "cognitive_cycle_perception_invalid";
         return result;
     }
+    result.context.perception = input.perception;
 
     if (input.planning_horizon == 0) {
         result.status = CognitiveCycleStatus::no_action;
@@ -41,7 +42,6 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
 
     result.context.observation = input.recorded_observation.has_value()
         ? *input.recorded_observation : brain_.observe(input.observation);
-    result.context.perception = input.perception;
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
     result.context.memories = brain_.memory().recall_ranked(input.observation.data, input.memory_limit);
