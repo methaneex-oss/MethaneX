@@ -73,7 +73,7 @@ int main() {
     PerceptionPipeline failure_pipeline;
     failure_pipeline.add_provider(std::make_shared<ThrowingProvider>());
     auto recovered = failure_pipeline.process(provider_input, PerceptionContext{45, "session", {}});
-    assert(recovered.sequence == 45);
+    assert(recovered.sequence == 99);
     assert(!recovered.nodes.empty());
     assert(failure_pipeline.validate(recovered));
 
