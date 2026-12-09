@@ -160,7 +160,7 @@ ReasoningResult ReasoningEngine::solve(const ReasoningProblem& problem) const {
     std::vector<Belief> background_premises;
     active_premises.reserve(problem.premises.size());
     background_premises.reserve(problem.premises.size());
-    if (problem.current_sequence == 0) {
+    if (problem.current_sequence == 0 || !problem.has_observation_context) {
         active_premises = problem.premises;
     } else {
         for (const auto& belief : problem.premises) {
