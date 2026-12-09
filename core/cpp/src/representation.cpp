@@ -325,6 +325,26 @@ std::optional<PerceptualRepresentation> RepresentationEngine::deserialize(
     }
 }
 
+
+std::unordered_map<std::string, double> RepresentationEngine::attribute_confidences(
+    const PerceptualRepresentation& representation) const {
+    std::unordered_map<std::string, double> confidences;
+    if (!validate(representation)) return confidences;
+    std::unordered_map<std::string, std::size_t> label_counts;
+    for (const auto& node : representation.nodes) ++label_counts[node.label];
+    for (const auto& node : representation.nodes) {
+        const auto prefix = "percept.node." + encode_component(node.id);
+        for (const auto& [key, _] : node.attributes) {
+            confidences.insert_or_assign(
+                prefix + ".attribute." + encode_component(key), node.confidence);
+        }
+        if (label_counts[node.label] == 1 && node.attributes.contains("value")) {
+            confidences.insert_or_assign(node.label, node.confidence);
+        }
+    }
+    return confidences;
+}
+
 std::optional<MaterializedPerception> RepresentationEngine::materialize(
     Event observation, const PerceptualRepresentation& representation) const {
     if (!validate(representation) || representation.sequence == 0 ||
