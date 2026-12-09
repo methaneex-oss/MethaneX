@@ -369,6 +369,19 @@ int main() {
             read_bytes(evaluation_checkpoint_brain->memory().journal_path());
         const auto checkpoint_metadata_before =
             read_bytes(evaluation_checkpoint_brain->memory().metadata_path());
+        // The fork must reconstruct the same public cognitive snapshot and
+        // exact durable journal as its training source before evaluation starts.
+        assert(same_snapshot(training_snapshot_before_evaluation, checkpoint_snapshot_before));
+        assert(same_events(training_memory_before_evaluation, checkpoint_memory_before));
+        assert(training_journal_before_evaluation == checkpoint_journal_before);
+        assert(training_metadata_before_evaluation == checkpoint_metadata_before);
+        const auto checkpoint_attention_before = evaluation_checkpoint_brain->attention_policy();
+        assert(std::abs(checkpoint_attention_before.novelty_weight -
+                        training_attention_before_evaluation.novelty_weight) < 1e-12);
+        assert(std::abs(checkpoint_attention_before.uncertainty_weight -
+                        training_attention_before_evaluation.uncertainty_weight) < 1e-12);
+        assert(std::abs(checkpoint_attention_before.urgency_weight -
+                        training_attention_before_evaluation.urgency_weight) < 1e-12);
 
         const auto held_out = evaluation.run(1, 1);
         assert(held_out.error.empty());
