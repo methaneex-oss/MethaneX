@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <variant>
 
 namespace jarvis::core {
@@ -77,28 +79,62 @@ std::vector<Belief> ReasoningEngine::infer(const std::vector<Belief>& premises,
     std::vector<Belief> result = premises;
     if (max_steps == 0) return result;
 
-    std::unordered_map<std::string, Scalar> known;
-    for (const auto& belief : premises) known[belief.key] = belief.value;
+    std::unordered_map<std::string, Belief> known;
+    for (const auto& belief : premises) known[belief.key] = belief;
 
     for (std::size_t step = 0; step < max_steps; ++step) {
         const auto snapshot = known;
-        std::vector<Belief> frontier;
+        std::unordered_map<std::string, std::vector<Belief>> candidates;
         for (const auto& link : causal_links) {
             const auto cause = parse_link_side(link.cause);
             const auto effect = parse_link_side(link.effect);
-            if (!cause || !effect || link.strength <= 0.0) continue;
+            // Match the causal simulator's minimum evidence threshold. Weak
+            // associations must not become facts merely because the reasoner
+            // traverses them before prediction.
+            if (!cause || !effect || !std::isfinite(link.strength) ||
+                link.strength < 0.5) continue;
             const auto known_cause = snapshot.find(cause->key);
-            if (known_cause == snapshot.end() || !same_value(known_cause->second, cause->value)) continue;
+            if (known_cause == snapshot.end() ||
+                !same_value(known_cause->second.value, cause->value)) continue;
+            // A causal effect is a possible future state, not a simultaneous
+            // fact. If the key already has a current belief, do not turn a
+            // different predicted value into a logical contradiction.
             if (snapshot.find(effect->key) != snapshot.end()) continue;
-            if (known.find(effect->key) != known.end()) continue;
-            frontier.push_back(Belief{effect->key, effect->value,
-                                      std::clamp(link.strength, 0.0, 1.0),
-                                      link.observations, 0});
+
+            const double premise_confidence = std::isfinite(known_cause->second.confidence)
+                ? std::clamp(known_cause->second.confidence, 0.0, 1.0) : 0.0;
+            const double confidence = std::min(
+                premise_confidence, std::clamp(link.strength, 0.0, 1.0));
+            if (confidence < 0.5) continue;
+            Belief candidate{effect->key, effect->value, confidence,
+                             link.observations, 0};
+            auto& alternatives = candidates[effect->key];
+            const auto same = std::find_if(alternatives.begin(), alternatives.end(),
+                [&](const Belief& item) { return same_value(item.value, candidate.value); });
+            if (same == alternatives.end()) {
+                alternatives.push_back(std::move(candidate));
+            } else {
+                same->confidence = std::max(same->confidence, candidate.confidence);
+                same->observations = std::max(same->observations, candidate.observations);
+            }
         }
-        if (frontier.empty()) break;
-        for (const auto& belief : frontier) {
-            if (known.emplace(belief.key, belief.value).second) result.push_back(belief);
+
+        bool advanced = false;
+        for (const auto& [key, alternatives] : candidates) {
+            if (alternatives.empty()) continue;
+            // Multiple supported future values are an ambiguous causal
+            // hypothesis, not a contradiction in the current belief state.
+            // Leave the key unresolved here; CausalModel::simulate retains and
+            // scores the alternatives without selecting one arbitrarily.
+            if (alternatives.size() != 1) continue;
+
+            const auto& candidate = alternatives.front();
+            if (known.find(key) != known.end()) continue;
+            known.emplace(key, candidate);
+            result.push_back(candidate);
+            advanced = true;
         }
+        if (!advanced) break;
     }
     return result;
 }
@@ -121,6 +157,14 @@ ReasoningResult ReasoningEngine::solve(const ReasoningProblem& problem) const {
     }
     const auto conclusions = infer(problem.premises, problem.causal_links, problem.max_steps);
     result.conclusions = conclusions;
+    if (!consistent(conclusions)) {
+        result.kind = ReasoningKind::contradiction;
+        result.valid = false;
+        result.confidence = 1.0;
+        result.explanation =
+            "Premises and derived conclusions contain incompatible values for the same belief key.";
+        return result;
+    }
     result.valid = true;
     result.kind = conclusions.size() > problem.premises.size()
         ? ReasoningKind::deduction : ReasoningKind::consistency;

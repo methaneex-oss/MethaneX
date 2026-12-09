@@ -40,6 +40,11 @@ int main() {
     const auto result = cycle.run(input);
     assert(result.status == CognitiveCycleStatus::completed);
     assert(result.context.observation.event.sequence != 0);
+    assert(result.context.reasoning.valid);
+    assert(result.context.reasoning.conclusions.size() >=
+           result.context.beliefs.size());
+    assert(result.context.reasoning.confidence >= 0.0 &&
+           result.context.reasoning.confidence <= 1.0);
     assert(!result.context.beliefs.empty());
     assert(!result.context.eligible_goals.empty());
     assert(result.context.selected_goal.id == goal.id);
