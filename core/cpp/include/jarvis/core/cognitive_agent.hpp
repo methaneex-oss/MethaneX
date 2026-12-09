@@ -101,6 +101,7 @@ private:
     CognitiveCycle cycle_;
     std::optional<Observation> pending_observation_;
     std::optional<PerceptualRepresentation> pending_perception_;
+    std::uint64_t next_perception_sequence_{1};
 };
 
 // Owns an isolated checkpoint fork and runs evaluation episodes exclusively
