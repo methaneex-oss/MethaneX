@@ -451,6 +451,21 @@ int main() {
         assert(repeated_held_out.episodes.front().steps.front().execution->verified);
         assert(repeated_held_out.episodes.front().steps.front().reward_measured);
         assert(repeated_held_out.episodes.front().total_reward == 0.5);
+        const auto repeated_checkpoint_value =
+            evaluation_checkpoint_brain->action_value_estimate("turn_off_fan", warm_context);
+        assert(repeated_checkpoint_value.observations ==
+               training_action_value_before_evaluation.observations);
+        assert(std::abs(repeated_checkpoint_value.value -
+                        training_action_value_before_evaluation.value) < 1e-12);
+        assert(same_attention_signal(training_attention_signal_before_evaluation,
+                                     evaluation_checkpoint_brain->attention()));
+        const auto repeated_checkpoint_policy = evaluation_checkpoint_brain->attention_policy();
+        assert(std::abs(repeated_checkpoint_policy.novelty_weight -
+                        training_attention_before_evaluation.novelty_weight) < 1e-12);
+        assert(std::abs(repeated_checkpoint_policy.uncertainty_weight -
+                        training_attention_before_evaluation.uncertainty_weight) < 1e-12);
+        assert(std::abs(repeated_checkpoint_policy.urgency_weight -
+                        training_attention_before_evaluation.urgency_weight) < 1e-12);
         assert(same_snapshot(checkpoint_snapshot_before, evaluation_checkpoint_brain->snapshot()));
         assert(same_events(checkpoint_memory_before, evaluation_checkpoint_brain->memory().all()));
         assert(checkpoint_journal_before ==
