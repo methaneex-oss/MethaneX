@@ -29,6 +29,7 @@ public:
 
 private:
     std::unordered_map<std::string, AttentionContext> contexts_;
+    std::uint64_t current_cycle_{0};
 };
 
 } // namespace jarvis::core
