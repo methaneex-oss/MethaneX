@@ -124,7 +124,7 @@ Memory::Memory(std::size_t working_limit, std::filesystem::path journal_path)
     }
 }
 
-std::uint64_t Memory::append(Event event) {
+std::uint64_t Memory::append(Event event, Event* previous_event) {
     std::unique_lock lock(mutex_);
     try {
         detail::JournalFileLock disk_lock(journal_path_);
@@ -133,6 +133,12 @@ std::uint64_t Memory::append(Event event) {
         // the journal size. Rebuild the feedback-derived tier model while the
         // same inter-process lock is held, before assigning this event's tier.
         load_metadata_unlocked();
+        // Capture the true predecessor while the inter-process journal lock is
+        // still held. A second writer cannot append between this read and our
+        // durable append, so callers receive the exact chronological neighbor.
+        if (previous_event != nullptr) {
+            *previous_event = continuity_.empty() ? Event{} : continuity_.back();
+        }
         if (event.sequence == 0 || event.sequence < next_sequence_) event.sequence = next_sequence_;
         const auto assigned_sequence = event.sequence;
         if (assigned_sequence == std::numeric_limits<std::uint64_t>::max()) return 0;
