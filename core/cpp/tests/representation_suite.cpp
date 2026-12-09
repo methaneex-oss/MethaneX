@@ -92,5 +92,12 @@ int main() {
     assert(!engine.validate(non_finite));
     assert(engine.serialize(non_finite).empty());
 
+    auto dangling_relation = structured;
+    dangling_relation.relations.front().object_id = "missing-node";
+    assert(!engine.validate(dangling_relation));
+    auto duplicate_node = structured;
+    duplicate_node.nodes.push_back(duplicate_node.nodes.front());
+    assert(!engine.validate(duplicate_node));
+
     return 0;
 }
