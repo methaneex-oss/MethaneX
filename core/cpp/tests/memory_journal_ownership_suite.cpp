@@ -3,6 +3,7 @@
 #include <cassert>
 #include <filesystem>
 #include <system_error>
+#include <csignal>
 
 #ifndef _WIN32
 #include <sys/types.h>
@@ -63,6 +64,40 @@ int main() {
         assert(::waitpid(child, &status, 0) == child);
         assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
         assert(owner.size() == 2);
+    }
+#endif
+
+#ifndef _WIN32
+    // A process crash must release the kernel lock even though the stable
+    // sidecar file remains on disk; no stale PID-file cleanup is required.
+    {
+        int ready_pipe[2]{};
+        assert(::pipe(ready_pipe) == 0);
+        const pid_t child = ::fork();
+        assert(child >= 0);
+        if (child == 0) {
+            ::close(ready_pipe[0]);
+            Memory child_owner(16, journal);
+            const char ready = child_owner.available() ? '1' : '0';
+            (void)::write(ready_pipe[1], &ready, 1);
+            for (;;) ::pause();
+        }
+        ::close(ready_pipe[1]);
+        char ready = '0';
+        assert(::read(ready_pipe[0], &ready, 1) == 1);
+        ::close(ready_pipe[0]);
+        assert(ready == '1');
+        {
+            Memory blocked(16, journal);
+            assert(!blocked.available());
+        }
+        assert(::kill(child, SIGKILL) == 0);
+        int status = 0;
+        assert(::waitpid(child, &status, 0) == child);
+        assert(WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL);
+        Memory after_crash(16, journal);
+        assert(after_crash.available());
+        assert(after_crash.size() == 2);
     }
 #endif
 
