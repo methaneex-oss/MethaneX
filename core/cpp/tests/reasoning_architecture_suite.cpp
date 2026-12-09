@@ -1,6 +1,7 @@
 #include "jarvis/core/reasoning.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -38,6 +39,34 @@ int main() {
     assert(!contradiction.valid);
     assert(contradiction.kind == ReasoningKind::contradiction);
     assert(contradiction.confidence == 1.0);
+
+    // Confidence is cumulative along an inference chain: a strong second
+    // edge cannot erase uncertainty inherited from a weaker first edge.
+    const std::vector<CausalLink> mixed_confidence_links{
+        {"system.enabled=true", "system.ready=true", 0.65, 8},
+        {"system.ready=true", "system.safe=true", 0.95, 5}
+    };
+    const auto mixed_confidence = engine.infer({enabled}, mixed_confidence_links, 8);
+    assert(mixed_confidence.size() == 3);
+    assert(std::abs(mixed_confidence[1].confidence - 0.65) < 1e-12);
+    assert(std::abs(mixed_confidence[2].confidence - 0.65) < 1e-12);
+
+    // The reasoner must use the same minimum support threshold as prediction;
+    // a weak association is not promoted into a derived belief.
+    const auto weak = engine.infer({enabled},
+        {CausalLink{"system.enabled=true", "system.ready=true", 0.49, 8}}, 8);
+    assert(weak.size() == 1);
+
+    // Contradictory derived outcomes are surfaced instead of depending on link
+    // iteration order and silently selecting whichever value appears first.
+    const auto derived_conflict = engine.solve(ReasoningProblem{
+        {enabled},
+        {CausalLink{"system.enabled=true", "system.ready=true", 0.9, 8},
+         CausalLink{"system.enabled=true", "system.ready=false", 0.9, 8}},
+        8});
+    assert(!derived_conflict.valid);
+    assert(derived_conflict.kind == ReasoningKind::contradiction);
+    assert(!engine.consistent(derived_conflict.conclusions));
 
     const auto stable = engine.solve(ReasoningProblem{{ready}, {}, 8});
     assert(stable.valid);
