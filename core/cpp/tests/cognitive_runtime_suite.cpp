@@ -86,6 +86,9 @@ int main() {
     const auto workspace = runtime.workspace();
     assert(workspace.perception.has_value());
     assert(workspace.perception->sequence == 1);
+    const auto persisted_perception = brain.latest_perception();
+    assert(persisted_perception.has_value());
+    assert(persisted_perception->sequence == 1);
 
     const auto metrics = runtime.metrics();
     assert(metrics.accepted == submitted);
