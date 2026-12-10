@@ -144,7 +144,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
 
     // Reasoning is part of the decision path, not a diagnostic side-channel:
     // supported deductions become assumptions for the next predictive stage.
-    const auto& reasoned_assumptions = result.context.reasoning.conclusions;
+    const auto& reasoned_assumptions = result.context.reasoning.active_conclusions;
 
     // Project the reasoned state through the causal model and persist the
     // resulting predictions. Keys are cycle-scoped so every prediction remains
