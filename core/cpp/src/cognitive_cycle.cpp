@@ -105,8 +105,9 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
         }
     }
     if (attended_query.empty()) attended_query = cognitive_observation.data;
+    result.context.attended_context = attended_query;
     result.context.memories = brain_.memory().recall_ranked(
-        attended_query, input.memory_limit);
+        result.context.attended_context, input.memory_limit);
     result.context.beliefs = brain_.beliefs();
     if (input.planning_horizon == 0) {
         result.status = CognitiveCycleStatus::no_action;
@@ -126,7 +127,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     problem.episodic_memories = result.context.memories;
-    problem.current_context = attended_query;
+    problem.current_context = result.context.attended_context;
     problem.observed_context = cognitive_observation.data;
     problem.has_observation_context = true;
     problem.current_sequence = result.context.observation.event.sequence;
@@ -223,7 +224,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     auto candidate_actions = input.candidate_actions;
     result.context.action_value_evidence.reserve(candidate_actions.size());
     for (auto& action : candidate_actions) {
-        const auto estimate = brain_.action_value_estimate(action.name, cognitive_observation.data);
+        const auto estimate = brain_.action_value_estimate(
+            action.name, result.context.attended_context);
         action.utility += estimate.value;
         result.context.action_value_evidence.push_back(
             CognitiveActionValueEvidence{action.name, estimate});
