@@ -370,7 +370,7 @@ int main() {
         environment_adapter.observe = [state, held_out_context] {
             Attributes observed = held_out_context;
             if (state->first) {
-                observed.insert_or_assign("door", state->second == "beta");
+                observed.insert_or_assign("door", static_cast<std::int64_t>(state->second == "beta"));
             }
             return Event{0, 0, "held-out-environment", "observation", std::move(observed)};
         };
@@ -404,10 +404,10 @@ int main() {
         // provide measured post-action door state to resolve that prediction.
         transfer_brain.observe(Event{0, 1, "training-environment", "observation",
             {{"zone", std::string("north")}, {"mode", std::string("eco")},
-             {"switch", false}, {"door", false}}});
+             {"switch", false}, {"door", std::int64_t{0}}}});
         transfer_brain.observe(Event{0, 2, "training-environment", "observation",
             {{"zone", std::string("north")}, {"mode", std::string("eco")},
-             {"switch", true}, {"door", true}}});
+             {"switch", true}, {"door", std::int64_t{1}}}});
         assert(!transfer_brain.causal_links().empty());
         make_transfer_goal(transfer_brain);
         CognitiveEnvironment transfer_environment;
@@ -421,7 +421,7 @@ int main() {
                 {"mode", std::string("eco")},
                 {"switch", true}};
             if (transfer_finished) {
-                observed.insert_or_assign("door", transfer_selected_action == "beta");
+                observed.insert_or_assign("door", static_cast<std::int64_t>(transfer_selected_action == "beta"));
             }
             return Event{0, 0, "training-environment", "observation", std::move(observed)};
         };
