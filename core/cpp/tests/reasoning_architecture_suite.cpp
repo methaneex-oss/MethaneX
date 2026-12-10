@@ -1,5 +1,6 @@
 #include "jarvis/core/reasoning.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
