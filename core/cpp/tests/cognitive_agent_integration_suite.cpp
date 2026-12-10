@@ -337,6 +337,166 @@ int main() {
     const auto action_outcomes = brain.memory().by_kind("action_outcome");
     assert(action_outcomes.size() == 2);
 
+    // End-to-end behavioural transfer: the agent first chooses alpha from
+    // environment utility, receives a measured negative outcome, then changes
+    // to beta after feedback. A fresh Brain after restart must preserve that
+    // change and transfer it to a held-out context with one unseen feature.
+    const auto transfer_root = std::filesystem::temp_directory_path() /
+                               "jarvis_agent_closed_loop_transfer";
+    std::filesystem::remove_all(transfer_root, ec);
+    std::filesystem::create_directories(transfer_root, ec);
+    const auto transfer_journal = transfer_root / "trained.bin";
+    const auto baseline_journal = transfer_root / "baseline.bin";
+    const auto make_transfer_goal = [](Brain& target) {
+        Goal transfer_goal;
+        transfer_goal.id = "closed-loop-transfer-goal";
+        transfer_goal.description = "Select actions using measured environmental outcomes";
+        transfer_goal.priority = 0.8;
+        assert(target.create_goal(transfer_goal));
+        assert(target.activate_goal(transfer_goal.id));
+    };
+    const auto held_out_context = Attributes{
+        {"zone", std::string("north")},
+        {"mode", std::string("eco")},
+        {"lighting", std::string("dim")}};
+    const auto make_held_out_environment = [&]() {
+        bool finished = false;
+        std::string selected_action;
+        CognitiveEnvironment environment_adapter;
+        environment_adapter.reset = [&] {
+            finished = false;
+            selected_action.clear();
+        };
+        environment_adapter.observe = [&] {
+            return Event{0, 0, "held-out-environment", "observation", held_out_context};
+        };
+        environment_adapter.available_actions = [] {
+            return std::vector<CandidateAction>{
+                action("alpha", 0.2), action("beta", 0.1)};
+        };
+        environment_adapter.execute = [&](const CandidateAction& candidate) {
+            selected_action = candidate.name;
+            finished = true;
+            return candidate.name == "alpha" || candidate.name == "beta";
+        };
+        environment_adapter.verify = [&](const CandidateAction& candidate) {
+            return finished && selected_action == candidate.name;
+        };
+        environment_adapter.reward = [](const Event&, const ActionExecutionResult& execution,
+                                         const Event&) {
+            return execution.verified && execution.action.name == "beta" ? 1.0 : -1.0;
+        };
+        environment_adapter.terminal = [&] { return finished; };
+        return environment_adapter;
+    };
+
+    std::size_t transfer_reset_count = 0;
+    bool transfer_finished = false;
+    std::string transfer_selected_action;
+    {
+        Brain transfer_brain(transfer_journal);
+        make_transfer_goal(transfer_brain);
+        CognitiveEnvironment transfer_environment;
+        transfer_environment.reset = [&] {
+            transfer_finished = false;
+            transfer_selected_action.clear();
+            ++transfer_reset_count;
+        };
+        transfer_environment.observe = [&] {
+            return Event{0, 0, "training-environment", "observation",
+                {{"zone", std::string("north")}, {"mode", std::string("eco")}}};
+        };
+        transfer_environment.available_actions = [&] {
+            return std::vector<CandidateAction>{
+                action("alpha", transfer_reset_count == 1 ? 2.0 : 0.2),
+                action("beta", 0.1)};
+        };
+        transfer_environment.execute = [&](const CandidateAction& candidate) {
+            transfer_selected_action = candidate.name;
+            transfer_finished = true;
+            return candidate.name == "alpha" || candidate.name == "beta";
+        };
+        transfer_environment.verify = [&](const CandidateAction& candidate) {
+            return transfer_finished && transfer_selected_action == candidate.name;
+        };
+        transfer_environment.reward = [](const Event&, const ActionExecutionResult& execution,
+                                           const Event&) {
+            return execution.verified && execution.action.name == "beta" ? 1.0 : -1.0;
+        };
+        transfer_environment.terminal = [&] { return transfer_finished; };
+
+        CognitiveAgentConfig transfer_config;
+        transfer_config.goal_id = "closed-loop-transfer-goal";
+        transfer_config.resource_budget = 10.0;
+        transfer_config.planning_horizon = 1;
+        CognitiveAgent transfer_agent(
+            transfer_brain, std::move(transfer_environment), transfer_config);
+        const auto transfer_training = transfer_agent.train(3, 1);
+        assert(transfer_training.error.empty());
+        assert(transfer_training.completed_episodes == 3);
+        assert(transfer_training.failed_episodes == 0);
+        assert(transfer_training.episodes.size() == 3);
+        assert(transfer_training.episodes[0].steps.front().execution->action.name == "alpha");
+        assert(transfer_training.episodes[0].total_reward == -1.0);
+        assert(transfer_training.episodes[1].steps.front().execution->action.name == "beta");
+        assert(transfer_training.episodes[1].total_reward == 1.0);
+        assert(transfer_training.episodes[2].steps.front().execution->action.name == "beta");
+        assert(transfer_training.episodes[2].total_reward == 1.0);
+        assert(transfer_brain.action_value_estimate(
+            "beta", Attributes{{"zone", std::string("north")},
+                               {"mode", std::string("eco")}}).value >
+               transfer_brain.action_value_estimate(
+            "alpha", Attributes{{"zone", std::string("north")},
+                                {"mode", std::string("eco")}}).value);
+    }
+
+    // An untrained baseline in the same held-out context follows the initial
+    // utility ranking; it has no experience-derived reason to change to beta.
+    {
+        Brain baseline_brain(baseline_journal);
+        make_transfer_goal(baseline_brain);
+        CognitiveAgentConfig baseline_config;
+        baseline_config.goal_id = "closed-loop-transfer-goal";
+        baseline_config.resource_budget = 10.0;
+        CognitiveEvaluationSession baseline_evaluation(
+            baseline_brain, transfer_root / "baseline-evaluation.bin",
+            make_held_out_environment(), baseline_config);
+        assert(baseline_evaluation.ready());
+        const auto baseline_result = baseline_evaluation.run(1, 1);
+        assert(baseline_result.error.empty());
+        assert(baseline_result.completed_episodes == 1);
+        assert(baseline_result.episodes.front().steps.front().execution->action.name == "alpha");
+        assert(baseline_result.mean_reward == -1.0);
+    }
+
+    // Reopen the trained journal before held-out evaluation: the improved
+    // decision must come from replayed experience, not retained process memory.
+    {
+        Brain restored_transfer_brain(transfer_journal);
+        const auto restored_alpha = restored_transfer_brain.action_value_estimate(
+            "alpha", held_out_context);
+        const auto restored_beta = restored_transfer_brain.action_value_estimate(
+            "beta", held_out_context);
+        assert(restored_beta.value > restored_alpha.value);
+        CognitiveAgentConfig evaluation_config;
+        evaluation_config.goal_id = "closed-loop-transfer-goal";
+        evaluation_config.resource_budget = 10.0;
+        const auto events_before_held_out = restored_transfer_brain.memory().size();
+        CognitiveEvaluationSession held_out_evaluation(
+            restored_transfer_brain, transfer_root / "trained-evaluation.bin",
+            make_held_out_environment(), evaluation_config);
+        assert(held_out_evaluation.ready());
+        const auto held_out_result = held_out_evaluation.run(1, 1);
+        assert(held_out_result.error.empty());
+        assert(held_out_result.completed_episodes == 1);
+        assert(held_out_result.failed_episodes == 0);
+        assert(held_out_result.episodes.front().steps.front().execution->action.name == "beta");
+        assert(held_out_result.mean_reward == 1.0);
+        assert(restored_transfer_brain.memory().size() == events_before_held_out);
+        assert(restored_transfer_brain.self_test().healthy());
+    }
+    std::filesystem::remove_all(transfer_root, ec);
+
     CognitiveEnvironment unmeasured_environment;
     CognitiveAgent unmeasured_agent(brain, std::move(unmeasured_environment), config);
     const auto unmeasured_training = unmeasured_agent.train(1, 1);
