@@ -2,6 +2,8 @@
 #include "jarvis/core/attention_state.hpp"
 
 #include <cassert>
+#include <limits>
+#include <string>
 #include <cmath>
 #include <iostream>
 
@@ -68,6 +70,36 @@ void test_attention_state_ranks_and_learns() {
     const auto retained = bounded.focus(512);
     assert(retained.size() == 256);
     assert(retained.front().key == "feature-300");
+
+    // Equal-score features must have stable ordering independent of unordered
+    // map insertion order, otherwise a memory-limit boundary changes recall.
+    AttentionState ordered_forward;
+    AttentionState ordered_reverse;
+    for (const auto* key : {"alpha", "beta", "gamma", "delta"}) {
+        ordered_forward.ingest(AttentionSignal{key, 0.5, 0.5, 0.5, 0.0}, 7);
+    }
+    for (const auto* key : {"delta", "gamma", "beta", "alpha"}) {
+        ordered_reverse.ingest(AttentionSignal{key, 0.5, 0.5, 0.5, 0.0}, 7);
+    }
+    const auto forward_focus = ordered_forward.focus(4);
+    const auto reverse_focus = ordered_reverse.focus(4);
+    assert(forward_focus.size() == reverse_focus.size());
+    for (std::size_t index = 0; index < forward_focus.size(); ++index) {
+        assert(forward_focus[index].key == reverse_focus[index].key);
+    }
+    assert(forward_focus.front().key == "alpha");
+
+    // Invalid numeric signals and feedback must not poison durable focus state.
+    AttentionState finite_only;
+    finite_only.ingest(AttentionSignal{
+        "valid", 0.5, 0.5, 0.5, 0.0}, 1);
+    const auto before_invalid = finite_only.focus(1).front().priority;
+    finite_only.ingest(AttentionSignal{
+        "invalid", std::numeric_limits<double>::quiet_NaN(), 0.5, 0.5, 0.0}, 2);
+    finite_only.reinforce("valid", std::numeric_limits<double>::quiet_NaN());
+    finite_only.suppress("valid", std::numeric_limits<double>::infinity());
+    assert(finite_only.focus(1).front().key == "valid");
+    assert(finite_only.focus(1).front().priority == before_invalid);
 }
 
 } // namespace
