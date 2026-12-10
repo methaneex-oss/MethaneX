@@ -358,6 +358,7 @@ int main() {
     const auto held_out_context = Attributes{
         {"zone", std::string("north")},
         {"mode", std::string("eco")},
+        {"switch", true},
         {"lighting", std::string("dim")}};
     const auto make_held_out_environment = [&]() {
         auto state = std::make_shared<std::pair<bool, std::string>>(false, std::string{});
@@ -366,8 +367,12 @@ int main() {
             state->first = false;
             state->second.clear();
         };
-        environment_adapter.observe = [held_out_context] {
-            return Event{0, 0, "held-out-environment", "observation", held_out_context};
+        environment_adapter.observe = [state, held_out_context] {
+            Attributes observed = held_out_context;
+            if (state->first) {
+                observed.insert_or_assign("door", state->second == "beta");
+            }
+            return Event{0, 0, "held-out-environment", "observation", std::move(observed)};
         };
         environment_adapter.available_actions = [] {
             return std::vector<CandidateAction>{
@@ -393,6 +398,16 @@ int main() {
     std::string transfer_selected_action;
     {
         Brain transfer_brain(transfer_journal);
+        // Seed a causal transition: when switch becomes true, the Brain has
+        // evidence that door becomes true. The action environment will later
+        // provide measured post-action door state to resolve that prediction.
+        transfer_brain.observe(Event{0, 1, "training-environment", "observation",
+            {{"zone", std::string("north")}, {"mode", std::string("eco")},
+             {"switch", false}, {"door", false}}});
+        transfer_brain.observe(Event{0, 2, "training-environment", "observation",
+            {{"zone", std::string("north")}, {"mode", std::string("eco")},
+             {"switch", true}, {"door", true}}});
+        assert(!transfer_brain.causal_links().empty());
         make_transfer_goal(transfer_brain);
         CognitiveEnvironment transfer_environment;
         transfer_environment.reset = [&] {
@@ -400,8 +415,14 @@ int main() {
             transfer_selected_action.clear();
         };
         transfer_environment.observe = [&] {
-            return Event{0, 0, "training-environment", "observation",
-                {{"zone", std::string("north")}, {"mode", std::string("eco")}}};
+            Attributes observed{
+                {"zone", std::string("north")},
+                {"mode", std::string("eco")},
+                {"switch", true}};
+            if (transfer_finished) {
+                observed.insert_or_assign("door", transfer_selected_action == "beta");
+            }
+            return Event{0, 0, "training-environment", "observation", std::move(observed)};
         };
         transfer_environment.available_actions = [] {
             // The initial environment utility ranking is held constant across
@@ -440,6 +461,22 @@ int main() {
         assert(transfer_training.episodes[1].total_reward == 1.0);
         assert(transfer_training.episodes[2].steps.front().execution->action.name == "beta");
         assert(transfer_training.episodes[2].total_reward == 1.0);
+        assert(std::any_of(
+            transfer_training.episodes[0].steps.front().feedback.begin(),
+            transfer_training.episodes[0].steps.front().feedback.end(),
+            [](const CognitiveFeedbackResult& feedback) {
+                return feedback.prediction_resolved && !feedback.prediction_correct;
+            }));
+        assert(std::any_of(
+            transfer_training.episodes[1].steps.front().feedback.begin(),
+            transfer_training.episodes[1].steps.front().feedback.end(),
+            [](const CognitiveFeedbackResult& feedback) {
+                return feedback.prediction_resolved && feedback.prediction_correct;
+            }));
+        const double learned_prediction_reliability =
+            transfer_brain.prediction_reliability("door");
+        assert(learned_prediction_reliability > 0.0 &&
+               learned_prediction_reliability < 1.0);
         assert(transfer_brain.action_value_estimate(
             "beta", Attributes{{"zone", std::string("north")},
                                {"mode", std::string("eco")}}).value >
@@ -476,9 +513,13 @@ int main() {
         const auto restored_beta = restored_transfer_brain.action_value_estimate(
             "beta", held_out_context);
         assert(restored_beta.value > restored_alpha.value);
+        assert(std::abs(
+            restored_transfer_brain.prediction_reliability("door") -
+            learned_prediction_reliability) < 1e-12);
         CognitiveAgentConfig evaluation_config;
         evaluation_config.goal_id = "closed-loop-transfer-goal";
         evaluation_config.resource_budget = 10.0;
+        evaluation_config.working_memory_window = 1;
         const auto events_before_held_out = restored_transfer_brain.memory().size();
         CognitiveEvaluationSession held_out_evaluation(
             restored_transfer_brain, transfer_root / "trained-evaluation.bin",
