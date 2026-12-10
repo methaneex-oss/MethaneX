@@ -243,6 +243,40 @@ int main() {
     std::filesystem::remove(
         std::filesystem::path(episodic_journal.string() + ".meta"), ec);
 
+    // Background-only beliefs may remain visible for context, but they must
+    // not seed present-state prediction when the current observation omits them.
+    const auto background_prediction_journal = std::filesystem::temp_directory_path() /
+        "jarvis_cognitive_cycle_background_prediction.bin";
+    std::filesystem::remove(background_prediction_journal, ec);
+    {
+        Brain background_brain(background_prediction_journal);
+        background_brain.observe(Event{0, 1, "sensor", "observation",
+            {{"battery", std::string("low")}, {"backup_ready", false}}});
+        background_brain.observe(Event{0, 2, "sensor", "observation",
+            {{"battery", std::string("full")}, {"backup_ready", true}}});
+        assert(!background_brain.causal_links().empty());
+        CognitiveCycle background_cycle(background_brain);
+        CognitiveCycleInput background_input;
+        background_input.observation = Event{0, 3, "sensor", "observation",
+            {{"switch", true}}};
+        background_input.planning_horizon = 2;
+        background_input.working_memory_window = 1;
+        background_input.memory_limit = 8;
+        const auto background_result = background_cycle.run(background_input);
+        assert(background_result.context.reasoning.valid);
+        assert(std::any_of(background_result.context.reasoning.background_beliefs.begin(),
+            background_result.context.reasoning.background_beliefs.end(),
+            [](const Belief& belief) { return belief.key == "battery"; }));
+        assert(std::none_of(background_result.context.reasoning.active_conclusions.begin(),
+            background_result.context.reasoning.active_conclusions.end(),
+            [](const Belief& belief) { return belief.key == "battery" ||
+                                             belief.key == "backup_ready"; }));
+        assert(background_result.context.predictions.empty());
+    }
+    std::filesystem::remove(background_prediction_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(background_prediction_journal.string() + ".meta"), ec);
+
     // Novelty must compare with the previous observation from the same
     // sensory source, not a different modality or an intervening learning event.
     const auto novelty_journal = std::filesystem::temp_directory_path() /
