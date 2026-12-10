@@ -43,6 +43,8 @@ int main() {
     assert(parameter->observations == 12);
     assert(parameter->value == 0.5);
     assert(cycle.adopted == 0);
+    const double forecast_reliability = brain.prediction_reliability("forecast");
+    assert(forecast_reliability > 0.9 && forecast_reliability < 1.0);
 
     // Categorical predictions do not belong in the numeric estimator, but
     // their explicit match/mismatch outcomes must still calibrate reliability.
@@ -83,6 +85,8 @@ int main() {
     assert(restored_parameter != nullptr);
     assert(restored_parameter->observations == 12);
     assert(restored_parameter->value == 0.5);
+    assert(std::abs(
+        restored.prediction_reliability("forecast") - forecast_reliability) < 1e-12);
     assert(restored.prediction_reliability("door_state") == 0.5);
     assert(restored.prediction_reliability("door_resolve") == 0.5);
 
