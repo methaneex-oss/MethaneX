@@ -186,6 +186,34 @@ int main() {
     std::filesystem::remove(
         std::filesystem::path(tied_attention_journal.string() + ".meta"), ec);
 
+    // A stale journaled feedback event must not reinforce an older observation
+    // after a newer observation has replaced its attention target.
+    const auto stale_feedback_journal = std::filesystem::temp_directory_path() /
+        "jarvis_cognitive_cycle_stale_attention_feedback.bin";
+    std::filesystem::remove(stale_feedback_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(stale_feedback_journal.string() + ".meta"), ec);
+    {
+        Memory seed_memory(256, stale_feedback_journal);
+        const auto old_sequence = seed_memory.append(Event{
+            0, 1, "sensor", "observation", {{"a_old", true}}});
+        seed_memory.append(Event{
+            0, 2, "sensor", "observation", {{"z_current", true}}});
+        seed_memory.append(Event{
+            0, 3, "brain", "attention_feedback",
+            {{"observation_sequence", static_cast<std::int64_t>(old_sequence)},
+             {"key", std::string("a_old")}, {"reward", 1.0},
+             {"salience", 1.0}, {"novelty", 1.0},
+             {"uncertainty", 1.0}, {"urgency", 0.0}}});
+        Brain stale_feedback_brain(stale_feedback_journal);
+        const auto focus = stale_feedback_brain.attention_focus(2);
+        assert(!focus.empty());
+        assert(focus.front().key == "z_current");
+    }
+    std::filesystem::remove(stale_feedback_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(stale_feedback_journal.string() + ".meta"), ec);
+
     // A historical belief remains in long-term memory, but it must not be
     // treated as a present observation when the current sensor omits it.
     // The reasoner should infer the missing state from the observed cause and
