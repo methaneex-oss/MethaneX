@@ -115,6 +115,8 @@ int main() {
             {{"temperature", 25.0}, {"humidity", 50.0}, {"urgency", false}}});
         attention_brain.observe(Event{0, 2, "sensor", "observation",
             {{"temperature", 25.0}, {"humidity", 50.0}, {"urgency", true}}});
+        assert(attention_brain.record_action_outcome(
+            "inspect", 1.0, Attributes{{"urgency", true}}));
         const auto pre_cycle_focus = attention_brain.attention_focus(3);
         assert(!pre_cycle_focus.empty());
         assert(pre_cycle_focus.front().key == "urgency");
@@ -129,14 +131,18 @@ int main() {
         };
         attention_input.goal_id = attention_goal.id;
         attention_input.planning_horizon = 1;
-        attention_input.memory_limit = 2;
+        attention_input.memory_limit = 1;
         attention_input.reasoning_steps = 4;
         attention_input.resource_budget = 2.0;
         const auto attention_result = attention_cycle.run(attention_input);
         assert(attention_result.status == CognitiveCycleStatus::completed);
         assert(!attention_result.context.attended_features.empty());
         assert(attention_result.context.attended_features.front().key == "urgency");
-        assert(attention_result.context.memories.size() == 2);
+        assert(attention_result.context.attended_context.size() == 1);
+        assert(attention_result.context.attended_context.contains("urgency"));
+        assert(attention_result.context.memories.size() == 1);
+        assert(attention_result.context.action_value_evidence.size() == 1);
+        assert(attention_result.context.action_value_evidence.front().estimate.value > 0.3);
         for (const auto& memory : attention_result.context.memories) {
             const auto urgency = memory.event.data.find("urgency");
             assert(urgency != memory.event.data.end());
