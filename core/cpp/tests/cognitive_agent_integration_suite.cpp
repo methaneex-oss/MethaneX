@@ -449,6 +449,7 @@ int main() {
         transfer_config.goal_id = "closed-loop-transfer-goal";
         transfer_config.resource_budget = 10.0;
         transfer_config.planning_horizon = 1;
+        transfer_config.working_memory_window = 1;
         CognitiveAgent transfer_agent(
             transfer_brain, std::move(transfer_environment), transfer_config);
         const auto transfer_training = transfer_agent.train(3, 1);
@@ -494,6 +495,7 @@ int main() {
         CognitiveAgentConfig baseline_config;
         baseline_config.goal_id = "closed-loop-transfer-goal";
         baseline_config.resource_budget = 10.0;
+        baseline_config.working_memory_window = 1;
         CognitiveEvaluationSession baseline_evaluation(
             baseline_brain, transfer_root / "baseline-evaluation.bin",
             make_held_out_environment(), baseline_config);
