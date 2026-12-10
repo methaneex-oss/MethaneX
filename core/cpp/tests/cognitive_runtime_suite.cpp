@@ -87,7 +87,7 @@ int main() {
     assert(workspace.perception.has_value());
     assert(!workspace.attended_features.empty());
     assert(!workspace.attended_context.empty());
-    assert(workspace.attended_context.size() <= config.input_capacity);
+    assert(workspace.attended_context.size() <= 4);
     assert(workspace.perception->sequence >= 1);
     assert(workspace.perception->sequence <= submitted);
     const auto persisted_perception = brain.latest_perception();
