@@ -1,6 +1,7 @@
 #include "jarvis/core/cognitive_cycle.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -96,7 +97,31 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     }
     result.context.attention = brain_.attention();
     result.context.strategy = brain_.strategy();
-    result.context.memories = brain_.memory().recall_ranked(cognitive_observation.data, input.memory_limit);
+    result.context.attended_features = brain_.attention_focus(input.memory_limit);
+    Attributes attended_query;
+    for (const auto& feature : result.context.attended_features) {
+        const auto observed = cognitive_observation.data.find(feature.key);
+        if (observed != cognitive_observation.data.end()) {
+            attended_query.insert_or_assign(feature.key, observed->second);
+        }
+    }
+    if (attended_query.empty()) attended_query = cognitive_observation.data;
+    result.context.attended_context = attended_query;
+    // The current observation is already available in the cognitive context.
+    // Do not let it consume a slot intended for retrieved prior experience.
+    std::size_t recall_limit = input.memory_limit;
+    if (recall_limit < std::numeric_limits<std::size_t>::max()) ++recall_limit;
+    result.context.memories = brain_.memory().recall_ranked(
+        result.context.attended_context, recall_limit);
+    result.context.memories.erase(
+        std::remove_if(result.context.memories.begin(), result.context.memories.end(),
+            [&](const MemoryRecord& memory) {
+                return memory.event.sequence >= result.context.observation.event.sequence;
+            }),
+        result.context.memories.end());
+    if (result.context.memories.size() > input.memory_limit) {
+        result.context.memories.resize(input.memory_limit);
+    }
     result.context.beliefs = brain_.beliefs();
     if (input.planning_horizon == 0) {
         result.status = CognitiveCycleStatus::no_action;
@@ -116,7 +141,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     problem.causal_links = result.context.causal_links;
     problem.max_steps = input.reasoning_steps;
     problem.episodic_memories = result.context.memories;
-    problem.current_context = cognitive_observation.data;
+    problem.current_context = result.context.attended_context;
     problem.observed_context = cognitive_observation.data;
     problem.has_observation_context = true;
     problem.current_sequence = result.context.observation.event.sequence;
@@ -133,7 +158,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
 
     // Reasoning is part of the decision path, not a diagnostic side-channel:
     // supported deductions become assumptions for the next predictive stage.
-    const auto& reasoned_assumptions = result.context.reasoning.conclusions;
+    const auto& reasoned_assumptions = result.context.reasoning.active_conclusions;
 
     // Project the reasoned state through the causal model and persist the
     // resulting predictions. Keys are cycle-scoped so every prediction remains
@@ -213,7 +238,8 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     auto candidate_actions = input.candidate_actions;
     result.context.action_value_evidence.reserve(candidate_actions.size());
     for (auto& action : candidate_actions) {
-        const auto estimate = brain_.action_value_estimate(action.name, cognitive_observation.data);
+        const auto estimate = brain_.action_value_estimate(
+            action.name, result.context.attended_context);
         action.utility += estimate.value;
         result.context.action_value_evidence.push_back(
             CognitiveActionValueEvidence{action.name, estimate});

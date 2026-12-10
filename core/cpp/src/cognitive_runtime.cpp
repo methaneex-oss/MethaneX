@@ -32,6 +32,8 @@ CognitiveWorkspace make_workspace(const CognitiveCycleResult& result) {
         workspace.strategy = result.context.strategy;
     }
     workspace.reflection = result.context.reflection;
+    workspace.attended_features = result.context.attended_features;
+    workspace.attended_context = result.context.attended_context;
     return workspace;
 }
 

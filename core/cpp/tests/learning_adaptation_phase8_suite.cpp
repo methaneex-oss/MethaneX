@@ -43,6 +43,32 @@ int main() {
     assert(parameter->observations == 12);
     assert(parameter->value == 0.5);
     assert(cycle.adopted == 0);
+    const double forecast_reliability = brain.prediction_reliability("forecast");
+    assert(forecast_reliability > 0.9 && forecast_reliability < 1.0);
+
+    // Categorical predictions do not belong in the numeric estimator, but
+    // their explicit match/mismatch outcomes must still calibrate reliability.
+    const auto categorical_wrong = brain.predict(
+        "door-categorical-wrong", Scalar{true}, 0.9, "door_state");
+    const auto categorical_wrong_feedback = brain.learn_from_prediction(
+        categorical_wrong.key, Scalar{false}, 0.8);
+    assert(categorical_wrong_feedback.adaptation.observations == 0);
+    assert(brain.prediction_reliability("door_state") == 0.0);
+    const auto categorical_right = brain.predict(
+        "door-categorical-right", Scalar{true}, 0.9, "door_state");
+    const auto categorical_right_feedback = brain.learn_from_prediction(
+        categorical_right.key, Scalar{true}, 0.8);
+    assert(categorical_right_feedback.adaptation.observations == 0);
+    assert(brain.prediction_reliability("door_state") == 0.5);
+
+    const auto resolve_wrong = brain.predict(
+        "door-resolve-wrong", Scalar{true}, 0.9, "door_resolve");
+    assert(!brain.resolve_prediction(resolve_wrong.key, Scalar{false}));
+    assert(brain.prediction_reliability("door_resolve") == 0.0);
+    const auto resolve_right = brain.predict(
+        "door-resolve-right", Scalar{true}, 0.9, "door_resolve");
+    assert(brain.resolve_prediction(resolve_right.key, Scalar{true}));
+    assert(brain.prediction_reliability("door_resolve") == 0.5);
 
     const auto invalid = brain.learn_from_prediction("", Scalar{0.5}, 0.8);
     assert(invalid.adaptation.observations == 0);
@@ -59,6 +85,10 @@ int main() {
     assert(restored_parameter != nullptr);
     assert(restored_parameter->observations == 12);
     assert(restored_parameter->value == 0.5);
+    assert(std::abs(
+        restored.prediction_reliability("forecast") - forecast_reliability) < 1e-12);
+    assert(restored.prediction_reliability("door_state") == 0.5);
+    assert(restored.prediction_reliability("door_resolve") == 0.5);
 
     std::filesystem::remove(path, ec);
     std::filesystem::remove(path.string() + ".meta", ec);

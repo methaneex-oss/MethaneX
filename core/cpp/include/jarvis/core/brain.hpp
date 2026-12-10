@@ -16,6 +16,7 @@
 #include "adaptation.hpp"
 #include "learning_loop.hpp"
 #include "attention.hpp"
+#include "attention_state.hpp"
 #include "threat.hpp"
 #include "resilience.hpp"
 #include "evolution.hpp"
@@ -38,12 +39,12 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <limits>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -105,6 +106,7 @@ public:
         if (outcome.sequence == 0) return cycle;
         prediction_it->second.resolved = true;
         prediction_it->second.error = error;
+        record_prediction_error(learning_key, error);
         ++state_.events_seen;
         state_.cycle = outcome.sequence;
 
@@ -178,6 +180,7 @@ public:
         return evolution_.parameter(key);
     }
     AttentionSignal attention() const;
+    std::vector<AttentionContext> attention_focus(std::size_t limit = 8) const;
     AttentionPolicy attention_policy() const;
     bool feedback_attention(std::uint64_t observation_sequence, double reward);
     bool record_action_outcome(const std::string& action, double reward);
@@ -300,8 +303,14 @@ public:
     std::unique_ptr<Brain> fork_for_evaluation(std::filesystem::path checkpoint_path) const;
 
 private:
+    struct PredictionReliabilityMetric {
+        std::uint64_t observations{0};
+        double mean_error{0.0};
+    };
+
     static double compute_novelty(const Event& event, const std::vector<Event>& history);
-    void replay(const Event& event, const Event* previous_event = nullptr);
+    void replay(const Event& event);
+    void record_prediction_error(const std::string& key, double error);
     void sync_self_state();
     bool append_goal_event(const Event& event);
 
@@ -309,8 +318,10 @@ private:
     BrainState state_{};
     WorldModel world_{};
     Memory memory_;
+    std::unordered_map<std::string, Event> last_observations_by_source_;
     std::unordered_map<std::string, Belief> beliefs_;
     std::unordered_map<std::string, Prediction> predictions_;
+    std::unordered_map<std::string, PredictionReliabilityMetric> prediction_reliability_;
     AssociationModel association_{};
     CausalModel causal_{};
     DecisionEngine decision_{};
@@ -334,8 +345,9 @@ private:
     IntentModel intent_model_{};
     StrategyModel strategy_model_{};
     AttentionSignal attention_state_{};
+    AttentionState attention_focus_{};
     std::uint64_t attention_sequence_{0};
-    std::unordered_set<std::uint64_t> attention_feedback_sequences_;
+    std::uint64_t attention_feedback_sequence_{0};
     ThreatAssessment threat_state_{};
 };
 

@@ -1,5 +1,6 @@
 #include "jarvis/core/reasoning.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -33,6 +34,7 @@ int main() {
     assert(solved.kind == ReasoningKind::deduction);
     assert(solved.confidence == 0.8);
     assert(solved.conclusions.size() == 3);
+    assert(solved.active_conclusions.size() == 3);
 
     const auto contradiction = engine.solve(ReasoningProblem{
         {enabled, Belief{"system.enabled", false, 0.7, 1, 4}}, {}, 8});
@@ -130,6 +132,25 @@ int main() {
     assert(no_active_evidence.confidence == 0.0);
     assert(no_active_evidence.conclusions.size() == 1);
     assert(no_active_evidence.background_beliefs.size() == 1);
+    assert(no_active_evidence.active_conclusions.empty());
+
+    // Retained background beliefs remain visible to the caller but are not
+    // promoted into the active assumptions used by prediction.
+    ReasoningProblem split_context{{enabled,
+        Belief{"system.battery", std::string("full"), 0.9, 2, 1}}, links, 8};
+    split_context.current_sequence = 10;
+    split_context.working_memory_floor = 10;
+    split_context.observed_context = {{"system.enabled", true}};
+    split_context.has_observation_context = true;
+    const auto split_result = engine.solve(split_context);
+    assert(split_result.valid);
+    assert(split_result.background_beliefs.size() == 1);
+    assert(split_result.background_beliefs.front().key == "system.battery");
+    assert(std::none_of(split_result.active_conclusions.begin(),
+        split_result.active_conclusions.end(),
+        [](const Belief& belief) { return belief.key == "system.battery"; }));
+    assert(std::any_of(split_result.conclusions.begin(), split_result.conclusions.end(),
+        [](const Belief& belief) { return belief.key == "system.battery"; }));
 
     // max_steps bounds inference depth: the first causal edge is allowed,
     // but the second edge requires another step.

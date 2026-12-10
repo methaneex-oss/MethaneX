@@ -32,6 +32,9 @@ struct ReasoningResult {
     std::vector<Belief> background_beliefs;
     double episodic_support{0.0};
     double episodic_conflict{0.0};
+    // All conclusions include retained background beliefs for context. Only
+    // active_conclusions may be used as current-state assumptions for prediction.
+    std::vector<Belief> active_conclusions;
 };
 
 struct ReasoningProblem {

@@ -14,6 +14,7 @@
 
 namespace jarvis::core {
 namespace {
+constexpr std::size_t kMaxTrackedObservationSources = 64;
 std::uint64_t now_ns() noexcept { return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()); }
 const std::string* string_value(const Attributes& data, const std::string& key) { const auto it = data.find(key); return it == data.end() ? nullptr : std::get_if<std::string>(&it->second); }
 double double_value(const Attributes& data, const std::string& key, double fallback = 0.0) { const auto it = data.find(key); if (it == data.end()) return fallback; if (const auto value = std::get_if<double>(&it->second)) return *value; if (const auto value = std::get_if<std::int64_t>(&it->second)) return static_cast<double>(*value); return fallback; }
@@ -24,9 +25,19 @@ GoalStatus goal_status_value(std::int64_t value) { switch (value) { case 0: retu
 }
 Brain::Brain(std::filesystem::path journal_path)
     : memory_(256, std::move(journal_path)),
-      evolution_controller_(evolution_, evolution_history_) { const auto history = memory_.all(); for (std::size_t index = 0; index < history.size(); ++index) replay(history[index], index == 0 ? nullptr : &history[index - 1]); state_.events_seen = static_cast<std::uint64_t>(history.size()); if (!history.empty()) state_.cycle = history.back().sequence; sync_self_state(); }
+      evolution_controller_(evolution_, evolution_history_) { const auto history = memory_.all(); for (const auto& event : history) replay(event); state_.events_seen = static_cast<std::uint64_t>(history.size()); if (!history.empty()) state_.cycle = history.back().sequence; sync_self_state(); }
+void Brain::record_prediction_error(const std::string& key, double error) {
+    if (key.empty() || !std::isfinite(error) || error < 0.0 || error > 1.0) return;
+    auto& metric = prediction_reliability_[key];
+    if (metric.observations == std::numeric_limits<std::uint64_t>::max()) return;
+    ++metric.observations;
+    const double rate = 1.0 / static_cast<double>(metric.observations);
+    metric.mean_error += (error - metric.mean_error) * rate;
+    metric.mean_error = std::clamp(metric.mean_error, 0.0, 1.0);
+}
+
 void Brain::sync_self_state() { const auto goals = goals_model_.all(); std::vector<GoalState> active_goals; active_goals.reserve(goals.size()); for (const auto& goal : goals) if (goal.status == GoalStatus::active) active_goals.push_back(GoalState{goal.id, goal.priority, true}); self_state_model_.set_goals(std::move(active_goals)); const auto capability_health = self_model_.health(); self_state_model_.set_activity(state_.events_seen == 0 ? "idle" : "cognitive_processing"); self_state_model_.set_workload(std::clamp(std::max(state_.threat, 1.0 - capability_health.overall), 0.0, 1.0)); self_state_model_.set_uncertainty(std::clamp(1.0 - state_.attention, 0.0, 1.0)); self_state_model_.set_health(CognitiveHealth{std::clamp(capability_health.overall * (1.0 - state_.threat * 0.5), 0.0, 1.0), capability_health.overall, std::clamp(1.0 - state_.novelty * 0.1, 0.0, 1.0), capability_health.overall}); for (const auto& capability : self_model_.capabilities()) self_state_model_.set_resource_pressure(capability.name, std::clamp(1.0 - (capability.availability * capability.performance), 0.0, 1.0)); self_state_model_.advance_cycle(state_.events_seen); }
-void Brain::replay(const Event& event, const Event* previous_event) {
+void Brain::replay(const Event& event) {
     state_.cycle = std::max(state_.cycle, event.sequence);
     if (event.kind == "goal_create") { const auto* id = string_value(event.data, "id"); const auto* description = string_value(event.data, "description"); if (id == nullptr || description == nullptr) return; Goal goal{*id, *description, double_value(event.data, "priority"), double_value(event.data, "progress"), integer_value(event.data, "created_cycle"), integer_value(event.data, "deadline_cycle"), goal_status_value(static_cast<std::int64_t>(integer_value(event.data, "status"))), string_value(event.data, "prerequisites") ? split_ids(*string_value(event.data, "prerequisites")) : std::vector<std::string>{}, string_value(event.data, "subgoals") ? split_ids(*string_value(event.data, "subgoals")) : std::vector<std::string>{}}; goals_model_.create(std::move(goal)); return; }
     if (event.kind == "goal_activate") { if (const auto* id = string_value(event.data, "id")) goals_model_.activate(*id); return; }
@@ -58,6 +69,7 @@ void Brain::replay(const Event& event, const Event* previous_event) {
         const std::string learning_key = stored_learning_key != nullptr && !stored_learning_key->empty()
             ? *stored_learning_key
             : (prediction->second.learning_key.empty() ? *key : prediction->second.learning_key);
+        record_prediction_error(learning_key, prediction->second.error);
         const auto actual = event.data.find("actual");
         if (actual != event.data.end()) {
             const auto predicted_number = scalar_numeric_value(prediction->second.predicted);
@@ -215,7 +227,8 @@ void Brain::replay(const Event& event, const Event* previous_event) {
     if (event.kind == "attention_feedback") {
         const auto observation_sequence = integer_value(event.data, "observation_sequence");
         if (observation_sequence == 0 ||
-            !attention_feedback_sequences_.insert(observation_sequence).second) return;
+            observation_sequence != attention_sequence_ ||
+            observation_sequence == attention_feedback_sequence_) return;
         const auto* key = string_value(event.data, "key");
         const double reward = double_value(event.data, "reward");
         const double salience = double_value(event.data, "salience");
@@ -225,9 +238,15 @@ void Brain::replay(const Event& event, const Event* previous_event) {
         if (key == nullptr || !std::isfinite(reward) || reward < -1.0 || reward > 1.0 ||
             !std::isfinite(salience) || !std::isfinite(novelty) ||
             !std::isfinite(uncertainty) || !std::isfinite(urgency)) return;
+        attention_feedback_sequence_ = observation_sequence;
         const AttentionSignal signal{*key, salience, novelty, uncertainty, urgency};
-        if (reward > 0.0) attention_model_.reinforce(signal, reward);
-        else if (reward < 0.0) attention_model_.suppress(signal, -reward);
+        if (reward > 0.0) {
+            attention_model_.reinforce(signal, reward);
+            attention_focus_.reinforce(*key, reward);
+        } else if (reward < 0.0) {
+            attention_model_.suppress(signal, -reward);
+            attention_focus_.suppress(*key, -reward);
+        }
         return;
     }
     if (event.kind != "observation" && event.kind != "learning") return;
@@ -314,13 +333,42 @@ void Brain::replay(const Event& event, const Event* previous_event) {
         cognitive_event.data.erase("__perception_v1");
         cognitive_event.data.erase("__perception_confidence");
         std::vector<Event> previous;
-        if (previous_event != nullptr) previous.push_back(*previous_event);
+        const auto previous_observation = last_observations_by_source_.find(event.source);
+        if (previous_observation != last_observations_by_source_.end()) {
+            previous.push_back(previous_observation->second);
+        }
         const double novelty = compute_novelty(cognitive_event, previous);
         double strongest = 0.0;
         for (const auto& [_, belief] : beliefs_)
             strongest = std::max(strongest, belief.confidence);
         attention_state_ = attention_model_.score(cognitive_event, novelty, strongest);
+        bool has_feature_signal = false;
+        // Maintain attention over semantic features, not only over the event
+        // kind. Each feature receives its own novelty and belief-uncertainty
+        // signal so later recall can prioritize what mattered in this context.
+        for (const auto& [key, value] : cognitive_event.data) {
+            if (key == "__perception_v1" || key == "__perception_confidence") continue;
+            Event feature_event = cognitive_event;
+            feature_event.kind = key;
+            feature_event.data.clear();
+            feature_event.data.emplace(key, value);
+            const double feature_novelty = compute_novelty(feature_event, previous);
+            const auto belief = beliefs_.find(key);
+            const double feature_confidence = belief == beliefs_.end()
+                ? 0.0 : belief->second.confidence;
+            const auto feature_signal = attention_model_.score(
+                feature_event, feature_novelty, feature_confidence);
+            attention_focus_.ingest(feature_signal, event.sequence);
+            if (!has_feature_signal ||
+                feature_signal.salience > attention_state_.salience ||
+                (feature_signal.salience == attention_state_.salience &&
+                 feature_signal.key < attention_state_.key)) {
+                attention_state_ = feature_signal;
+                has_feature_signal = true;
+            }
+        }
         attention_sequence_ = event.sequence;
+        attention_feedback_sequence_ = 0;
         threat_state_ = threat_model_.assess(cognitive_event);
         state_.novelty = novelty;
         state_.attention = attention_state_.salience;
@@ -329,13 +377,43 @@ void Brain::replay(const Event& event, const Event* previous_event) {
         if (health != cognitive_event.data.end())
             resilience_.observe(event.source,
                 std::clamp(double_value(cognitive_event.data, "health", 1.0), 0.0, 1.0));
+        if (!last_observations_by_source_.contains(event.source) &&
+            last_observations_by_source_.size() >= kMaxTrackedObservationSources) {
+            const auto oldest = std::min_element(
+                last_observations_by_source_.begin(),
+                last_observations_by_source_.end(),
+                [](const auto& a, const auto& b) {
+                    return a.second.sequence < b.second.sequence;
+                });
+            if (oldest != last_observations_by_source_.end()) {
+                last_observations_by_source_.erase(oldest);
+            }
+        }
+        last_observations_by_source_.insert_or_assign(event.source, event);
     }
 }
-Observation Brain::observe(Event event) { std::unique_lock lock(mutex_); event.timestamp_ns = event.timestamp_ns == 0 ? now_ns() : event.timestamp_ns; const auto previous = memory_.recent(1); const double novelty = compute_novelty(event, previous); event.sequence = memory_.append(event); if (event.sequence == 0) return Observation{}; ++state_.events_seen; state_.cycle = event.sequence; replay(event, previous.empty() ? nullptr : &previous.back()); state_.novelty = novelty; sync_self_state(); return Observation{std::move(event), novelty}; }
+Observation Brain::observe(Event event) {
+    std::unique_lock lock(mutex_);
+    event.timestamp_ns = event.timestamp_ns == 0 ? now_ns() : event.timestamp_ns;
+    std::vector<Event> previous;
+    const auto previous_observation = last_observations_by_source_.find(event.source);
+    if (previous_observation != last_observations_by_source_.end()) {
+        previous.push_back(previous_observation->second);
+    }
+    const double novelty = compute_novelty(event, previous);
+    event.sequence = memory_.append(event);
+    if (event.sequence == 0) return Observation{};
+    ++state_.events_seen;
+    state_.cycle = event.sequence;
+    replay(event);
+    state_.novelty = novelty;
+    sync_self_state();
+    return Observation{std::move(event), novelty};
+}
 bool Brain::feedback_attention(std::uint64_t observation_sequence, double reward) {
     std::unique_lock lock(mutex_);
     if (observation_sequence == 0 || observation_sequence != attention_sequence_ ||
-        attention_feedback_sequences_.contains(observation_sequence) ||
+        attention_feedback_sequence_ == observation_sequence ||
         observation_sequence > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ||
         !std::isfinite(reward) || reward < -1.0 || reward > 1.0 ||
         !std::isfinite(attention_state_.salience) ||
@@ -488,6 +566,7 @@ bool Brain::resolve_prediction(const std::string& key, const Scalar& actual) {
     if (event.sequence == 0) return false;
     it->second.resolved = true;
     it->second.error = error;
+    record_prediction_error(learning_key, error);
     if (predicted_number.has_value() && observed_number.has_value()) {
         adaptation_.observe(learning_key, *predicted_number, *observed_number);
     }
@@ -501,9 +580,9 @@ const AdaptiveMetric* Brain::learning_metric(const std::string& key) const noexc
 double Brain::learning_confidence(const std::string& key) const noexcept { std::shared_lock lock(mutex_); return std::clamp(adaptation_.confidence(key), 0.0, 1.0); }
 double Brain::prediction_reliability(const std::string& key) const noexcept {
     std::shared_lock lock(mutex_);
-    const auto* metric = adaptation_.metric(key);
-    if (metric == nullptr || metric->observations == 0) return 1.0;
-    return std::clamp(1.0 - metric->mean_error, 0.0, 1.0);
+    const auto metric = prediction_reliability_.find(key);
+    if (metric == prediction_reliability_.end() || metric->second.observations == 0) return 1.0;
+    return std::clamp(1.0 - metric->second.mean_error, 0.0, 1.0);
 }
 std::vector<std::pair<std::string, Scalar>> Brain::simulate(const std::vector<Belief>& assumptions) const { std::shared_lock lock(mutex_); return causal_.predict(assumptions); }
 SimulationResult Brain::simulate(const std::vector<Belief>& assumptions, std::size_t horizon) const { std::shared_lock lock(mutex_); return causal_.simulate(assumptions, horizon); }
@@ -590,6 +669,10 @@ Plan Brain::plan(const std::vector<CandidateAction>& actions, std::size_t horizo
 Plan Brain::plan(const std::vector<CandidateAction>& actions, std::size_t horizon, const PlanningContext& context) const { std::shared_lock lock(mutex_); return planner_.build(actions, horizon, context); }
 Reflection Brain::reflect() const { std::shared_lock lock(mutex_); std::vector<Belief> beliefs; beliefs.reserve(beliefs_.size()); for (const auto& [_, belief] : beliefs_) beliefs.push_back(belief); std::vector<Prediction> predictions; predictions.reserve(predictions_.size()); for (const auto& [_, prediction] : predictions_) predictions.push_back(prediction); return reflection_model_.evaluate(beliefs, predictions); }
 AttentionSignal Brain::attention() const { std::shared_lock lock(mutex_); return attention_state_; }
+std::vector<AttentionContext> Brain::attention_focus(std::size_t limit) const {
+    std::shared_lock lock(mutex_);
+    return attention_focus_.focus(limit);
+}
 ThreatAssessment Brain::threat() const { std::shared_lock lock(mutex_); return threat_state_; }
 std::vector<RecoveryPlan> Brain::recovery_options() const { std::shared_lock lock(mutex_); return resilience_.required_recovery(); }
 bool Brain::create_goal(Goal goal) { std::unique_lock lock(mutex_); if (goal.id.empty() || goal.description.empty()) return false; goal.priority = std::clamp(goal.priority, 0.0, 1.0); goal.progress = std::clamp(goal.progress, 0.0, 1.0); const std::uint64_t created_cycle = state_.cycle + 1; goal.created_cycle = created_cycle; Event event{0, now_ns(), "brain", "goal_create", {{"id", goal.id}, {"description", goal.description}, {"priority", goal.priority}, {"progress", goal.progress}, {"created_cycle", static_cast<std::int64_t>(goal.created_cycle)}, {"deadline_cycle", static_cast<std::int64_t>(goal.deadline_cycle)}, {"status", static_cast<std::int64_t>(goal.status)}, {"prerequisites", join_ids(goal.prerequisites)}, {"subgoals", join_ids(goal.subgoals)}}}; event.sequence = memory_.append(event); if (event.sequence == 0) return false; goal.created_cycle = event.sequence; if (!goals_model_.create(std::move(goal))) return false; ++state_.events_seen; state_.cycle = event.sequence; sync_self_state(); return true; }
