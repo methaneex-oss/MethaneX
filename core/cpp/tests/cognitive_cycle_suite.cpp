@@ -167,6 +167,25 @@ int main() {
     std::filesystem::remove(
         std::filesystem::path(attention_journal.string() + ".meta"), ec);
 
+    // Equal-salience semantic features select the same feedback target
+    // regardless of unordered attribute iteration order.
+    const auto tied_attention_journal = std::filesystem::temp_directory_path() /
+                                        "jarvis_cognitive_cycle_tied_attention.bin";
+    std::filesystem::remove(tied_attention_journal, ec);
+    {
+        Brain tied_attention_brain(tied_attention_journal);
+        tied_attention_brain.observe(Event{0, 1, "sensor", "observation",
+            {{"beta", 1.0}, {"alpha", 1.0}}});
+        assert(tied_attention_brain.attention().key == "alpha");
+        const auto tied_focus = tied_attention_brain.attention_focus(2);
+        assert(tied_focus.size() == 2);
+        assert(tied_focus[0].key == "alpha");
+        assert(tied_focus[1].key == "beta");
+    }
+    std::filesystem::remove(tied_attention_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(tied_attention_journal.string() + ".meta"), ec);
+
     // A historical belief remains in long-term memory, but it must not be
     // treated as a present observation when the current sensor omits it.
     // The reasoner should infer the missing state from the observed cause and
