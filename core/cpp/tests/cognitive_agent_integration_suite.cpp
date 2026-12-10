@@ -396,6 +396,7 @@ int main() {
 
     bool transfer_finished = false;
     std::string transfer_selected_action;
+    double learned_prediction_reliability = 0.0;
     {
         Brain transfer_brain(transfer_journal);
         // Seed a causal transition: when switch becomes true, the Brain has
@@ -473,7 +474,7 @@ int main() {
             [](const CognitiveFeedbackResult& feedback) {
                 return feedback.prediction_resolved && feedback.prediction_correct;
             }));
-        const double learned_prediction_reliability =
+        learned_prediction_reliability =
             transfer_brain.prediction_reliability("door");
         assert(learned_prediction_reliability > 0.0 &&
                learned_prediction_reliability < 1.0);
