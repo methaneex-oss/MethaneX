@@ -39,6 +39,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <limits>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
@@ -106,6 +107,7 @@ public:
         if (outcome.sequence == 0) return cycle;
         prediction_it->second.resolved = true;
         prediction_it->second.error = error;
+        record_prediction_error(learning_key, error);
         ++state_.events_seen;
         state_.cycle = outcome.sequence;
 
@@ -302,8 +304,14 @@ public:
     std::unique_ptr<Brain> fork_for_evaluation(std::filesystem::path checkpoint_path) const;
 
 private:
+    struct PredictionReliabilityMetric {
+        std::uint64_t observations{0};
+        double mean_error{0.0};
+    };
+
     static double compute_novelty(const Event& event, const std::vector<Event>& history);
     void replay(const Event& event);
+    void record_prediction_error(const std::string& key, double error);
     void sync_self_state();
     bool append_goal_event(const Event& event);
 
@@ -314,6 +322,7 @@ private:
     std::unordered_map<std::string, Event> last_observations_by_source_;
     std::unordered_map<std::string, Belief> beliefs_;
     std::unordered_map<std::string, Prediction> predictions_;
+    std::unordered_map<std::string, PredictionReliabilityMetric> prediction_reliability_;
     AssociationModel association_{};
     CausalModel causal_{};
     DecisionEngine decision_{};
