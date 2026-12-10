@@ -89,6 +89,26 @@ void test_attention_state_ranks_and_learns() {
     }
     assert(forward_focus.front().key == "alpha");
 
+    // Capacity eviction must also be deterministic when every candidate has
+    // exactly the same score and arrives in a different insertion order.
+    AttentionState capacity_forward;
+    AttentionState capacity_reverse;
+    for (int index = 0; index < 257; ++index) {
+        const auto key = "capacity-" + std::to_string(index);
+        capacity_forward.ingest(AttentionSignal{key, 0.5, 0.5, 0.5, 0.0}, 1);
+    }
+    for (int index = 256; index >= 0; --index) {
+        const auto key = "capacity-" + std::to_string(index);
+        capacity_reverse.ingest(AttentionSignal{key, 0.5, 0.5, 0.5, 0.0}, 1);
+    }
+    const auto capacity_forward_focus = capacity_forward.focus(512);
+    const auto capacity_reverse_focus = capacity_reverse.focus(512);
+    assert(capacity_forward_focus.size() == 256);
+    assert(capacity_reverse_focus.size() == 256);
+    for (std::size_t index = 0; index < capacity_forward_focus.size(); ++index) {
+        assert(capacity_forward_focus[index].key == capacity_reverse_focus[index].key);
+    }
+
     // Invalid numeric signals and feedback must not poison durable focus state.
     AttentionState finite_only;
     finite_only.ingest(AttentionSignal{
