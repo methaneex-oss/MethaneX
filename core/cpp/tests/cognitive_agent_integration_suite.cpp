@@ -360,33 +360,32 @@ int main() {
         {"mode", std::string("eco")},
         {"lighting", std::string("dim")}};
     const auto make_held_out_environment = [&]() {
-        bool finished = false;
-        std::string selected_action;
+        auto state = std::make_shared<std::pair<bool, std::string>>(false, std::string{});
         CognitiveEnvironment environment_adapter;
-        environment_adapter.reset = [&] {
-            finished = false;
-            selected_action.clear();
+        environment_adapter.reset = [state] {
+            state->first = false;
+            state->second.clear();
         };
-        environment_adapter.observe = [&] {
+        environment_adapter.observe = [held_out_context] {
             return Event{0, 0, "held-out-environment", "observation", held_out_context};
         };
         environment_adapter.available_actions = [] {
             return std::vector<CandidateAction>{
                 action("alpha", 0.2), action("beta", 0.1)};
         };
-        environment_adapter.execute = [&](const CandidateAction& candidate) {
-            selected_action = candidate.name;
-            finished = true;
+        environment_adapter.execute = [state](const CandidateAction& candidate) {
+            state->second = candidate.name;
+            state->first = true;
             return candidate.name == "alpha" || candidate.name == "beta";
         };
-        environment_adapter.verify = [&](const CandidateAction& candidate) {
-            return finished && selected_action == candidate.name;
+        environment_adapter.verify = [state](const CandidateAction& candidate) {
+            return state->first && state->second == candidate.name;
         };
         environment_adapter.reward = [](const Event&, const ActionExecutionResult& execution,
                                          const Event&) {
             return execution.verified && execution.action.name == "beta" ? 1.0 : -1.0;
         };
-        environment_adapter.terminal = [&] { return finished; };
+        environment_adapter.terminal = [state] { return state->first; };
         return environment_adapter;
     };
 
