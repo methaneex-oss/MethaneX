@@ -42,6 +42,10 @@ int main() {
     const auto result = cycle.run(input);
     assert(result.status == CognitiveCycleStatus::completed);
     assert(result.context.observation.event.sequence != 0);
+    assert(std::none_of(result.context.memories.begin(), result.context.memories.end(),
+        [&](const MemoryRecord& memory) {
+            return memory.event.sequence == result.context.observation.event.sequence;
+        }));
     assert(result.context.reasoning.valid);
     assert(result.context.reasoning.conclusions.size() >=
            result.context.beliefs.size());
@@ -141,6 +145,8 @@ int main() {
         assert(attention_result.context.attended_context.size() == 1);
         assert(attention_result.context.attended_context.contains("urgency"));
         assert(attention_result.context.memories.size() == 1);
+        assert(attention_result.context.memories.front().event.sequence <
+               attention_result.context.observation.event.sequence);
         assert(attention_result.context.action_value_evidence.size() == 1);
         assert(attention_result.context.action_value_evidence.front().estimate.value > 0.3);
         for (const auto& memory : attention_result.context.memories) {
