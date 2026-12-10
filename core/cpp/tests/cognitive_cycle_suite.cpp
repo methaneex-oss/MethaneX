@@ -191,6 +191,8 @@ int main() {
     const auto stale_feedback_journal = std::filesystem::temp_directory_path() /
         "jarvis_cognitive_cycle_stale_attention_feedback.bin";
     std::filesystem::remove(stale_feedback_journal, ec);
+    std::filesystem::remove(
+        std::filesystem::path(stale_feedback_journal.string() + ".meta"), ec);
     {
         Memory seed_memory(256, stale_feedback_journal);
         const auto old_sequence = seed_memory.append(Event{
