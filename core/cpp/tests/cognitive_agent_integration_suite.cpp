@@ -490,12 +490,8 @@ int main() {
                 return prediction.learning_key == "door" && prediction.resolved &&
                        prediction.error == 0.0;
             }));
-        assert(transfer_brain.action_value_estimate(
-            "beta", Attributes{{"zone", std::string("north")},
-                               {"mode", std::string("eco")}}).value >
-               transfer_brain.action_value_estimate(
-            "alpha", Attributes{{"zone", std::string("north")},
-                                {"mode", std::string("eco")}}).value);
+        assert(transfer_brain.action_value_estimate("beta", held_out_context).value >
+               transfer_brain.action_value_estimate("alpha", held_out_context).value);
     }
 
     // An untrained baseline in the same held-out context follows the initial
