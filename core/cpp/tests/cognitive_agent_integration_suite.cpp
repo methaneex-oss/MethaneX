@@ -338,9 +338,9 @@ int main() {
     assert(action_outcomes.size() == 2);
 
     // End-to-end behavioural transfer: the agent first chooses alpha from
-    // environment utility, receives a measured negative outcome, then changes
-    // to beta after feedback. A fresh Brain after restart must preserve that
-    // change and transfer it to a held-out context with one unseen feature.
+    // environment utility, receives a measured negative outcome and prediction
+    // error, then changes to beta after feedback. A fresh Brain after restart
+    // must preserve learning and transfer it to a held-out context.
     const auto transfer_root = std::filesystem::temp_directory_path() /
                                "jarvis_agent_closed_loop_transfer";
     std::filesystem::remove_all(transfer_root, ec);
@@ -479,6 +479,17 @@ int main() {
             transfer_brain.prediction_reliability("door");
         assert(learned_prediction_reliability > 0.0 &&
                learned_prediction_reliability < 1.0);
+        const auto prediction_history = transfer_brain.snapshot().predictions;
+        assert(std::any_of(prediction_history.begin(), prediction_history.end(),
+            [](const Prediction& prediction) {
+                return prediction.learning_key == "door" && prediction.resolved &&
+                       prediction.error > 0.0;
+            }));
+        assert(std::any_of(prediction_history.begin(), prediction_history.end(),
+            [](const Prediction& prediction) {
+                return prediction.learning_key == "door" && prediction.resolved &&
+                       prediction.error == 0.0;
+            }));
         assert(transfer_brain.action_value_estimate(
             "beta", Attributes{{"zone", std::string("north")},
                                {"mode", std::string("eco")}}).value >
