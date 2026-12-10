@@ -151,6 +151,8 @@ int main() {
         const auto focus_before_feedback = attention_brain.attention_focus(3);
         assert(attention_brain.feedback_attention(
             attention_result.context.observation.event.sequence, 0.8));
+        assert(!attention_brain.feedback_attention(
+            attention_result.context.observation.event.sequence, 0.8));
         const auto focus_after_feedback = attention_brain.attention_focus(3);
         assert(focus_after_feedback.front().key == "urgency");
         assert(focus_after_feedback.front().priority >= focus_before_feedback.front().priority);
