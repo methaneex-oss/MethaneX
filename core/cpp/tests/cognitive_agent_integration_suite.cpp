@@ -389,7 +389,6 @@ int main() {
         return environment_adapter;
     };
 
-    std::size_t transfer_reset_count = 0;
     bool transfer_finished = false;
     std::string transfer_selected_action;
     {
@@ -399,16 +398,16 @@ int main() {
         transfer_environment.reset = [&] {
             transfer_finished = false;
             transfer_selected_action.clear();
-            ++transfer_reset_count;
         };
         transfer_environment.observe = [&] {
             return Event{0, 0, "training-environment", "observation",
                 {{"zone", std::string("north")}, {"mode", std::string("eco")}}};
         };
-        transfer_environment.available_actions = [&] {
+        transfer_environment.available_actions = [] {
+            // The initial environment utility ranking is held constant across
+            // every episode; only measured experience can change the choice.
             return std::vector<CandidateAction>{
-                action("alpha", transfer_reset_count == 1 ? 2.0 : 0.2),
-                action("beta", 0.1)};
+                action("alpha", 0.2), action("beta", 0.1)};
         };
         transfer_environment.execute = [&](const CandidateAction& candidate) {
             transfer_selected_action = candidate.name;
