@@ -347,7 +347,9 @@ void Brain::replay(const Event& event) {
                 feature_event, feature_novelty, feature_confidence);
             attention_focus_.ingest(feature_signal, event.sequence);
             if (!has_feature_signal ||
-                feature_signal.salience > attention_state_.salience) {
+                feature_signal.salience > attention_state_.salience ||
+                (feature_signal.salience == attention_state_.salience &&
+                 feature_signal.key < attention_state_.key)) {
                 attention_state_ = feature_signal;
                 has_feature_signal = true;
             }
