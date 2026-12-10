@@ -116,7 +116,7 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     result.context.memories.erase(
         std::remove_if(result.context.memories.begin(), result.context.memories.end(),
             [&](const MemoryRecord& memory) {
-                return memory.event.sequence == result.context.observation.event.sequence;
+                return memory.event.sequence >= result.context.observation.event.sequence;
             }),
         result.context.memories.end());
     if (result.context.memories.size() > input.memory_limit) {
