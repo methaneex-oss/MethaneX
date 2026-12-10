@@ -304,7 +304,7 @@ CognitiveAgentStepResult CognitiveAgent::step() {
                     if (result.reward_measured && config_.learn_from_outcomes) {
                         result.action_outcome_updated = brain_.record_action_outcome(
                             result.execution->action.name, result.reward,
-                            result.observation.data);
+                            result.cognition.context.attended_context);
                         result.attention_updated = brain_.feedback_attention(
                             result.cognition.context.observation.event.sequence, result.reward);
                         if (!result.action_outcome_updated || !result.attention_updated) {
