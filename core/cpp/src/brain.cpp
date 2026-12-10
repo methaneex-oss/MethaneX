@@ -26,6 +26,16 @@ GoalStatus goal_status_value(std::int64_t value) { switch (value) { case 0: retu
 Brain::Brain(std::filesystem::path journal_path)
     : memory_(256, std::move(journal_path)),
       evolution_controller_(evolution_, evolution_history_) { const auto history = memory_.all(); for (const auto& event : history) replay(event); state_.events_seen = static_cast<std::uint64_t>(history.size()); if (!history.empty()) state_.cycle = history.back().sequence; sync_self_state(); }
+void Brain::record_prediction_error(const std::string& key, double error) {
+    if (key.empty() || !std::isfinite(error) || error < 0.0 || error > 1.0) return;
+    auto& metric = prediction_reliability_[key];
+    if (metric.observations == std::numeric_limits<std::uint64_t>::max()) return;
+    ++metric.observations;
+    const double rate = 1.0 / static_cast<double>(metric.observations);
+    metric.mean_error += (error - metric.mean_error) * rate;
+    metric.mean_error = std::clamp(metric.mean_error, 0.0, 1.0);
+}
+
 void Brain::sync_self_state() { const auto goals = goals_model_.all(); std::vector<GoalState> active_goals; active_goals.reserve(goals.size()); for (const auto& goal : goals) if (goal.status == GoalStatus::active) active_goals.push_back(GoalState{goal.id, goal.priority, true}); self_state_model_.set_goals(std::move(active_goals)); const auto capability_health = self_model_.health(); self_state_model_.set_activity(state_.events_seen == 0 ? "idle" : "cognitive_processing"); self_state_model_.set_workload(std::clamp(std::max(state_.threat, 1.0 - capability_health.overall), 0.0, 1.0)); self_state_model_.set_uncertainty(std::clamp(1.0 - state_.attention, 0.0, 1.0)); self_state_model_.set_health(CognitiveHealth{std::clamp(capability_health.overall * (1.0 - state_.threat * 0.5), 0.0, 1.0), capability_health.overall, std::clamp(1.0 - state_.novelty * 0.1, 0.0, 1.0), capability_health.overall}); for (const auto& capability : self_model_.capabilities()) self_state_model_.set_resource_pressure(capability.name, std::clamp(1.0 - (capability.availability * capability.performance), 0.0, 1.0)); self_state_model_.advance_cycle(state_.events_seen); }
 void Brain::replay(const Event& event) {
     state_.cycle = std::max(state_.cycle, event.sequence);
@@ -59,6 +69,7 @@ void Brain::replay(const Event& event) {
         const std::string learning_key = stored_learning_key != nullptr && !stored_learning_key->empty()
             ? *stored_learning_key
             : (prediction->second.learning_key.empty() ? *key : prediction->second.learning_key);
+        record_prediction_error(learning_key, prediction->second.error);
         const auto actual = event.data.find("actual");
         if (actual != event.data.end()) {
             const auto predicted_number = scalar_numeric_value(prediction->second.predicted);
@@ -552,6 +563,7 @@ bool Brain::resolve_prediction(const std::string& key, const Scalar& actual) {
     if (event.sequence == 0) return false;
     it->second.resolved = true;
     it->second.error = error;
+    record_prediction_error(learning_key, error);
     if (predicted_number.has_value() && observed_number.has_value()) {
         adaptation_.observe(learning_key, *predicted_number, *observed_number);
     }
@@ -565,9 +577,9 @@ const AdaptiveMetric* Brain::learning_metric(const std::string& key) const noexc
 double Brain::learning_confidence(const std::string& key) const noexcept { std::shared_lock lock(mutex_); return std::clamp(adaptation_.confidence(key), 0.0, 1.0); }
 double Brain::prediction_reliability(const std::string& key) const noexcept {
     std::shared_lock lock(mutex_);
-    const auto* metric = adaptation_.metric(key);
-    if (metric == nullptr || metric->observations == 0) return 1.0;
-    return std::clamp(1.0 - metric->mean_error, 0.0, 1.0);
+    const auto metric = prediction_reliability_.find(key);
+    if (metric == prediction_reliability_.end() || metric->second.observations == 0) return 1.0;
+    return std::clamp(1.0 - metric->second.mean_error, 0.0, 1.0);
 }
 std::vector<std::pair<std::string, Scalar>> Brain::simulate(const std::vector<Belief>& assumptions) const { std::shared_lock lock(mutex_); return causal_.predict(assumptions); }
 SimulationResult Brain::simulate(const std::vector<Belief>& assumptions, std::size_t horizon) const { std::shared_lock lock(mutex_); return causal_.simulate(assumptions, horizon); }
