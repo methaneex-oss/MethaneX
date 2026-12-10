@@ -191,6 +191,7 @@ ReasoningResult ReasoningEngine::solve(const ReasoningProblem& problem) const {
 
     const auto active_conclusions =
         infer(active_premises, problem.causal_links, problem.max_steps);
+    result.active_conclusions = active_conclusions;
     result.conclusions = active_conclusions;
     if (!consistent(active_conclusions)) {
         result.kind = ReasoningKind::contradiction;
