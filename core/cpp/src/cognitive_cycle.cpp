@@ -1,6 +1,7 @@
 #include "jarvis/core/cognitive_cycle.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -106,8 +107,21 @@ CognitiveCycleResult CognitiveCycle::run(const CognitiveCycleInput& input) const
     }
     if (attended_query.empty()) attended_query = cognitive_observation.data;
     result.context.attended_context = attended_query;
+    // The current observation is already available in the cognitive context.
+    // Do not let it consume a slot intended for retrieved prior experience.
+    std::size_t recall_limit = input.memory_limit;
+    if (recall_limit < std::numeric_limits<std::size_t>::max()) ++recall_limit;
     result.context.memories = brain_.memory().recall_ranked(
-        result.context.attended_context, input.memory_limit);
+        result.context.attended_context, recall_limit);
+    result.context.memories.erase(
+        std::remove_if(result.context.memories.begin(), result.context.memories.end(),
+            [&](const MemoryRecord& memory) {
+                return memory.event.sequence == result.context.observation.event.sequence;
+            }),
+        result.context.memories.end());
+    if (result.context.memories.size() > input.memory_limit) {
+        result.context.memories.resize(input.memory_limit);
+    }
     result.context.beliefs = brain_.beliefs();
     if (input.planning_horizon == 0) {
         result.status = CognitiveCycleStatus::no_action;
