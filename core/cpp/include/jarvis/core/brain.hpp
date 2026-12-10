@@ -45,7 +45,6 @@
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -348,7 +347,7 @@ private:
     AttentionSignal attention_state_{};
     AttentionState attention_focus_{};
     std::uint64_t attention_sequence_{0};
-    std::unordered_set<std::uint64_t> attention_feedback_sequences_;
+    std::uint64_t attention_feedback_sequence_{0};
     ThreatAssessment threat_state_{};
 };
 
