@@ -37,6 +37,7 @@ struct CognitiveWorkspace {
     Reflection reflection;
     std::optional<PerceptualRepresentation> perception;
     std::vector<AttentionContext> attended_features;
+    Attributes attended_context;
 };
 
 class CognitiveWorkspaceStore {
