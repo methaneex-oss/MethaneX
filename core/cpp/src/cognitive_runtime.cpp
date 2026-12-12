@@ -57,6 +57,10 @@ void CognitiveRuntime::stop() {
         std::lock_guard lock(mutex_);
         if (!running_ && !worker_.joinable()) return;
         stopping_ = true;
+        if (!config_.drain_on_stop && !inputs_.empty()) {
+            metrics_.dropped_inputs += static_cast<std::uint64_t>(inputs_.size());
+            inputs_.clear();
+        }
     }
     condition_.notify_one();
     if (worker_.joinable()) worker_.join();
@@ -179,7 +183,6 @@ void CognitiveRuntime::worker_loop() {
     }
 
     std::lock_guard lock(mutex_);
-    if (!config_.drain_on_stop) inputs_.clear();
     running_ = false;
     stopping_ = false;
 }

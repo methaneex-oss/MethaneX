@@ -27,6 +27,7 @@ struct CognitiveRuntimeMetrics {
     std::uint64_t trigger_rejected{0};
     std::uint64_t processed{0};
     std::uint64_t dropped_results{0};
+    std::uint64_t dropped_inputs{0};
 };
 
 class CognitiveRuntime {
