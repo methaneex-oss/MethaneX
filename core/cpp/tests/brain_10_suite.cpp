@@ -65,8 +65,8 @@ int main() {
     assert(!proposals.empty());
     const auto proposal = proposals.front();
     assert(proposal.proposed != proposal.current);
-    assert(brain.adopt_evolution(proposal));
-    assert(brain.rollback_evolution(proposal.key));
+    assert(!brain.adopt_evolution(proposal));
+    assert(!brain.rollback_evolution(proposal.key));
     assert(!brain.adopt_evolution(EvolutionProposal{}));
     assert(!brain.rollback_evolution(""));
 

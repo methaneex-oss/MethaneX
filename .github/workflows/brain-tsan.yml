@@ -35,4 +35,8 @@ jobs:
 
       - name: Test under ThreadSanitizer
         working-directory: build-tsan
-        run: ctest --output-on-failure --timeout 120
+        # The process-isolation suite runs its child under a 64 MiB RLIMIT_AS.
+        # TSan's runtime cannot initialize under that child address-space cap (confirmed by
+        # the captured allocator/mmap diagnostics). The suite remains enabled in native and
+        # ASan/UBSan CI; this job focuses on race detection in instrumented test processes.
+        run: ctest --output-on-failure --timeout 120 --exclude-regex jarvis_process_isolation_suite
