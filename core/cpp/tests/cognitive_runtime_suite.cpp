@@ -81,6 +81,41 @@ int main() {
     assert(!runtime.submit(make_input(goal.id, 1000), 100.0));
     assert(runtime.metrics().rejected == 1);
 
+    // With drain_on_stop=false, only the currently executing item may finish;
+    // queued work must be discarded when stop() is requested.
+    const auto drop_journal = std::filesystem::temp_directory_path() / "jarvis_cognitive_runtime_drop_suite.bin";
+    std::filesystem::remove(drop_journal, ec);
+    Brain drop_brain(drop_journal);
+    Goal drop_goal;
+    drop_goal.id = "drop-goal";
+    drop_goal.description = "Exercise non-draining shutdown";
+    drop_goal.priority = 1.0;
+    assert(drop_brain.create_goal(drop_goal));
+    assert(drop_brain.activate_goal(drop_goal.id));
+
+    CognitiveRuntimeConfig drop_config;
+    drop_config.input_capacity = 512;
+    drop_config.result_capacity = 1;
+    drop_config.drain_on_stop = false;
+    CognitiveRuntime drop_runtime(drop_brain, drop_config);
+    assert(drop_runtime.start());
+    constexpr int drop_submitted = 512;
+    for (int i = 0; i < drop_submitted; ++i) {
+        assert(drop_runtime.submit(make_input(drop_goal.id, i), 1.0));
+    }
+    for (int attempt = 0; attempt < 500; ++attempt) {
+        const auto drop_metrics = drop_runtime.metrics();
+        if (drop_metrics.processed > 0 && drop_runtime.pending_inputs() > 0) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    assert(drop_runtime.pending_inputs() > 0);
+    drop_runtime.stop();
+    const auto dropped_metrics = drop_runtime.metrics();
+    assert(drop_runtime.pending_inputs() == 0);
+    assert(dropped_metrics.processed < dropped_metrics.accepted);
+    assert(dropped_metrics.dropped_inputs == dropped_metrics.accepted - dropped_metrics.processed);
+
+    std::filesystem::remove(drop_journal, ec);
     std::filesystem::remove(journal, ec);
     return 0;
 }
