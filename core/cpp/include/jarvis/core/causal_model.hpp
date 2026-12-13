@@ -22,6 +22,10 @@ struct SimulationResult {
     std::size_t depth{0};
 };
 
+// Learns empirical one-step predictive associations from the latest prior belief
+// snapshot to fields observed in the current observation. Links are predictive
+// hypotheses, not proof of intervention-level causation; confidence reflects
+// repeated outcomes and contradictions for the same prior-state feature/effect key.
 class CausalModel {
 public:
     void observe_transition(const std::vector<Belief>& before, const std::vector<Belief>& after);
