@@ -9,6 +9,38 @@
 #include <unordered_set>
 
 namespace jarvis::core {
+namespace {
+
+void remove_evaluation_checkpoint_files(const std::filesystem::path& path) noexcept {
+    if (path.empty()) return;
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+    ignored.clear();
+    std::filesystem::remove(path.string() + ".meta", ignored);
+    ignored.clear();
+    // Evaluation checkpoint names are unique and private to the session. Once
+    // their Brain instances are destroyed, their stable lock sidecars can be
+    // removed safely; production journal lock files remain persistent.
+    std::filesystem::remove(path.string() + ".lock", ignored);
+}
+
+class EvaluationCheckpointCleanup {
+public:
+    explicit EvaluationCheckpointCleanup(std::filesystem::path path)
+        : path_(std::move(path)) {}
+    ~EvaluationCheckpointCleanup() { cleanup(); }
+    void cleanup() noexcept {
+        if (path_.empty()) return;
+        remove_evaluation_checkpoint_files(path_);
+        path_.clear();
+    }
+    EvaluationCheckpointCleanup(const EvaluationCheckpointCleanup&) = delete;
+    EvaluationCheckpointCleanup& operator=(const EvaluationCheckpointCleanup&) = delete;
+private:
+    std::filesystem::path path_;
+};
+
+} // namespace
 
 CognitiveAgent::CognitiveAgent(Brain& brain, CognitiveEnvironment environment,
                                CognitiveAgentConfig config)
@@ -377,12 +409,12 @@ CognitiveEvaluationSession::CognitiveEvaluationSession(
 }
 
 CognitiveEvaluationSession::~CognitiveEvaluationSession() {
-    std::error_code ignored;
-    if (evaluation_brain_ && !evaluation_checkpoint_.empty()) {
-        std::filesystem::remove(evaluation_checkpoint_, ignored);
-        ignored.clear();
-        std::filesystem::remove(evaluation_checkpoint_.string() + ".meta", ignored);
-    }
+    // A failed fork does not transfer ownership of the caller's checkpoint
+    // path. Preserve any pre-existing path unless this session created a Brain.
+    if (!evaluation_brain_) return;
+    // Release every Memory lock before unlinking the private checkpoint files.
+    evaluation_brain_.reset();
+    remove_evaluation_checkpoint_files(evaluation_checkpoint_);
 }
 
 CognitiveTrainingResult CognitiveEvaluationSession::run(
@@ -411,6 +443,9 @@ CognitiveTrainingResult CognitiveEvaluationSession::run(
         const auto episode_path = std::filesystem::path(
             evaluation_checkpoint_.string() + ".run." + std::to_string(run_sequence_) +
             ".episode." + std::to_string(index));
+        // Declared before episode_brain so stack unwinding destroys the Brain
+        // (and releases its file handles) before deleting the private sidecars.
+        EvaluationCheckpointCleanup episode_cleanup(episode_path);
         auto episode_brain = evaluation_brain_->fork_for_evaluation(episode_path);
         if (!episode_brain) {
             result.error = "evaluation_episode_checkpoint_fork_failed";
@@ -418,8 +453,14 @@ CognitiveTrainingResult CognitiveEvaluationSession::run(
             break;
         }
 
-        CognitiveAgent evaluator(*episode_brain, environment_, evaluation_config);
-        auto episode = evaluator.run_episode(maximum_steps_per_episode);
+        CognitiveAgentEpisodeResult episode;
+        {
+            CognitiveAgent evaluator(*episode_brain, environment_, evaluation_config);
+            episode = evaluator.run_episode(maximum_steps_per_episode);
+        }
+        episode_brain.reset();
+        episode_cleanup.cleanup();
+
         bool measured = !episode.steps.empty();
         for (const auto& step : episode.steps) {
             if (!step.execution.has_value() || !step.execution->executed ||
@@ -428,11 +469,6 @@ CognitiveTrainingResult CognitiveEvaluationSession::run(
                 break;
             }
         }
-
-        std::error_code ignored;
-        std::filesystem::remove(episode_path, ignored);
-        ignored.clear();
-        std::filesystem::remove(episode_path.string() + ".meta", ignored);
 
         if (!episode.error.empty() || !measured) {
             result.error = !episode.error.empty()

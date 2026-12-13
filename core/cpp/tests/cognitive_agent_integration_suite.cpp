@@ -218,6 +218,78 @@ int main() {
     const auto health = brain.self_test();
     assert(health.healthy());
 
+    // Evaluation checkpoints use unique private journals. Their lock sidecars
+    // must be removed after the corresponding Brain instances are destroyed;
+    // unlike production journal lock files, these paths are never shared.
+    const auto evaluation_checkpoint = std::filesystem::temp_directory_path() /
+                                       "jarvis_evaluation_checkpoint_cleanup.bin";
+    const auto evaluation_episode = std::filesystem::path(
+        evaluation_checkpoint.string() + ".run.0.episode.0");
+    for (const auto& path : {
+             evaluation_checkpoint,
+             std::filesystem::path(evaluation_checkpoint.string() + ".meta"),
+             std::filesystem::path(evaluation_checkpoint.string() + ".lock"),
+             evaluation_episode,
+             std::filesystem::path(evaluation_episode.string() + ".meta"),
+             std::filesystem::path(evaluation_episode.string() + ".lock")}) {
+        std::filesystem::remove(path, ec);
+        ec.clear();
+    }
+
+    bool evaluation_finished = false;
+    CognitiveEnvironment evaluation_environment;
+    evaluation_environment.reset = [&] { evaluation_finished = false; };
+    evaluation_environment.observe = [&] {
+        return Event{0, 0, "evaluation-cleanup", "observation", {{"state", 1.0}}};
+    };
+    evaluation_environment.available_actions = [] {
+        return std::vector<CandidateAction>{action("evaluation_action", 1.0)};
+    };
+    evaluation_environment.execute = [&](const CandidateAction& selected) {
+        evaluation_finished = selected.name == "evaluation_action";
+        return evaluation_finished;
+    };
+    evaluation_environment.verify = [](const CandidateAction& selected) {
+        return selected.name == "evaluation_action";
+    };
+    evaluation_environment.reward = [](const Event&, const ActionExecutionResult& execution,
+                                       const Event&) {
+        return execution.verified ? 0.25 : -0.25;
+    };
+    evaluation_environment.terminal = [&] { return evaluation_finished; };
+
+    {
+        CognitiveEvaluationSession session(
+            brain, evaluation_checkpoint, std::move(evaluation_environment));
+        assert(session.ready());
+        const auto evaluated = session.run(1, 1);
+        assert(evaluated.error.empty());
+        assert(evaluated.completed_episodes == 1);
+        assert(!std::filesystem::exists(evaluation_episode));
+        assert(!std::filesystem::exists(evaluation_episode.string() + ".meta"));
+        assert(!std::filesystem::exists(evaluation_episode.string() + ".lock"));
+    }
+    assert(!std::filesystem::exists(evaluation_checkpoint));
+    assert(!std::filesystem::exists(evaluation_checkpoint.string() + ".meta"));
+    assert(!std::filesystem::exists(evaluation_checkpoint.string() + ".lock"));
+
+    // A failed fork must not transfer ownership of or delete a pre-existing
+    // caller path. An existing directory is rejected by checkpoint copying.
+    const auto rejected_checkpoint = std::filesystem::temp_directory_path() /
+                                     "jarvis_evaluation_checkpoint_rejected";
+    std::filesystem::remove_all(rejected_checkpoint, ec);
+    ec.clear();
+    assert(std::filesystem::create_directory(rejected_checkpoint, ec));
+    ec.clear();
+    {
+        CognitiveEnvironment rejected_environment;
+        CognitiveEvaluationSession rejected_session(
+            brain, rejected_checkpoint, std::move(rejected_environment));
+        assert(!rejected_session.ready());
+    }
+    assert(std::filesystem::is_directory(rejected_checkpoint));
+    std::filesystem::remove_all(rejected_checkpoint, ec);
+
     // The integrated learning mechanisms must survive process restart, not
     // merely update in-memory objects during one test run.
     const auto persistence_journal = std::filesystem::temp_directory_path() /
