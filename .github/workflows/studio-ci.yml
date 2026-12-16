@@ -1,0 +1,39 @@
+name: Solo Stack Studio — CI Build
+
+on:
+  push:
+    branches: [l0-substrate-implementation, main]
+  pull_request:
+    branches: [l0-substrate-implementation, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-l0:
+    name: C++ L0 Substrate Build (Cloud CUDA)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure CMake
+        run: cmake -S core/cpp -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build L0 substrate
+        run: cmake --build build --target event_store journal persistence --parallel
+      - name: Sanitizer build (M1-M12 memory safety)
+        run: >-
+          cmake -S core/cpp -B build-sanitized
+          -DBUILD_TESTING=ON
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer'
+          -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+        env:
+          CXXFLAGS: -fsanitize=address,undefined
+      - name: Sanitized build
+        run: cmake --build build-sanitized --parallel
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: l0-substrate-build
+          path: build/
+          retention-days: 7
