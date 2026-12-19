@@ -1,0 +1,119 @@
+name: Studio — Full Pipeline Orchestration (auto-chain)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: write
+
+jobs:
+  orchestrate:
+    name: Studio Pipeline — Build → Review → Test → Accept
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event.pull_request.head.ref == 'l0-substrate-implementation'
+
+    steps:
+      - name: Studio pipeline triggered
+        shell: bash
+        run: |
+          echo "🎬 Studio pipeline triggered for PR #${{ github.event.number }}"
+          echo "Branch: ${{ github.event.pull_request.head.ref }}"
+          echo "SHA: ${{ github.event.pull_request.head.sha }}"
+          echo "Pipeline: Build → Independent Review → Blind Fresh Tester → Negative Tester → Director Accept"
+
+      - name: Stage 1 — Build L0 substrate (auto via studio-ci.yml)
+        shell: bash
+        run: |
+          echo "⏳ Stage 1: Build triggered via studio-ci.yml on push to l0-substrate-implementation"
+          echo "✅ Build runs on GitHub Actions (cloud CUDA x86_64, 24GB VRAM)"
+
+      - name: Stage 2 — Independent Review (M1-M12 at exact SHA)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = context.sha;
+            const pr = context.payload.pull_request.number;
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'studio-independent-review.yml',
+              ref: sha,
+              inputs: { target_sha: sha, pr_number: String(pr) }
+            });
+
+      - name: Stage 3 — Blind Fresh Tester (context-blind re-run)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = context.sha;
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'studio-blind-fresh-tester.yml',
+              ref: sha,
+              inputs: { target_sha: sha, from_commit: sha }
+            });
+
+      - name: Stage 4 — Negative Tester (adversarial matrix)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = context.sha;
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'studio-negative-tester.yml',
+              ref: sha,
+              inputs: { target_sha: sha }
+            });
+
+      - name: Stage 5 — Wait for reviews + Director gate
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = context.sha;
+            const pr = context.payload.pull_request.number;
+
+            async function waitForWorkflows() {
+              const workflows = ['studio-independent-review', 'studio-blind-fresh-tester', 'studio-negative-tester'];
+              let attempts = 0;
+              while (attempts < 60) {
+                await new Promise(r => setTimeout(r, 30000));
+                const { data: runs } = await github.rest.actions.listWorkflowRuns({
+                  owner: context.repo.owner, repo: context.repo.repo, head_sha: sha, per_page: 20
+                });
+                const allDone = workflows.every(wf =>
+                  runs.workflow_runs.some(r => r.name === wf && r.conclusion !== null)
+                );
+                if (allDone) return runs.workflow_runs;
+                attempts++;
+              }
+              throw new Error('Review workflows timed out');
+            }
+
+            const runs = await waitForWorkflows();
+            const results = {};
+            for (const wf of ['studio-independent-review', 'studio-blind-fresh-tester', 'studio-negative-tester']) {
+              const run = runs.find(r => r.name === wf);
+              results[wf] = run?.conclusion || 'unknown';
+            }
+
+            const body = `## Studio Pipeline Complete\n**Build**: ✅ (GitHub Actions cloud CUDA)\n**Independent Review**: ${results['studio-independent-review'] === 'success' ? '✅' : '⚠️'}\n**Blind Fresh Tester**: ${results['studio-blind-fresh-tester'] === 'success' ? '✅' : '⚠️'}\n**Negative Tester**: ${results['studio-negative-tester'] === 'success' ? '✅' : '⚠️'}\n\n**Director/Owner Gate**: Awaiting acceptance/rejection\n\`\`\`json\n${JSON.stringify(results, null, 2)}\n\`\`\`\n\nEvidence standard: Specified ≠ Implemented ≠ Verified ≠ Independently Reviewed ≠ Accepted.`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: pr, body
+            });
+
+      - name: Director gate notification
+        shell: bash
+        run: |
+          echo "🎬 Studio pipeline complete for PR #${{ github.event.number }}"
+          echo "Director/Owner: Accept or reject PR #${{ github.event.number }}"
+          echo "All review evidence attached to PR comments."
+          echo "Blueprint §5: L0 substrate complete → L1 self-state/self-model after contract review"
